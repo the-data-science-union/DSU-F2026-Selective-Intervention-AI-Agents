@@ -1,0 +1,18 @@
+# The lead fills in real GitHub usernames after pod assignment, then uncomments these lines.
+# Every line is commented out on purpose so PRs are not blocked before the teams exist.
+#
+# /src/si/env/           @<org>/p1-infrastructure
+# /src/si/agent/         @<org>/p1-infrastructure
+# /src/si/studies/       @<org>/p1-infrastructure
+# /src/si/integrations/  @<org>/p1-infrastructure
+# /src/si/data/          @<org>/p2-data-design
+# /src/si/models/        @<org>/p3-modeling
+# /src/si/eval/          @<org>/p4-causal-eval
+# /src/si/policy/        @<org>/p4-causal-eval
+# /src/si/analysis/      @<org>/p5-analysis-critic
+#
+# /pods/p1-infrastructure/    @<org>/p1-infrastructure
+# /pods/p2-data-design/       @<org>/p2-data-design
+# /pods/p3-modeling/          @<org>/p3-modeling
+# /pods/p4-causal-eval/       @<org>/p4-causal-eval
+# /pods/p5-analysis-critic/   @<org>/p5-analysis-critic
