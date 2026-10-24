@@ -1,5 +1,6 @@
 # Private lead context: used to set up the repo, never committed
 docs/context/
+docs/
 
 # Secrets and local config
 .env
