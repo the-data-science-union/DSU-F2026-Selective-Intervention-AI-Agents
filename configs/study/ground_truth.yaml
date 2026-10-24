@@ -1,0 +1,6 @@
+# Ground-truth subset: held-out states replayed many times so the true effect is known.
+# Sizes are targets, not results.
+name: ground-truth
+n_states: 70                  # target; held-out from Study A training
+seeds_per_arm: 8
+arms: [T0, T1, T2]

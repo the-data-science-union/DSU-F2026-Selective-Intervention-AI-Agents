@@ -1,0 +1,8 @@
+# Generated TextWorld tasks (primary environment). Seeds make every task reproducible, so the
+# task set is defined by this config, not by stored game files.
+# Goal: tune difficulty so baseline success lands in the 40-70% window.
+world_size: null    # rooms. TBD after Week 3 pilot
+nb_objects: null    # interactable objects. TBD after Week 3 pilot
+quest_length: null  # minimum number of winning commands. TBD after Week 3 pilot
+target_baseline_success: [0.40, 0.70]
+fallback_env: alfworld  # used only if TextWorld does not work out; decided at Week 3 check-in

@@ -1,0 +1,42 @@
+# Private lead context: used to set up the repo, never committed
+docs/context/
+
+# Secrets and local config
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# uv / virtual environments
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Project data and artifacts (large or regenerable; see SETUP.md)
+tw_games/
+data/raw/
+llm_cache/
+wandb/
+outputs/
+checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.safetensors

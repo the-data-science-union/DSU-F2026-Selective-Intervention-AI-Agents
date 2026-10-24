@@ -1,0 +1,8 @@
+# Study B: micro-randomized. All sizes are targets, not results.
+name: study-b
+n_runs: 600                   # target; shrinks to ~300 if time gets tight
+decision_every_n_steps: 3     # first decision after step 3
+intervene_prob: 0.15
+interventions: [T1, T2]       # chosen at random when intervening
+max_interventions_per_run: 2
+tasks: separate from Study A

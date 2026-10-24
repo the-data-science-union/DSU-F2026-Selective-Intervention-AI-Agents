@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "si"
+version = "0.0.1"
+description = "Selective Intervention for AI Agents: learning when stepping in helps."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+# Versions are intentionally unpinned. We pin them after the Week 3 pilot.
+# vLLM is not listed: it only runs on the lead's GPU machine.
+[project.optional-dependencies]
+env = ["textworld", "alfworld"]
+models = ["scikit-learn", "lightgbm", "econml", "statsmodels"]
+dl = ["torch", "sentence-transformers", "transformers"]
+agents = ["openai", "langgraph"]
+tracking = ["wandb", "hydra-core", "python-dotenv"]
+data = ["pandas", "numpy", "pyarrow", "duckdb", "matplotlib", "seaborn"]
+dev = [
+  "pytest",
+  "ruff",
+  "jupyter",
+  "si[env,models,dl,agents,tracking,data]",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/si"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["docs/context"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,7 @@
+# Study A: branching. All sizes are targets, not results.
+name: study-a
+n_tasks: 500                  # target
+branch_points_per_task: 2     # one early, one late
+arms: [T0, T1, T2]            # T3 only if added at the Week 4 check-in
+seeds_per_branch: 1
+split_by: task                # train/test split by task

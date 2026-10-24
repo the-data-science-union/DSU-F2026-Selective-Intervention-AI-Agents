@@ -1,0 +1,6 @@
+# Top-level Hydra config: picks one file from each group below.
+defaults:
+  - env: textworld
+  - study: study_a
+  - llm: qwen3_5_9b
+  - _self_
