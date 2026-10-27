@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
 """Generate `sim-cate`: simulated agent-like data with KNOWN intervention effects.
 
-Rung 1 of the data ladder (see SETUP.md). Every estimator is tested here first, because the
-true per-state effect is written into the file, so we can check an estimate against the truth
-before trusting it on real agent runs.
+Rung 1 of the data ladder. Every estimator is tested here first, because the true per-row
+effect is written into the file, so an estimate can be scored against the truth before anyone
+trusts it on real agent runs.
 
-This is simulated data. It is NOT agent behaviour and tells us nothing about real effects: it
-only tells us whether our estimators recover an effect we chose ourselves.
+This is simulated data. It says nothing about real agents: it only tells us whether our
+estimators recover an effect we chose ourselves.
 
-Design, kept deliberately simple and readable:
-- One row per decision point, grouped into tasks (so clustering by task has something to bite on).
-- Features mimic the real trace features: step index, repeated actions, stalling, invalid-action
-  rate, tokens used.
-- Arms T0 (continue), T1 (reflect), T2 (roll back), assigned at random with known probabilities.
-- The true effect varies by state: reflect helps most when the agent is stalling or looping, and
-  slightly harms runs that are doing fine ("sleeping dogs"). Roll back is stronger but costlier.
+The effect function encodes the three patterns the project expects to find, so a correct
+estimator should recover them:
+  - rollback (T2) helps after a long stall: there is something to undo
+  - reflect (T1) helps a little early in a run: a nudge before the agent commits
+  - both hurt a run making steady progress: the "sleeping dog" case
 
 Usage:
-    python scripts/make_sim_cate.py                     # writes data/sim/sim_cate.parquet
-    python scripts/make_sim_cate.py --n-tasks 400 --seed 0 --out path.parquet
+    python scripts/make_sim_cate.py                       # data/sim/sim_cate.parquet
+    python scripts/make_sim_cate.py --n-tasks 2000 --seed 1
 
 Owner: the lead. Due: Week 2.
 """
@@ -29,112 +27,166 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ARMS = (0, 1, 2)  # T0 continue, T1 reflect, T2 rollback
-ARM_PROBS = (1 / 3, 1 / 3, 1 / 3)
-DEFAULT_OUT = Path("data/sim/sim_cate.parquet")
+ARMS = (0, 1, 2)  # T0 continue, T1 reflect, T2 roll back
+ARM_PROBS = (1 / 3, 1 / 3, 1 / 3)  # known randomization probabilities
+DEFAULT_N_TASKS = 1000
+DEFAULT_POINTS_PER_TASK = 2
+
+# Columns a model may use. Everything starting with `true_` is ground truth, never a feature.
+FEATURE_COLUMNS = (
+    "step",
+    "repeated_actions",
+    "steps_since_progress",
+    "invalid_action_rate",
+    "tokens_used",
+)
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-x))
 
 
-def simulate(n_tasks: int = 500, points_per_task: int = 6, seed: int = 0) -> pd.DataFrame:
-    """Simulate decision points with known per-state effects.
+def simulate(
+    n_tasks: int = DEFAULT_N_TASKS,
+    points_per_task: int = DEFAULT_POINTS_PER_TASK,
+    seed: int = 0,
+) -> pd.DataFrame:
+    """Simulate decision points with known per-row effects.
+
+    One row per (decision point, assigned arm): each decision point appears once per arm, which
+    is what Study A's branching design produces.
 
     Args:
-        n_tasks: number of tasks (the clustering unit).
-        points_per_task: decision points per task.
+        n_tasks: number of tasks. Tasks are the clustering unit, as in the real studies.
+        points_per_task: decision points per task (one early, one late).
         seed: RNG seed, so the dataset is reproducible.
 
     Returns:
-        One row per decision point, with features, the assigned arm, the realized outcome, and
-        the true success probability and effect of every arm for that state.
+        A dataframe with features, the assigned arm and its known probability, the realized
+        outcome, and the true effect of each intervention for that row.
     """
     rng = np.random.default_rng(seed)
-    n = n_tasks * points_per_task
+    n_points = n_tasks * points_per_task
 
-    task_id = np.repeat([f"sim-task-{i:04d}" for i in range(n_tasks)], points_per_task)
-    # A per-task difficulty offset: tasks differ, which is why we cluster by task.
+    task_index = np.repeat(np.arange(n_tasks), points_per_task)
+    task_id = np.array([f"sim-task-{i:05d}" for i in task_index])
+    # Tasks differ in difficulty, which is why effects are clustered by task.
     task_difficulty = np.repeat(rng.normal(0.0, 0.6, size=n_tasks), points_per_task)
 
-    step = np.tile(np.arange(1, points_per_task + 1) * 3, n_tasks)
-    repeated_actions = rng.poisson(0.8, size=n) + (step > 9) * rng.poisson(0.6, size=n)
-    steps_since_progress = rng.poisson(1.2 + 0.25 * (step / 3), size=n)
-    invalid_action_rate = np.clip(rng.beta(1.5, 8.0, size=n), 0, 1)
-    tokens_used = (step * rng.normal(420, 60, size=n)).clip(100).astype(int)
+    # One early and one late decision point per task.
+    position = np.tile(np.arange(points_per_task), n_tasks)
+    step = 3 + position * 12 + rng.integers(0, 3, size=n_points)
+    early = position == 0
 
-    # How much trouble the run is in. Positive = heading for failure.
-    trouble = (
-        0.45 * repeated_actions
-        + 0.35 * steps_since_progress
-        + 2.0 * invalid_action_rate
-        + 0.05 * step
-        + task_difficulty
-    )
-    # Baseline success probability under T0 (continue), centred near the 40-70% window.
-    p0 = _sigmoid(0.9 - 0.55 * (trouble - trouble.mean()) / trouble.std())
+    # Trace features.
+    stall = rng.poisson(1.0 + 2.0 * (~early), size=n_points)  # longer stalls later in a run
+    repeated_actions = rng.poisson(0.5 + 0.8 * (stall >= 3), size=n_points)
+    invalid_action_rate = np.clip(rng.beta(1.5, 8.0, size=n_points), 0.0, 1.0)
+    tokens_used = (step * rng.normal(420, 60, size=n_points)).clip(100).astype(int)
 
-    # KNOWN effects. Reflect helps a run in trouble and mildly harms a healthy one; roll back is
-    # stronger where there is something to undo (looping) and more harmful when things are fine.
-    z = (trouble - trouble.mean()) / trouble.std()
-    tau1 = 0.16 * z - 0.05
-    tau2 = 0.22 * np.clip(z, 0, None) - 0.09 + 0.03 * (repeated_actions >= 2)
+    # "Steady progress" means a short stall and little repetition: the sleeping dogs.
+    progressing = (stall <= 1) & (repeated_actions == 0)
+    long_stall = stall >= 3
+
+    # Baseline success under T0, centred in the 40-70% window the project targets.
+    trouble = 0.45 * stall + 0.35 * repeated_actions + 2.0 * invalid_action_rate + task_difficulty
+    trouble_z = (trouble - trouble.mean()) / trouble.std()
+    p0 = np.clip(_sigmoid(0.45 - 0.55 * trouble_z), 0.02, 0.98)
+
+    # KNOWN effects, built from the three intended patterns.
+    tau1 = np.where(early, 0.08, -0.01) + 0.05 * long_stall - 0.14 * progressing
+    tau2 = 0.02 + 0.20 * long_stall - 0.18 * progressing - 0.04 * early
 
     p1 = np.clip(p0 + tau1, 0.01, 0.99)
     p2 = np.clip(p0 + tau2, 0.01, 0.99)
-    # Recompute effects after clipping so the stored truth matches the stored probabilities.
+    # Recompute after clipping so the stored truth matches the stored probabilities exactly.
     tau1 = p1 - p0
     tau2 = p2 - p0
 
-    arm = rng.choice(ARMS, size=n, p=ARM_PROBS)
-    rand_prob = np.array(ARM_PROBS)[arm]
-    p_assigned = np.where(arm == 0, p0, np.where(arm == 1, p1, p2))
-    success = rng.random(n) < p_assigned
+    # Each decision point is continued under every arm (Study A's paired design).
+    rows = []
+    for arm in ARMS:
+        p_arm = (p0, p1, p2)[arm]
+        rows.append(
+            pd.DataFrame(
+                {
+                    "task_id": task_id,
+                    "run_id": [f"sim-run-{i:06d}" for i in range(n_points)],
+                    "branch_id": [f"sim-branch-{i:06d}-t{arm}" for i in range(n_points)],
+                    "study": "sim-cate",
+                    "step": step,
+                    "decision_point": True,
+                    "arm": arm,
+                    "rand_prob": ARM_PROBS[arm],
+                    "seed": seed,
+                    # Features
+                    "repeated_actions": repeated_actions,
+                    "steps_since_progress": stall,
+                    "invalid_action_rate": invalid_action_rate,
+                    "tokens_used": tokens_used,
+                    # Outcome (schema: success, tokens_used, steps_used)
+                    "success": rng.random(n_points) < p_arm,
+                    "steps_used": step + rng.integers(1, 20, size=n_points),
+                    # Ground truth: never features
+                    "true_p_t0": p0,
+                    "true_p_t1": p1,
+                    "true_p_t2": p2,
+                    "true_tau_t1": tau1,
+                    "true_tau_t2": tau2,
+                }
+            )
+        )
 
-    return pd.DataFrame(
-        {
-            "task_id": task_id,
-            "run_id": [f"sim-run-{i:05d}" for i in range(n)],
-            "study": "sim-cate",
-            "step": step,
-            "decision_point": True,
-            "arm": arm.astype(int),
-            "rand_prob": rand_prob,
-            "seed": seed,
-            # Features (what an estimator is allowed to use)
-            "repeated_actions": repeated_actions.astype(int),
-            "steps_since_progress": steps_since_progress.astype(int),
-            "invalid_action_rate": invalid_action_rate,
-            "tokens_used": tokens_used,
-            # Outcome
-            "success": success,
-            # Ground truth (for scoring estimators; never a feature)
-            "true_p_t0": p0,
-            "true_p_t1": p1,
-            "true_p_t2": p2,
-            "true_effect_t1": tau1,
-            "true_effect_t2": tau2,
-        }
-    )
+    df = pd.concat(rows, ignore_index=True)
+    return df.sort_values(["task_id", "step", "arm"], ignore_index=True)
+
+
+def summarize(df: pd.DataFrame) -> str:
+    """A short report on the generated data, used by the script and the tests."""
+    stalled = df.steps_since_progress >= 3
+    progressing = (df.steps_since_progress <= 1) & (df.repeated_actions == 0)
+    # "early" means the first decision point of a task, which is how the data is generated.
+    early = df.step == df.groupby("task_id")["step"].transform("min")
+    t1_stall = df.loc[stalled, "true_tau_t1"].mean()
+    t2_stall = df.loc[stalled, "true_tau_t2"].mean()
+    t1_early = df.loc[early, "true_tau_t1"].mean()
+    t1_prog = df.loc[progressing, "true_tau_t1"].mean()
+    t2_prog = df.loc[progressing, "true_tau_t2"].mean()
+    lines = [
+        f"rows              : {len(df)}  (tasks={df.task_id.nunique()})",
+        f"mean success      : {df.success.mean():.3f}",
+        f"true ATE  reflect : {df.true_tau_t1.mean():+.4f}",
+        f"true ATE rollback : {df.true_tau_t2.mean():+.4f}",
+        "",
+        "intended patterns (what a correct estimator should recover):",
+        f"  rollback after a long stall : {t2_stall:+.4f} (want > 0)",
+        f"  reflect  after a long stall : {t1_stall:+.4f}",
+        f"  reflect  early in a run     : {t1_early:+.4f} (want > 0)",
+        f"  reflect  on steady progress : {t1_prog:+.4f} (want < 0)",
+        f"  rollback on steady progress : {t2_prog:+.4f} (want < 0)",
+        "",
+        f"effect sd : reflect={df.true_tau_t1.std():.3f} rollback={df.true_tau_t2.std():.3f}",
+    ]
+    return "\n".join(lines)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--n-tasks", type=int, default=500)
-    parser.add_argument("--points-per-task", type=int, default=6)
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--n-tasks", type=int, default=DEFAULT_N_TASKS)
+    parser.add_argument("--points-per-task", type=int, default=DEFAULT_POINTS_PER_TASK)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
 
-    df = simulate(n_tasks=args.n_tasks, points_per_task=args.points_per_task, seed=args.seed)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(args.out, index=False)
+    from si.paths import get_paths
 
-    print(f"wrote {args.out}  rows={len(df)}  tasks={df.task_id.nunique()}")
-    print(f"  mean success      : {df.success.mean():.3f}")
-    print(f"  true ATE T1 (reflect) : {df.true_effect_t1.mean():+.3f}")
-    print(f"  true ATE T2 (rollback): {df.true_effect_t2.mean():+.3f}")
-    print(f"  effect spread T1  : {df.true_effect_t1.std():.3f} (heterogeneity to recover)")
+    out = args.out or get_paths().sim_dir / "sim_cate.parquet"
+    df = simulate(args.n_tasks, args.points_per_task, args.seed)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out, index=False)
+
+    print(f"wrote {out}")
+    print(summarize(df))
 
 
 if __name__ == "__main__":
