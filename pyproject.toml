@@ -23,6 +23,8 @@ dev = [
   "pytest",
   "ruff",
   "jupyter",
+  "pre-commit",
+  "nbstripout",
   "si[env,models,dl,agents,tracking,data]",
 ]
 
@@ -41,3 +43,6 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+  "alfworld: needs the ALFWorld game files (run `make data`); skipped in CI",
+]

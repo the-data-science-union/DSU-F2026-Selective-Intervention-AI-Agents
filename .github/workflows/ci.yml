@@ -9,23 +9,40 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
+      # CI is offline: no model server, no W&B, no API keys.
       LLM_MODE: mock
       WANDB_MODE: disabled
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+
       - name: Set up Python 3.11
         run: uv venv --python 3.11
-      - name: Install minimal test dependencies
-        run: uv pip install -e ".[data]" wandb pytest ruff
-      - name: Lint
+
+      - name: Install test dependencies
+        # Only what the tests need. No GPU packages, no vLLM, no ALFWorld download.
+        run: uv pip install -e ".[data]" textworld wandb hydra-core python-dotenv pytest ruff
+
+      - name: Lint and format
         run: |
           source .venv/bin/activate
           ruff check .
           ruff format --check .
-      - name: Test
+
+      - name: Tests
+        # ALFWorld tests are deselected: downloading its game files is too heavy for CI.
         run: |
           source .venv/bin/activate
-          pytest
+          pytest -m "not alfworld"
+
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: pre-commit/action@v3.0.1

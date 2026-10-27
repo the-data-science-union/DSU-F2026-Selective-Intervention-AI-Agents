@@ -1,7 +1,7 @@
 ## What changed
 
 ## Pod and issue
-Pod: 
+Pod:
 Closes #
 
 ## How it was tested
