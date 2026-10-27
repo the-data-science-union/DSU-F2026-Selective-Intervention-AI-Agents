@@ -4,7 +4,7 @@
 
 - [ ] Read [SETUP.md](SETUP.md) and set up your accounts and environment.
 - [ ] Run the smoke tests (`make smoke`) and post "✅ all passed" or the error in `#help`.
-- [ ] Read the Week 2 reading list in [docs/project-overview.md](docs/project-overview.md).
+- [ ] Read the Week 2 reading list in [guide/project-overview.md](guide/project-overview.md).
 - [ ] Pick up your first issue (look for `good-first-issue` or your pod's label).
 
 ## Repo map
@@ -16,7 +16,7 @@
 | `individual/` | Each member's mini-study (`individual/<name>/`). Must log to W&B and be reproducible by the end. |
 | `notebooks/` | Teaching notebooks N1-N7 and Colab starters. |
 | `configs/` | Hydra-style YAML configs for environments, studies and the model. |
-| `docs/` | Preregistration, dataset-card template, meeting notes, decision records. |
+| `guide/` | Preregistration, dataset-card template, meeting notes, decision records. |
 | `report/` | The final report. |
 | `tests/` | The test suite (runs in CI). |
 | `scripts/` | Helper scripts (e.g. the smoke tests). |
@@ -38,7 +38,7 @@ The package is `si` under `src/`, so names like `data`, `models`, `env` and `eva
 | `si/integrations/` | LangGraph supervisor package |
 | `si/analysis/` | Failure detectors, figures |
 
-See [docs/decisions/0001-repo-layout.md](docs/decisions/0001-repo-layout.md) for why.
+See [guide/decisions/0001-repo-layout.md](guide/decisions/0001-repo-layout.md) for why.
 
 ## How we work
 
@@ -53,7 +53,7 @@ See [docs/decisions/0001-repo-layout.md](docs/decisions/0001-repo-layout.md) for
 Branch names:
 - `pod/<pod>/<short-desc>`, e.g. `pod/p3/xlearner-baseline`
 - `indiv/<name>/<short-desc>`
-- `chore/<desc>` and `docs/<desc>` for housekeeping
+- `chore/<desc>` and `guide/<desc>` for housekeeping
 
 Never commit directly to `main`. Open a PR; it needs one approval and passing CI.
 

@@ -32,7 +32,7 @@ venv/
 
 # Project data and artifacts (large or regenerable; see SETUP.md)
 tw_games/
-data/raw/
+data/
 llm_cache/
 wandb/
 outputs/

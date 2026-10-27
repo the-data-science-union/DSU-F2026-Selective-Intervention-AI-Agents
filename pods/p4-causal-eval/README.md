@@ -16,7 +16,7 @@ Laptop or Codespaces. Data rung 1 (known truth) first, then rungs 3-4 (see
 
 ## Reading path
 Gutierrez & Gérardy (uplift) → Dudík et al. (doubly robust evaluation) → distal causal
-excursion effects (links in [docs/project-overview.md](../../docs/project-overview.md)).
+excursion effects (links in [guide/project-overview.md](../../guide/project-overview.md)).
 
 ## First-week tasks
 - Finish setup and the smoke tests.

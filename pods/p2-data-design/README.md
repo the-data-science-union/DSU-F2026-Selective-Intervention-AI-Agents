@@ -14,7 +14,7 @@ Laptop or Codespaces, CPU only. Data rungs 1-4 (see [SETUP.md](../../SETUP.md)).
 
 ## Reading path
 Brady Neal lecture 5 → Klasnja et al. (micro-randomized trials) → τ-bench (links in
-[docs/project-overview.md](../../docs/project-overview.md)).
+[guide/project-overview.md](../../guide/project-overview.md)).
 
 ## First-week tasks
 - Finish setup and the smoke tests.

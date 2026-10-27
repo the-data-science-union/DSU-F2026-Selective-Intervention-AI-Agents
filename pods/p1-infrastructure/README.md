@@ -15,7 +15,7 @@ Laptop (TextWorld) plus SSH to the GPU box via the lead. Data rungs 2-4 and the 
 (see [SETUP.md](../../SETUP.md)).
 
 ## Reading path
-ReAct → TextWorld → TALES → Ctrl-Z (links in [docs/project-overview.md](../../docs/project-overview.md)).
+ReAct → TextWorld → TALES → Ctrl-Z (links in [guide/project-overview.md](../../guide/project-overview.md)).
 
 ## First-week tasks
 - Finish setup and the smoke tests.

@@ -16,7 +16,7 @@ Laptop for tabular models; Colab (GPU) for PyTorch. Data rungs 1-4 (see
 
 ## Reading path
 Causal Inference for the Brave and True (heterogeneous effects) → Künzel et al. (meta-learners) →
-DragonNet (links in [docs/project-overview.md](../../docs/project-overview.md)).
+DragonNet (links in [guide/project-overview.md](../../guide/project-overview.md)).
 
 ## First-week tasks
 - Finish setup and the smoke tests.

@@ -17,7 +17,7 @@ on the GPU box via the lead. Data rungs 2-4 and the replay cache (see
 
 ## Reading path
 Who&When → Why Do Multi-Agent LLM Systems Fail? → The Intervention Paradox, critic section
-(links in [docs/project-overview.md](../../docs/project-overview.md)).
+(links in [guide/project-overview.md](../../guide/project-overview.md)).
 
 ## First-week tasks
 - Finish setup and the smoke tests.
