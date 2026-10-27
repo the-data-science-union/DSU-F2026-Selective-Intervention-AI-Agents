@@ -8,9 +8,10 @@ Every model call goes through this client so that runs are reproducible:
 - mock: a tiny scripted responder for tests and CI. This is the only mode implemented so far.
 """
 
-import os
 from collections.abc import Sequence
 from typing import Any
+
+from si.settings import get_settings
 
 MODES = ("record", "replay", "mock")
 
@@ -37,8 +38,9 @@ class LLMClient:
 
     @classmethod
     def from_env(cls) -> "LLMClient":
-        """Build a client from LLM_MODE and LLM_MODEL (see .env.example)."""
-        return cls(mode=os.environ.get("LLM_MODE", "replay"), model=os.environ.get("LLM_MODEL", ""))
+        """Build a client from the project settings (LLM_MODE, LLM_MODEL; see .env.example)."""
+        settings = get_settings()
+        return cls(mode=settings.llm_mode, model=settings.llm_model or "")
 
     def chat(self, messages: list[dict[str, str]], seed: int | None = None, **params: Any) -> str:
         """Return the model's reply to `messages`.
