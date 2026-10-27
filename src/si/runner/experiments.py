@@ -5,16 +5,16 @@ These need no model and no GPU, so every member can run one in their first week.
 Owner: P1 Infrastructure. Due: Week 2.
 """
 
-import random
 from typing import Any
 
+from si.agent.registry import make_agent
 from si.env import list_tasks, make_env
 from si.runner.registry import builtin
 
 
 @builtin("env_smoke")
 def env_smoke(cfg: Any, ctx) -> dict:
-    """Load tasks, take random admissible actions, and verify replay determinism.
+    """Play tasks with an agent, then verify replay determinism.
 
     This is the check that the project's checkpoint mechanism works: for each task we take K
     random actions, then replay the same actions from a fresh start and compare the final
@@ -24,8 +24,9 @@ def env_smoke(cfg: Any, ctx) -> dict:
     Config keys (see configs/experiment/lead/env_smoke.yaml):
         env.name: which environment to use.
         env.split: difficulty level or split to draw tasks from.
+        agent: which agent acts (default `random`, which needs no model).
         n_tasks: how many tasks to check.
-        steps: how many random actions per task.
+        steps: how many actions per task.
 
     Returns:
         steps_mean, replay_match_rate, won_rate, n_tasks.
@@ -35,6 +36,7 @@ def env_smoke(cfg: Any, ctx) -> dict:
     split = env_cfg.get("split") or env_cfg.get("default_level")
     n_tasks = int(cfg.get("n_tasks", 3))
     steps = int(cfg.get("steps", 10))
+    agent_name = cfg.get("agent", "random") if hasattr(cfg, "get") else "random"
 
     tasks = list_tasks(env_name, split=split)
     if not tasks:
@@ -43,17 +45,20 @@ def env_smoke(cfg: Any, ctx) -> dict:
             f"try again. To see where the project looks, run `python -m si.paths`."
         )
     selected = tasks[:n_tasks]
-    ctx.logger.info("checking %d/%d %s task(s)", len(selected), len(tasks), env_name)
+    ctx.logger.info(
+        "checking %d/%d %s task(s) with the %s agent",
+        len(selected), len(tasks), env_name, agent_name,
+    )  # fmt: skip
 
     step_counts, matches, wins = [], [], []
     for task in selected:
-        rng = random.Random(ctx.seed)
+        agent = make_agent(agent_name, seed=ctx.seed)
         with make_env(env_name, task) as env:
             observation = env.reset()
             for _ in range(steps):
                 if observation.done or not observation.admissible_commands:
                     break
-                observation = env.step(rng.choice(observation.admissible_commands))
+                observation = env.step(agent.act(observation, env.history))
 
             actions, final = env.history, observation
             replayed = env.replay(actions)
@@ -73,6 +78,7 @@ def env_smoke(cfg: Any, ctx) -> dict:
         )  # fmt: skip
 
     metrics = {
+        "agent": agent_name,
         "n_tasks": len(selected),
         "steps_mean": sum(step_counts) / len(step_counts),
         "replay_match_rate": sum(matches) / len(matches),

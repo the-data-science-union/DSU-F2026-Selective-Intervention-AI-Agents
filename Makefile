@@ -3,6 +3,12 @@
 
 export LLM_MODE ?= mock
 
+# Import the package from src/ without relying on the editable install's .pth file. On macOS a
+# .pth file can acquire the `hidden` file flag, which Python's `site` module skips silently, so
+# `import si` stops working even though the install succeeded. `make doctor` explains and fixes
+# that; this line means every target keeps working regardless.
+export PYTHONPATH := src:$(PYTHONPATH)
+
 # $(call todo,<owner>,<week>)
 define todo
 	@echo "not implemented yet — owned by $(1), due Week $(2)"
@@ -23,9 +29,10 @@ help:
 	@echo "  make smoke             check your setup end to end"
 	@echo ""
 	@echo "Experiments"
-	@echo "  make run EXP=lead/env_smoke          run an experiment"
-	@echo "  make run EXP=p3/foo ARGS='seed=2'    ...with overrides"
-	@echo "  make new-exp POD=p3 PERSON=maya NAME=xlearner_v1   scaffold a new experiment"
+	@echo "  make run EXP=lead/env_smoke               run an experiment"
+	@echo "  make run EXP=study-a/foo ARGS='seed=2'    ...with overrides"
+	@echo "  make new-exp TEAM=study-a PERSON=maya NAME=branch_points"
+	@echo "                                            scaffold a new experiment"
 	@echo ""
 	@echo "Not built yet"
 	@echo "  make toy / eval-estimator / eval-policy / reproduce"
@@ -63,13 +70,19 @@ ifndef EXP
 endif
 	python -m si.run experiment=$(EXP) $(ARGS)
 
-# Scaffold a new experiment:  make new-exp POD=p3 PERSON=maya NAME=xlearner_v1
+# Scaffold a new experiment:  make new-exp TEAM=study-a PERSON=maya NAME=branch_points
+# POD= still works as a deprecated alias for TEAM=.
 new-exp:
-ifndef POD
-	@echo "Usage: make new-exp POD=<p1..p5|lead> PERSON=<name> NAME=<experiment_name>"
+ifdef POD
+	@echo "note: POD= is deprecated; use TEAM=<study-a|study-b|lead>."
+	python scripts/new_experiment.py --team $(POD) --person $(PERSON) --name $(NAME)
+else
+ifndef TEAM
+	@echo "Usage: make new-exp TEAM=<study-a|study-b|lead> PERSON=<name> NAME=<experiment_name>"
 	@exit 1
 endif
-	python scripts/new_experiment.py --pod $(POD) --person $(PERSON) --name $(NAME)
+	python scripts/new_experiment.py --team $(TEAM) --person $(PERSON) --name $(NAME)
+endif
 
 toy:
 	$(call todo,P1 with the lead,4)
@@ -82,3 +95,8 @@ eval-policy:
 
 reproduce:
 	$(call todo,the lead,9)
+
+# Diagnose an environment that can't `import si`.
+.PHONY: doctor
+doctor:
+	@python scripts/doctor.py

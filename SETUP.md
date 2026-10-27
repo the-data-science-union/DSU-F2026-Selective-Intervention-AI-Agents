@@ -40,6 +40,7 @@ uv venv --python 3.11
 source .venv/bin/activate
 uv pip install -e ".[dev]"
 cp .env.example .env                                # then fill it in (next section)
+make hooks                                          # once: installs the pre-commit checks
 ```
 Activate the environment (`source .venv/bin/activate`) every time you open a new terminal. No laptop luck? Use GitHub Codespaces instead: on the repo page choose **Code → Codespaces → Create codespace**.
 
@@ -75,17 +76,35 @@ alfworld-play-tw         # play a text-only game
 ```
 On Apple Silicon it normally installs fine; if not, tell us in `#help`. Docs: https://github.com/alfworld/alfworld
 
-## 7. Where each pod works
+## 7. How the team is organized
 
-| Pod | Main environment | Compute |
+Members work in **two study teams**, each owning one of the project's two experiments from
+design through results. The research lead owns the shared core in `src/si/` that both studies
+run on. Full details, including the weekly rhythm and your first week's tasks:
+[guide/team-guide.md](guide/team-guide.md).
+
+| | Team A · Study A (branching) | Team B · Study B (micro-randomized) |
 |---|---|---|
-| P1 Infrastructure | Laptop + SSH to the GPU box (the lead sets it up) | GPU box; laptop for TextWorld |
-| P2 Data & design | Laptop or Codespaces | CPU |
-| P3 Modeling | Laptop for tabular; Colab for PyTorch | Colab GPU |
-| P4 Causal evaluation | Laptop or Codespaces | CPU |
-| P5 Analysis & critic | Colab for critic prototyping; laptop for analysis | Colab with a small model |
+| **The question** | When we pause a run and try each intervention from the same moment, which help and which hurt? | When a supervisor steps in at random moments throughout a run, how does the effect depend on timing? |
+| **Owns** | The branching study, the ground-truth subset, effect models, ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | The micro-randomized study, causal excursion effects, failure detectors, the LLM-critic baseline, sequential policy evaluation |
+| **Folder** | `pods/study-a/` | `pods/study-b/` |
+| **Design doc** | [guide/studies/study-a.md](guide/studies/study-a.md) | [guide/studies/study-b.md](guide/studies/study-b.md) |
+| **First week** | [team-guide.md](guide/team-guide.md) §8.2 (A1–A5) | [team-guide.md](guide/team-guide.md) §8.3 (B1–B5) |
 
-Pod sandboxes live in `pods/<pod>/`; mini-studies in `individual/<your-name>/`. Colab starter notebooks (`notebooks/colab_start_<pod>.ipynb`) are coming; see [notebooks/README.md](notebooks/README.md).
+Everyone also owns an individual mini-study in `individual/<your-name>/`, and has a review
+partner on the other team.
+
+### Extra setup by team
+
+Both teams need only the setup above. Beyond that:
+
+- **Team A:** you'll train the PyTorch effect model, so set up Colab (section 1) and check you
+  can get a GPU runtime. Classical models run fine on your laptop.
+- **Team B:** you'll prototype the LLM-critic baseline, which needs either a small model on
+  Colab or `LLM_MODE=replay` with the shared cache. The lead runs the final critic calls.
+
+Nobody needs the live model server to start: `LLM_MODE=replay` re-runs recorded episodes, and
+`agent: random` lets you build and test a whole study pipeline with no model at all.
 
 ## 8. Weights & Biases conventions
 
@@ -105,12 +124,26 @@ Datasets: `sim-cate` (simulated, known effects), `toy-runs`, `study-a-dry` / `st
 
 Run from the repo root with the environment activated. Post "✅ all passed" or the error in `#help`.
 ```bash
-make smoke
+python -m si.paths                   # where every file lives
+python -m si.settings                # your settings, with secrets masked
+make data                            # generate the TextWorld games
+make smoke                           # libraries and environments
+make run EXP=lead/env_smoke          # plays tasks and verifies exact replay
 ```
-That checks the libraries, TextWorld and ALFWorld. Two more checks are enabled once the lead publishes the pieces they need:
+`make run EXP=lead/env_smoke` is the one that matters most: it should report
+`replay_match_rate: 1.0`. Post the W&B run link in `#help`.
+
+`make smoke` checks the libraries, TextWorld and ALFWorld. Two more checks are enabled once the lead publishes the pieces they need:
 ```bash
 wandb login
 python -c "import wandb; r=wandb.init(project='si-sandbox', job_type='smoke'); r.use_artifact('sim-cate:latest'); r.finish(); print('wandb ok')"
 make toy LLM_MODE=replay        # the agent in replay mode; available from Week 4
 ```
 Also run `make test` and `make lint`; both should pass on a fresh clone.
+
+## 10. How we work
+
+Read [guide/working-model.md](guide/working-model.md) for the day-to-day mechanics (branches,
+PRs, experiments, where results go) and [guide/team-guide.md](guide/team-guide.md) for the team
+structure, the weekly rhythm and your first week's tasks. [CONTRIBUTING.md](CONTRIBUTING.md) has
+the rules in short form.

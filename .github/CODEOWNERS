@@ -1,18 +1,28 @@
-# The lead fills in real GitHub usernames after pod assignment, then uncomments these lines.
-# Every line is commented out on purpose so PRs are not blocked before the teams exist.
+# Who reviews what. The lead fills in real GitHub handles after team assignment, then
+# uncomments these lines.
 #
-# /src/si/env/           @<org>/p1-infrastructure
-# /src/si/agent/         @<org>/p1-infrastructure
-# /src/si/studies/       @<org>/p1-infrastructure
-# /src/si/integrations/  @<org>/p1-infrastructure
-# /src/si/data/          @<org>/p2-data-design
-# /src/si/models/        @<org>/p3-modeling
-# /src/si/eval/          @<org>/p4-causal-eval
-# /src/si/policy/        @<org>/p4-causal-eval
-# /src/si/analysis/      @<org>/p5-analysis-critic
+# Every line is commented out on purpose, so PRs are not blocked before the teams exist.
 #
-# /pods/p1-infrastructure/    @<org>/p1-infrastructure
-# /pods/p2-data-design/       @<org>/p2-data-design
-# /pods/p3-modeling/          @<org>/p3-modeling
-# /pods/p4-causal-eval/       @<org>/p4-causal-eval
-# /pods/p5-analysis-critic/   @<org>/p5-analysis-critic
+# The shared core belongs to the lead: both studies run on it, so changes need an
+# `interface-change` PR (see guide/team-guide.md §6.6).
+#
+# /src/si/env/              @<lead-username>
+# /src/si/agent/            @<lead-username>
+# /src/si/runner/           @<lead-username>
+# /src/si/data/schema.py    @<lead-username>
+# /src/si/tracking.py       @<lead-username>
+# /src/si/paths.py          @<lead-username>
+# /src/si/settings.py       @<lead-username>
+# /configs/study/           @<lead-username>
+#
+# Team A: Study A (branching)
+# /src/si/studies/study_a*  @<org>/study-a
+# /pods/study-a/            @<org>/study-a
+# /guide/studies/study-a.md @<org>/study-a
+# /configs/experiment/study-a/  @<org>/study-a
+#
+# Team B: Study B (micro-randomized)
+# /src/si/studies/study_b*  @<org>/study-b
+# /pods/study-b/            @<org>/study-b
+# /guide/studies/study-b.md @<org>/study-b
+# /configs/experiment/study-b/  @<org>/study-b

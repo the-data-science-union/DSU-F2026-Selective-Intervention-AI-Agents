@@ -1,21 +1,24 @@
 # @package _global_
-# Template for a new experiment. `make new-exp POD=p3 PERSON=maya NAME=xlearner_v1` copies this
-# to configs/experiment/p3/xlearner_v1.yaml and fills in the fields marked FILL ME.
+# Template for a new experiment. `make new-exp TEAM=study-a PERSON=maya NAME=branch_points`
+# copies this to configs/experiment/study-a/branch_points.yaml and fills in the FILL_ME fields.
 #
-# Run it with:  make run EXP=p3/xlearner_v1
-# Override any field:  make run EXP=p3/xlearner_v1 ARGS='seed=2'
+# Run it with:  make run EXP=study-a/branch_points
+# Override any field:  make run EXP=study-a/branch_points ARGS='seed=2'
 
 # A short name for this experiment. Becomes part of the run name and the W&B run.
 name: FILL_ME
 
 # What to run. Either a built-in (env_smoke) or your script:
-#   pods/<pod-folder>/experiments/<name>.py:main
+#   pods/<team>/experiments/<name>.py:main
 # The function signature is main(cfg, ctx) -> dict of metrics.
 entrypoint: FILL_ME
 
-# Who ran it. Required: the W&B run name is <pod>-<person>-<name>.
-pod: FILL_ME # p1 | p2 | p3 | p4 | p5 | lead
+# Who ran it. Required: the W&B run name is <team>-<person>-<name>.
+team: FILL_ME # study-a | study-b | lead
 person: FILL_ME # your first name, lowercase
+
+# Which agent acts: `random` needs no model; `llm` is the real agent (due Week 3).
+agent: random
 
 # Changing the seed changes the run. Keep it fixed when comparing two methods.
 seed: 0

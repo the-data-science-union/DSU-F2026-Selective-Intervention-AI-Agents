@@ -43,6 +43,10 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# Import the package from src/ directly. This keeps the tests working even when the editable
+# install's .pth file is not processed (on macOS, a .pth file can end up with the `hidden`
+# file flag, which Python's `site` module skips silently). See `make doctor`.
+pythonpath = ["src"]
 markers = [
   "alfworld: needs the ALFWorld game files (run `make data`); skipped in CI",
 ]

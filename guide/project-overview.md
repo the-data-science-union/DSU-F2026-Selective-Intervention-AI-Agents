@@ -42,17 +42,24 @@ Never intervene · **risk-threshold** (intervene when predicted failure risk is 
 
 Hypotheses, metrics and the analysis plan go into a short preregistration in Week 3, before the main runs ([guide/preregistration.md](preregistration.md)).
 
-## Pods and mini-studies
+## Teams and mini-studies
 
-| Pod | Owns | Folder | Mini-study |
-|---|---|---|---|
-| P1 Infrastructure | Schedulers, batched collection, cost logging, LangGraph supervisor package | [pods/p1-infrastructure](../pods/p1-infrastructure) | What does intervening cost? |
-| P2 Data & design | Trace schema, QA checks, randomization configs, power simulation, dataset cards | [pods/p2-data-design](../pods/p2-data-design) | Does trace representation matter? |
-| P3 Modeling | Features, risk model, meta-learners, DR-learner, causal forest, PyTorch model | [pods/p3-modeling](../pods/p3-modeling) | Neural vs. classical |
-| P4 Causal evaluation | Clustered ATEs, ground-truth scoring, Qini, off-policy evaluation, excursion effects | [pods/p4-causal-eval](../pods/p4-causal-eval) | Which estimators can we trust? |
-| P5 Analysis & critic baseline | Failure detectors, LLM-critic baseline, policy-tree interpretation, figures, report | [pods/p5-analysis-critic](../pods/p5-analysis-critic) | Does the LLM critic know when to step in? |
+Members work in **two study teams**, each owning one of the project's two experiments from
+design through results. The research lead owns the shared core both studies run on.
 
-The research lead builds the environment and replay, runs the cloud collection, and reviews anything touching randomization or effect estimation.
+| Team | Owns | Folder |
+|---|---|---|
+| **Team A · Study A** (branching) | The branching study, the ground-truth subset, effect models (T-/X-/DR-learner, causal forest, the PyTorch network), ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | [pods/study-a](../pods/study-a) |
+| **Team B · Study B** (micro-randomized) | The micro-randomized study, causal excursion effects, rule-based failure detectors, the LLM-critic baseline, sequential policy evaluation | [pods/study-b](../pods/study-b) |
+| **Lead** | The shared core: environments, the agent loop and interventions, the model client, the experiment runner, the trace schema, W&B tracking, and the GPU data collection | `src/si/` |
+
+Everyone also owns an **individual mini-study**: a small question you take end to end, in
+`individual/<your-name>/`. Each person has a **review partner on the other team**, so both
+teams end up understanding both studies.
+
+See [team-guide.md](team-guide.md) for how the teams work day to day, and
+[decisions/0003-study-teams.md](decisions/0003-study-teams.md) for why the project is organized
+this way.
 
 ## Timeline (Fall 2026)
 
@@ -85,12 +92,10 @@ The research lead builds the environment and replay, runs the cloud collection, 
 5. **Paper:** [The Intervention Paradox](https://arxiv.org/abs/2602.03338). The result this project starts from.
 6. **Video:** Brady Neal, *Introduction to Causal Inference*, [Lecture 2: Potential Outcomes](https://www.youtube.com/playlist?list=PLoazKTcS0Rzb6bb9L508cyJ1z-U9iWkA0) (course page and free book: [bradyneal.com/causal-inference-course](https://www.bradyneal.com/causal-inference-course)).
 
-**Suggested path by pod** (after the list above)
-- **P1:** [ReAct](https://arxiv.org/abs/2210.03629) → [TextWorld](https://arxiv.org/abs/1806.11532) → [TALES](https://arxiv.org/abs/2504.14128) → [Ctrl-Z](https://arxiv.org/abs/2504.10374)
-- **P2:** Brady Neal lecture 5 → [Klasnja et al.](https://doi.org/10.1037/hea0000305) → [τ-bench](https://arxiv.org/abs/2406.12045)
-- **P3:** [Causal Inference for the Brave and True](https://matheusfacure.github.io/python-causality-handbook/landing-page.html) (heterogeneous effects) → [Künzel et al.](https://arxiv.org/abs/1706.03461) → [DragonNet](https://arxiv.org/abs/1906.02120)
-- **P4:** [Gutierrez & Gérardy](https://proceedings.mlr.press/v67/gutierrez17a.html) → [Dudík et al.](https://arxiv.org/abs/1103.4601) → [distal excursion effects](https://arxiv.org/abs/2502.13500)
-- **P5:** [Who&When](https://arxiv.org/abs/2505.00212) → [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657) → The Intervention Paradox (critic section)
+**Suggested path by team** (after the list above)
+- **Team A · Study A:** [The Intervention Paradox](https://arxiv.org/abs/2602.03338) (critic and intervention sections) → [Causal Inference for the Brave and True](https://matheusfacure.github.io/python-causality-handbook/landing-page.html) (heterogeneous effects and meta-learners) → [Künzel et al.](https://arxiv.org/abs/1706.03461) → [Gutierrez & Gérardy](https://proceedings.mlr.press/v67/gutierrez17a.html) (uplift and Qini) → [DragonNet](https://arxiv.org/abs/1906.02120)
+- **Team B · Study B:** [Klasnja et al.](https://doi.org/10.1037/hea0000305) (micro-randomized trials) → [Qian et al.](https://arxiv.org/abs/1906.00528) (excursion effects with binary outcomes) → [distal excursion effects](https://arxiv.org/abs/2502.13500) → [Who&When](https://arxiv.org/abs/2505.00212) → [Why Do Multi-Agent LLM Systems Fail?](https://arxiv.org/abs/2503.13657)
+- **Shared core (lead, useful to everyone):** [ReAct](https://arxiv.org/abs/2210.03629) → [TextWorld](https://arxiv.org/abs/1806.11532) → [TALES](https://arxiv.org/abs/2504.14128) → [Ctrl-Z](https://arxiv.org/abs/2504.10374)
 
 ## Key terms
 - **Average treatment effect (ATE):** how much an intervention changes success on average.

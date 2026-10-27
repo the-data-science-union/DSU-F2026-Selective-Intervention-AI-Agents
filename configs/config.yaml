@@ -13,9 +13,15 @@ defaults:
   - experiment: lead/env_smoke
 
 # Who ran this. Required: the runner refuses to start without them, because W&B run names are
-# built from them (<pod>-<person>-<name>).
-pod: null # p1 | p2 | p3 | p4 | p5 | lead
+# built from them (<team>-<person>-<name>).
+team: null # study-a | study-b | lead
 person: null # your first name, lowercase
+
+# Which agent acts in the environment.
+#   random - picks a valid command at random; needs no model, so study code can be built and
+#            tested on a laptop. The default until the LLM loop exists.
+#   llm    - the real ReAct agent (owned by the lead, due Week 3)
+agent: random
 
 seed: 0
 run_name: null # defaults to <pod>-<person>-<name>

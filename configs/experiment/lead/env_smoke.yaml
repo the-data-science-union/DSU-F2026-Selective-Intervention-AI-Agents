@@ -10,8 +10,10 @@
 name: env-smoke
 entrypoint: env_smoke # built-in, see src/si/runner/experiments.py
 
-pod: lead
+team: lead
 person: om
+
+agent: random # no model needed
 
 n_tasks: 3 # how many tasks to check
 steps: 10 # random actions per task

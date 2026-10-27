@@ -19,7 +19,7 @@ from typing import Any
 
 from si.paths import get_paths, is_colab
 from si.runner.context import RunContext
-from si.runner.registry import resolve_entrypoint
+from si.runner.registry import resolve_entrypoint, resolve_team
 from si.settings import get_settings
 from si.utils import git_commit, git_is_dirty, seed_everything
 
@@ -45,24 +45,45 @@ def _get(cfg: Any, key: str, default: Any = None) -> Any:
     return getattr(cfg, key, default)
 
 
+def team_of(cfg: Any) -> str:
+    """The team that owns this run.
+
+    Reads `team`, falling back to the deprecated `pod` field so older configs keep working.
+    """
+    raw = _get(cfg, "team") or _get(cfg, "pod")
+    if not raw:
+        return ""
+    return resolve_team(str(raw))
+
+
 def run_name(cfg: Any) -> str:
-    """The run's name: `<pod>-<person>-<name>`, matching the W&B convention."""
+    """The run's name: `<team>-<person>-<name>`, matching the W&B convention."""
     explicit = _get(cfg, "run_name")
     if explicit:
         return str(explicit)
-    return f"{_get(cfg, 'pod')}-{_get(cfg, 'person')}-{_get(cfg, 'name', 'run')}"
+    return f"{team_of(cfg)}-{_get(cfg, 'person')}-{_get(cfg, 'name', 'run')}"
 
 
 def _validate(cfg: Any) -> None:
     """Check the fields every run needs, with a message saying how to fix it."""
-    for key in ("pod", "person"):
-        if not _get(cfg, key):
-            raise ValueError(
-                f"`{key}` is not set in the experiment config.\n"
-                f"Add `{key}: <value>` to your experiment YAML, or pass it on the command line:\n"
-                f"  make run EXP=<pod>/<name> ARGS='{key}=<value>'\n"
-                f"It identifies who ran the experiment, which is how W&B runs are named."
-            )
+    if not (_get(cfg, "team") or _get(cfg, "pod")):
+        raise ValueError(
+            "`team` is not set in the experiment config.\n"
+            "Add `team: study-a` (or study-b, or lead) to your experiment YAML, or pass it on "
+            "the command line:\n"
+            "  make run EXP=<team>/<name> ARGS='team=study-a'\n"
+            "It identifies which team ran the experiment, which is how W&B runs are named."
+        )
+    # Fail early on an unknown team rather than deep inside W&B.
+    team_of(cfg)
+    if not _get(cfg, "person"):
+        raise ValueError(
+            "`person` is not set in the experiment config.\n"
+            "Add `person: <your first name, lowercase>` to your experiment YAML, or pass it on "
+            "the command line:\n"
+            "  make run EXP=<team>/<name> ARGS='person=maya'\n"
+            "It identifies who ran the experiment, which is how W&B runs are named."
+        )
     if not _get(cfg, "entrypoint"):
         raise ValueError(
             "`entrypoint` is not set in the experiment config.\n"
@@ -72,7 +93,7 @@ def _validate(cfg: Any) -> None:
 
 
 def _make_run_dir(cfg: Any) -> Path:
-    """Create `OUTPUTS_DIR/<date>/<time>-<pod>-<person>-<name>/`."""
+    """Create `OUTPUTS_DIR/<date>/<time>-<team>-<person>-<name>/`."""
     now = datetime.now()
     folder = f"{now:%H%M%S}-{run_name(cfg)}"
     run_dir = get_paths().outputs_dir / f"{now:%Y-%m-%d}" / folder
@@ -122,10 +143,12 @@ def _start_wandb(cfg: Any, name: str, logger: logging.Logger):
         return None
 
     wandb_cfg = _to_plain(_get(cfg, "wandb", {})) or {}
-    tags = tuple(_to_plain(_get(cfg, "tags", ())) or ())
+    team = team_of(cfg)
+    # The team is always a tag, so W&B can filter by it even if the config forgot.
+    tags = tuple(dict.fromkeys((*(_to_plain(_get(cfg, "tags", ())) or ()), team)))
     try:
         return init_run(
-            pod=str(_get(cfg, "pod")),
+            team=team,
             person=str(_get(cfg, "person")),
             desc=str(_get(cfg, "name", "run")),
             project=wandb_cfg.get("project", "si-sandbox"),
@@ -153,7 +176,7 @@ def run_experiment(cfg: Any) -> dict:
     dirty = git_is_dirty()
     meta = {
         "run_name": name,
-        "pod": _get(cfg, "pod"),
+        "team": team_of(cfg),
         "person": _get(cfg, "person"),
         "entrypoint": _get(cfg, "entrypoint"),
         "seed": seed,

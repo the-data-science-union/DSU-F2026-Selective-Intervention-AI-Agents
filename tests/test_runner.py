@@ -11,7 +11,11 @@ textworld = pytest.importorskip("textworld")
 
 from si.env.textworld_gen import Level, generate_level  # noqa: E402
 from si.runner.core import run_experiment, run_name  # noqa: E402
-from si.runner.registry import POD_FOLDERS, list_builtins, resolve_entrypoint  # noqa: E402
+from si.runner.registry import (  # noqa: E402
+    TEAM_FOLDERS,
+    list_builtins,
+    resolve_entrypoint,
+)
 
 LEVEL = Level(
     name="runner", world_size=2, nb_objects=3, quest_length=2, seed_start=91000, n_tasks=2
@@ -33,7 +37,7 @@ def _cfg(**overrides) -> dict:
     cfg = {
         "name": "test-smoke",
         "entrypoint": "env_smoke",
-        "pod": "lead",
+        "team": "lead",
         "person": "test",
         "seed": 0,
         "n_tasks": 2,
@@ -50,9 +54,23 @@ def test_env_smoke_is_registered():
     assert "env_smoke" in list_builtins()
 
 
-def test_run_name_uses_pod_person_name():
+def test_run_name_uses_team_person_name():
     assert run_name(_cfg()) == "lead-test-test-smoke"
     assert run_name(_cfg(run_name="explicit")) == "explicit"
+
+
+def test_legacy_pod_field_still_works_with_a_warning():
+    """Old configs that say `pod: p3` keep running, mapped to the owning team."""
+    cfg = _cfg()
+    del cfg["team"]
+    cfg["pod"] = "p3"
+    with pytest.warns(DeprecationWarning, match="deprecated"):
+        assert run_name(cfg) == "study-a-test-test-smoke"
+
+
+def test_unknown_team_is_refused(workspace):
+    with pytest.raises(ValueError, match="Unknown team"):
+        run_experiment(_cfg(team="study-z"))
 
 
 def test_run_produces_the_expected_metrics(workspace):
@@ -90,8 +108,8 @@ def test_meta_never_contains_the_api_key(workspace, monkeypatch):
     assert secret not in (run_dir / "run.log").read_text()
 
 
-@pytest.mark.parametrize("missing", ["pod", "person"])
-def test_missing_pod_or_person_is_refused_with_guidance(workspace, missing):
+@pytest.mark.parametrize("missing", ["team", "person"])
+def test_missing_team_or_person_is_refused_with_guidance(workspace, missing):
     cfg = _cfg()
     cfg[missing] = None
     with pytest.raises(ValueError, match=f"`{missing}` is not set"):
@@ -124,11 +142,11 @@ def test_experiment_must_return_a_dict(workspace, tmp_path):
         run_experiment(_cfg(entrypoint=f"{script}:main"))
 
 
-def test_pod_script_is_loaded_by_file_path(workspace, tmp_path):
-    """Pod folders have hyphens, so entrypoints load by path rather than by import."""
+def test_team_script_is_loaded_by_file_path(workspace, tmp_path):
+    """Team folders have hyphens, so entrypoints load by path rather than by import."""
     script = tmp_path / "exp.py"
-    script.write_text("def main(cfg, ctx):\n    return {'from_pod_script': True}\n")
-    assert run_experiment(_cfg(entrypoint=f"{script}:main")) == {"from_pod_script": True}
+    script.write_text("def main(cfg, ctx):\n    return {'from_team_script': True}\n")
+    assert run_experiment(_cfg(entrypoint=f"{script}:main")) == {"from_team_script": True}
 
 
 def test_unknown_entrypoint_lists_the_builtins():
@@ -138,7 +156,7 @@ def test_unknown_entrypoint_lists_the_builtins():
 
 def test_missing_script_tells_you_how_to_create_one():
     with pytest.raises(FileNotFoundError, match="make new-exp"):
-        resolve_entrypoint("pods/p3-modeling/experiments/nope.py:main")
+        resolve_entrypoint("pods/study-a/experiments/nope.py:main")
 
 
 def test_missing_function_is_explained(tmp_path):
@@ -148,10 +166,18 @@ def test_missing_function_is_explained(tmp_path):
         resolve_entrypoint(f"{script}:main")
 
 
-def test_every_pod_code_maps_to_a_real_folder():
+def test_every_team_code_maps_to_a_real_folder():
     from si.paths import repo_root
 
-    for code, folder in POD_FOLDERS.items():
+    for code, folder in TEAM_FOLDERS.items():
         if code == "lead":
             continue  # pods/lead is created on demand
         assert (repo_root() / folder).is_dir(), folder
+
+
+def test_team_is_recorded_and_tagged(workspace):
+    import json
+
+    run_experiment(_cfg(team="study-b"))
+    run_dir = next(iter((workspace / "outputs").glob("*/*")))
+    assert json.loads((run_dir / "meta.json").read_text())["team"] == "study-b"
