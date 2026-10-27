@@ -36,6 +36,7 @@ data/
 llm_cache/
 wandb/
 outputs/
+run.log
 checkpoints/
 *.ckpt
 *.pt
