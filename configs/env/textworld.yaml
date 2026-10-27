@@ -1,8 +1,31 @@
 # Generated TextWorld tasks (primary environment). Seeds make every task reproducible, so the
 # task set is defined by this config, not by stored game files.
-# Goal: tune difficulty so baseline success lands in the 40-70% window.
-world_size: null    # rooms. TBD after Week 3 pilot
-nb_objects: null    # interactable objects. TBD after Week 3 pilot
-quest_length: null  # minimum number of winning commands. TBD after Week 3 pilot
+#
+# The difficulty knobs below are STARTING POINTS. The final values are set by the Week 3 pilot,
+# which tunes them so baseline agent success lands in the 40-70% window: high enough that an
+# intervention can harm a run, low enough that it can rescue one.
+name: textworld
+default_level: medium
+
 target_baseline_success: [0.40, 0.70]
-fallback_env: alfworld  # used only if TextWorld does not work out; decided at Week 3 check-in
+fallback_env: alfworld # used only if TextWorld does not work out; decided at the Week 3 check-in
+
+levels:
+  easy:
+    world_size: 3 # rooms
+    nb_objects: 5 # interactable objects
+    quest_length: 5 # minimum number of winning commands
+    seed_start: 1000
+    n_tasks: 20
+  medium:
+    world_size: 6
+    nb_objects: 10
+    quest_length: 10
+    seed_start: 2000
+    n_tasks: 20
+  hard:
+    world_size: 9
+    nb_objects: 15
+    quest_length: 15
+    seed_start: 3000
+    n_tasks: 20
