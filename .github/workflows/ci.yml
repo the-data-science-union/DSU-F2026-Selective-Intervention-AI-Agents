@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LLM_MODE: mock
+      WANDB_MODE: disabled
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -18,7 +19,7 @@ jobs:
       - name: Set up Python 3.11
         run: uv venv --python 3.11
       - name: Install minimal test dependencies
-        run: uv pip install -e ".[data]" pytest ruff
+        run: uv pip install -e ".[data]" wandb pytest ruff
       - name: Lint
         run: |
           source .venv/bin/activate
