@@ -1,0 +1,33 @@
+# @package _global_
+# Template for a new experiment. `make new-exp POD=p3 PERSON=maya NAME=xlearner_v1` copies this
+# to configs/experiment/p3/xlearner_v1.yaml and fills in the fields marked FILL ME.
+#
+# Run it with:  make run EXP=p3/xlearner_v1
+# Override any field:  make run EXP=p3/xlearner_v1 ARGS='seed=2'
+
+# A short name for this experiment. Becomes part of the run name and the W&B run.
+name: FILL_ME
+
+# What to run. Either a built-in (env_smoke) or your script:
+#   pods/<pod-folder>/experiments/<name>.py:main
+# The function signature is main(cfg, ctx) -> dict of metrics.
+entrypoint: FILL_ME
+
+# Who ran it. Required: the W&B run name is <pod>-<person>-<name>.
+pod: FILL_ME # p1 | p2 | p3 | p4 | p5 | lead
+person: FILL_ME # your first name, lowercase
+
+# Changing the seed changes the run. Keep it fixed when comparing two methods.
+seed: 0
+
+# Your experiment's own settings. Anything you add here is available as cfg.<key> in your
+# script, and is logged to W&B so the run can be reproduced.
+dataset: sim-cate # the W&B artifact to load with ctx-aware use_dataset()
+dataset_alias: latest # use `frozen` for any number you plan to report
+
+wandb:
+  project: si-sandbox # keep sandbox until the result is worth sharing
+  job_type: analysis # collect | train | eval | analysis | dataset
+  group: null # set this to compare runs side by side on a leaderboard
+
+tags: [] # e.g. [wk5, study-a]

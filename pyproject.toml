@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["uv_build>=0.13,<0.15"]
+build-backend = "uv_build"
 
 [project]
 name = "si"
@@ -26,8 +26,9 @@ dev = [
   "si[env,models,dl,agents,tracking,data]",
 ]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/si"]
+[tool.uv.build-backend]
+module-name = "si"
+module-root = "src"
 
 [tool.ruff]
 line-length = 100

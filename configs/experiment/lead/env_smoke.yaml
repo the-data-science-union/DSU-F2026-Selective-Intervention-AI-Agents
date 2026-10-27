@@ -1,0 +1,27 @@
+# @package _global_
+# Environment smoke test: loads tasks, takes random actions, and verifies that replay
+# reproduces the final state exactly. Needs no model and no GPU.
+#
+#   make run EXP=lead/env_smoke
+#
+# `replay_match_rate` must come out at 1.0. If it doesn't, the checkpoint mechanism that
+# Study A depends on is broken: report it in #help.
+
+name: env-smoke
+entrypoint: env_smoke # built-in, see src/si/runner/experiments.py
+
+pod: lead
+person: om
+
+n_tasks: 3 # how many tasks to check
+steps: 10 # random actions per task
+
+env:
+  split: easy # which difficulty level to draw tasks from
+
+wandb:
+  project: si-sandbox
+  job_type: eval
+  group: env-smoke
+
+tags: [wk2, smoke]

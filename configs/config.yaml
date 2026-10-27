@@ -1,6 +1,35 @@
-# Top-level Hydra config: picks one file from each group below.
+# Top-level config. `python -m si.run experiment=<pod>/<name>` composes this with the files
+# named below, then applies any command-line overrides.
+#
+# Override anything from the command line, e.g.:
+#   python -m si.run experiment=lead/env_smoke seed=2 n_tasks=5
+
+# `_self_` comes FIRST so an experiment file can override the defaults below it. Hydra applies
+# the list in order, so whatever comes last wins.
 defaults:
-  - env: textworld
-  - study: study_a
-  - llm: qwen3_5_9b
   - _self_
+  - env: textworld
+  - llm: qwen3_5_9b
+  - experiment: lead/env_smoke
+
+# Who ran this. Required: the runner refuses to start without them, because W&B run names are
+# built from them (<pod>-<person>-<name>).
+pod: null # p1 | p2 | p3 | p4 | p5 | lead
+person: null # your first name, lowercase
+
+seed: 0
+run_name: null # defaults to <pod>-<person>-<name>
+
+wandb:
+  project: si-sandbox # si-collection | si-models | si-eval | si-sandbox
+  group: null # the experiment this run belongs to, e.g. estimator-comparison
+  job_type: analysis # collect | train | eval | analysis | dataset
+
+tags: [] # e.g. [study-a, wk5]
+
+hydra:
+  job:
+    chdir: false # keep the working directory; run folders come from si.runner
+  run:
+    dir: . # the runner creates the real output folder under outputs/
+  output_subdir: null # don't write Hydra's own config folder
