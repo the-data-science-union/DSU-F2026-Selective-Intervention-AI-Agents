@@ -22,11 +22,15 @@ help:
 	@echo "  make hooks             install the pre-commit hooks (once, after install)"
 	@echo "  make data              download ALFWorld data and generate the TextWorld tasks"
 	@echo ""
+	@echo "  make doctor            diagnose an environment that cannot import si"
+	@echo ""
 	@echo "Checks"
 	@echo "  make test              run the test suite (offline)"
 	@echo "  make lint              check formatting and lint"
 	@echo "  make format            fix formatting and lint"
 	@echo "  make smoke             check your setup end to end"
+	@echo "  make paths             show where every file lives"
+	@echo "  make settings          show your settings, secrets masked"
 	@echo ""
 	@echo "Experiments"
 	@echo "  make run EXP=lead/env_smoke               run an experiment"
@@ -39,6 +43,7 @@ help:
 
 install:
 	uv pip install -e ".[dev]"
+	@python scripts/install_sitecustomize.py
 
 hooks:
 	pre-commit install
@@ -97,6 +102,14 @@ reproduce:
 	$(call todo,the lead,9)
 
 # Diagnose an environment that can't `import si`.
-.PHONY: doctor
+.PHONY: doctor paths settings
 doctor:
 	@python scripts/doctor.py
+
+# `make paths` / `make settings` always work, even if a bare `python -m si.paths` does not
+# (see scripts/install_sitecustomize.py).
+paths:
+	@python -m si.paths
+
+settings:
+	@python -m si.settings

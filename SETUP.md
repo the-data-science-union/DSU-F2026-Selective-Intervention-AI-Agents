@@ -124,8 +124,8 @@ Datasets: `sim-cate` (simulated, known effects), `toy-runs`, `study-a-dry` / `st
 
 Run from the repo root with the environment activated. Post "✅ all passed" or the error in `#help`.
 ```bash
-python -m si.paths                   # where every file lives
-python -m si.settings                # your settings, with secrets masked
+make paths                           # where every file lives
+make settings                        # your settings, with secrets masked
 make data                            # generate the TextWorld games
 make smoke                           # libraries and environments
 make run EXP=lead/env_smoke          # plays tasks and verifies exact replay
@@ -140,6 +140,16 @@ python -c "import wandb; r=wandb.init(project='si-sandbox', job_type='smoke'); r
 make toy LLM_MODE=replay        # the agent in replay mode; available from Week 4
 ```
 Also run `make test` and `make lint`; both should pass on a fresh clone.
+
+### If something says `No module named 'si'`
+
+Run `make doctor`. It diagnoses the usual causes and fixes them.
+
+One to know about on macOS: if your repo lives under `~/Desktop` or `~/Documents` **and** iCloud
+Drive syncs those folders, iCloud marks files inside `.venv/` as hidden, and Python then ignores
+the file that makes `import si` work. `make doctor` installs a permanent workaround, and all the
+`make` targets work regardless. The cleanest fix is to keep the repo somewhere iCloud does not
+sync, such as `~/code/`.
 
 ## 10. How we work
 

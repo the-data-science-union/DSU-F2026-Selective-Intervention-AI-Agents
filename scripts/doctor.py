@@ -3,15 +3,18 @@
 
     make doctor
 
-Why this exists: on macOS, a newly written `.pth` file can end up with the `hidden` file flag
-set. Python's `site` module silently skips hidden `.pth` files, so the editable install stops
-working and `import si` fails with "No module named 'si'" even though `uv pip install -e .`
-succeeded. This script spots that and clears the flag.
+Why this exists: on macOS, iCloud Drive (and some other sync clients) set the `hidden` file
+flag on files they manage. Python's `site` module silently skips hidden `.pth` files, so an
+editable install stops working and `import si` fails with "No module named 'si'" even though
+`uv pip install -e .` succeeded.
+
+Clearing the flag does not stick: the sync daemon re-applies it within seconds. The durable fix
+is a `sitecustomize.py` in the environment, which Python loads through a different mechanism
+that the flag does not affect. This script reports the situation and installs that.
 
 Owner: the lead. Due: Week 2.
 """
 
-import os
 import site
 import stat
 import subprocess
@@ -46,12 +49,14 @@ def main() -> int:
         print(f"\nFound {len(hidden)} hidden .pth file(s), which Python skips silently:")
         for path in hidden:
             print(f"  {path}")
-        if hasattr(os, "chflags"):
-            for path in hidden:
-                os.chflags(path, path.lstat().st_flags & ~stat.UF_HIDDEN)
-            print("Cleared the hidden flag.")
-        else:
-            print("Run: chflags nohidden <those files>")
+        print(
+            "This is usually iCloud Drive or another sync client. Clearing the flag does not\n"
+            "stick, so the durable fix is a sitecustomize.py in this environment."
+        )
+        subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("install_sitecustomize.py"))],
+            check=False,
+        )
 
     try:
         result = subprocess.run(
@@ -73,10 +78,10 @@ def main() -> int:
     print(
         "\nTry, in order:\n"
         "  1. source .venv/bin/activate\n"
-        "  2. uv pip install -e '.[dev]'\n"
-        "  3. make doctor      (again, to clear any new hidden .pth files)\n"
-        "  4. rm -rf .venv && uv venv --python 3.11 && source .venv/bin/activate && make install\n"
-        "If it still fails, post the output above in #help."
+        "  2. make install\n"
+        "  3. rm -rf .venv && uv venv --python 3.11 && source .venv/bin/activate && make install\n"
+        "Note: `make test`, `make run` and the other make targets work regardless, because the\n"
+        "Makefile sets PYTHONPATH=src. If it still fails, post the output above in #help."
     )
     return 1
 

@@ -20,6 +20,8 @@ htmlcov/
 # uv / virtual environments
 .venv/
 venv/
+*.nosync
+.nosync
 
 # Jupyter
 .ipynb_checkpoints/
