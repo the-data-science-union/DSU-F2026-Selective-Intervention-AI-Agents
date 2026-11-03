@@ -88,7 +88,7 @@ run on. Full details, including the weekly rhythm and your first week's tasks:
 | **The question** | When we pause a run and try each intervention from the same moment, which help and which hurt? | When a supervisor steps in at random moments throughout a run, how does the effect depend on timing? |
 | **Owns** | The branching study, the ground-truth subset, effect models, ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | The micro-randomized study, causal excursion effects, failure detectors, the LLM-critic baseline, sequential policy evaluation |
 | **Folder** | `pods/study-a/` | `pods/study-b/` |
-| **Design doc** | [guide/studies/study-a.md](guide/studies/study-a.md) | [guide/studies/study-b.md](guide/studies/study-b.md) |
+| **Design doc** | written in Week 3; the lead shares the template | written in Week 3; the lead shares the template |
 | **First week** | [team-guide.md](guide/team-guide.md) §8.2 (A1–A5) | [team-guide.md](guide/team-guide.md) §8.3 (B1–B5) |
 
 Everyone also owns an individual mini-study in `individual/<your-name>/`, and has a review
@@ -110,10 +110,10 @@ Nobody needs the live model server to start: `LLM_MODE=replay` re-runs recorded 
 
 Team: `selective-intervention`. Projects: `si-collection` (data collection), `si-models` (training runs), `si-eval` (eval harness and leaderboards), `si-sandbox` (your experiments and mini-studies).
 
-- **Run name:** `<pod>-<name>-<short-desc>`, e.g. `p3-maya-xlearner-embeddings`.
+- **Run name:** `<team>-<person>-<desc>`, built for you by `init_run`, e.g. `study-a-maya-branch-points`. In intro week pass `team="lead"` unless you have been given a study team.
 - **Group:** the experiment, e.g. `estimator-comparison`.
 - **job_type:** `collect`, `train`, `eval` or `analysis`.
-- **Tags:** study (`study-a`), week (`wk5`), pod (`p3`).
+- **Tags:** your team is added automatically. Add your own, e.g. week (`wk1`).
 - **Config:** log the full config and the dataset artifact version you used.
 - **Datasets and models are Artifacts:** `run.use_artifact("sim-cate:latest")` to read, `run.log_artifact(...)` to write.
 - **Don't log:** secrets, or every raw trace as individual logs. Log summaries and samples.

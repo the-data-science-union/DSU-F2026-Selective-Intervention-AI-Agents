@@ -8,6 +8,10 @@ Read [`SETUP.md`](../SETUP.md) first: it is our member guide. This guide assumes
 
 ---
 
+> **Intro week:** your work is one notebook in `notebooks/intro/`. Sections 1-4 and 6 apply to
+> you now. Section 5 (running experiments) and Section 8 (Task Set 1) start in Week 2, when the
+> study teams split and `pods/` appears.
+
 ## 1. How the team is organized
 
 **Two study teams**, each owning one of the project's two experiments from design to results, plus the research lead.
@@ -60,8 +64,7 @@ DSU-F2026-Selective-Intervention-AI-Agents/
 ├── pyproject.toml            Package definition and dependencies
 ├── .env.example              Template for your personal .env (never commit .env)
 ├── .pre-commit-config.yaml   Automatic checks that run when you commit
-├── .github/                  CI workflow, PR and issue templates, CODEOWNERS
-├── .devcontainer/            One-click environment for GitHub Codespaces
+├── .github/                  CI workflow (tests run on every push)
 │
 ├── src/si/                   THE SHARED LIBRARY (installed as the `si` package)
 │   ├── paths.py              Where every file lives (python -m si.paths)
@@ -87,10 +90,12 @@ DSU-F2026-Selective-Intervention-AI-Agents/
 │       ├── study-a/
 │       └── study-b/
 │
-├── pods/                     TEAM SANDBOXES: experiments, notebooks, notes, results
+├── notebooks/intro/          INTRO WEEK: one notebook per member, your work goes here
+│
+├── pods/                     TEAM SANDBOXES from Week 2 on; `make new-exp` creates it
 │   ├── study-a/
 │   │   ├── experiments/      Scripts that experiment configs point to
-│   │   ├── notebooks/        Exploration notebooks (outputs stripped on commit)
+│   │   ├── notebooks/        Exploration notebooks
 │   │   ├── notes/            Working notes
 │   │   └── results/          Results notes (markdown) and small figures
 │   └── study-b/              (same layout)
@@ -320,7 +325,7 @@ Due before the next weekly sync. The goal is to understand the codebase and your
 
 | # | Task | Suggested owner | Done when |
 |---|---|---|---|
-| A1 | **Design doc** `guide/studies/study-a.md`, using the template in §8.4 | Person 1 (whole team contributes) | Covers every template section; the lead has commented |
+| A1 | **Design doc**, using the template in §8.4; the lead says where it goes | Person 1 (whole team contributes) | Covers every template section; the lead has commented |
 | A2 | **Branch-point sampling:** `choose_branch_points(run_length, n_points, rng)` returns `n_points` distinct steps, one in the early half and one in the late half, never step 0 or the last step | Person 2 | Function plus tests (edge cases: short runs, fixed seed gives the same result) |
 | A3 | **Arm assignment and budgets:** `assign_arms(arms, n_seeds)` gives the list of continuations for one branch point; `token_budget(...)` computes the per-arm budget so every arm gets the same number of tokens | Person 2 or 3 | Functions plus tests |
 | A4 | **Compute estimate:** a short script (or notebook in `pods/study-a/`) computing the number of continuations and approximate agent steps for the planned sizes (about 500 tasks × 2 branch points × 3 arms, plus the ground-truth subset of about 70 states × 3 arms × 8 seeds) | Person 3 | Numbers in the design doc |

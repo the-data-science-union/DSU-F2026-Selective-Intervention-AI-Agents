@@ -40,7 +40,7 @@ Never intervene · **risk-threshold** (intervene when predicted failure risk is 
 - **H3:** Interventions help more after looping or stalling than very early in a run.
 - **H4:** A benefit-targeting policy beats risk-threshold and LLM-critic supervisors at the same token budget.
 
-Hypotheses, metrics and the analysis plan go into a short preregistration in Week 3, before the main runs ([guide/preregistration.md](preregistration.md)).
+Hypotheses, metrics and the analysis plan go into a short preregistration in Week 3, before the main runs. The lead keeps the draft.
 
 ## Teams and mini-studies
 
@@ -49,8 +49,8 @@ design through results. The research lead owns the shared core both studies run 
 
 | Team | Owns | Folder |
 |---|---|---|
-| **Team A · Study A** (branching) | The branching study, the ground-truth subset, effect models (T-/X-/DR-learner, causal forest, the PyTorch network), ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | [pods/study-a](../pods/study-a) |
-| **Team B · Study B** (micro-randomized) | The micro-randomized study, causal excursion effects, rule-based failure detectors, the LLM-critic baseline, sequential policy evaluation | [pods/study-b](../pods/study-b) |
+| **Team A · Study A** (branching) | The branching study, the ground-truth subset, effect models (T-/X-/DR-learner, causal forest, the PyTorch network), ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | |
+| **Team B · Study B** (micro-randomized) | The micro-randomized study, causal excursion effects, rule-based failure detectors, the LLM-critic baseline, sequential policy evaluation | |
 | **Lead** | The shared core: environments, the agent loop and interventions, the model client, the experiment runner, the trace schema, W&B tracking, and the GPU data collection | `src/si/` |
 
 Everyone also owns an **individual mini-study**: a small question you take end to end, in

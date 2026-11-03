@@ -103,7 +103,7 @@ restores an exact earlier state. That replay is the mechanism Study A's branchin
 
 When a PR's point is a finding, write it up at
 `pods/<team>/results/<YYYY-MM-DD>-<topic>.md` using
-[pods/_results_template.md](../pods/_results_template.md): the question, what you ran (config,
+pods/_results_template.md: the question, what you ran (config,
 commit, dataset version, W&B links), the results, what it means, caveats, and next steps.
 
 Negative and "nothing happened" results are welcome. Write them up the same way.

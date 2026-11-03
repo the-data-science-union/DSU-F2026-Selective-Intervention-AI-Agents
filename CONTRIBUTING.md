@@ -54,8 +54,7 @@ The lead keeps the decision records that explain why.
 ## Branches and pull requests
 
 Branch names:
-- `pod/<pod>/<short-desc>`, e.g. `pod/p3/xlearner-baseline`
-- `indiv/<name>/<short-desc>`
+- `<your-name>/<short-desc>`, e.g. `maya/01-environment`
 - `chore/<desc>` and `guide/<desc>` for housekeeping
 
 Never commit directly to `main`. Open a PR; it needs one approval and passing CI.
@@ -69,7 +68,7 @@ PR checklist (also in the PR template):
 
 **Sandbox to `src/`:** an idea starts in `pods/<team>/` (or `individual/`), shows a result on the W&B leaderboard, then moves into `src/si/` with tests through a PR. The sandbox mess doesn't reach the shared code. That move is called **promotion**.
 
-**Results notes.** When a PR reports a finding, write it up at `pods/<team>/results/<YYYY-MM-DD>-<topic>.md` using [pods/_results_template.md](pods/_results_template.md), with small figures in `pods/<team>/results/figures/`. Negative results are welcome.
+**Results notes.** When a PR reports a finding, write it up at `pods/<team>/results/<YYYY-MM-DD>-<topic>.md` using pods/_results_template.md, with small figures in `pods/<team>/results/figures/`. Negative results are welcome.
 
 **Shared interfaces** (the trace schema, `TextEnv`, `Estimator`, `Policy`, the runner, W&B tracking) are the lead's. To change one, open an issue, then a PR labelled **`interface-change`** tagging the lead. Don't change them quietly inside a study PR: the other team's code may break.
 
