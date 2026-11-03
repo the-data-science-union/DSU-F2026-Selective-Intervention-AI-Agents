@@ -223,7 +223,7 @@ path = use_dataset(ctx.wandb_run, "study-a", "frozen")  # the version for final 
 W&B records which dataset version each run used.
 
 ### 5.7 Running in Colab
-1. Open the notebook from Colab's **GitHub** tab, or start from `notebooks/_colab_first_cell.py`.
+1. Open the notebook from Colab's **GitHub** tab, or upload the `.ipynb` file. The setup cell at the top of each notebook does the rest.
 2. Run the first cell. It clones the repo, installs it, loads your keys from Colab Secrets, and sets paths under `/content/`.
 3. Run experiments the same way: `!make run EXP=...`, or call the function directly.
 4. **Colab files disappear when the session ends.** Results are safe in W&B. Copy anything else you need to Drive (set `SAVE_TO_DRIVE = True` in the first cell).
@@ -338,7 +338,7 @@ The functions go in `src/si/studies/study_a.py`, with tests in `tests/test_study
 
 | # | Task | Suggested owner | Done when |
 |---|---|---|---|
-| B1 | **Design doc** `guide/studies/study-b.md`, using the template in §8.4 | Person 1 (both contribute) | Covers every template section; the lead has commented |
+| B1 | **Design doc**, using the template in §8.4; the lead says where it goes | Person 1 (both contribute) | Covers every template section; the lead has commented |
 | B2 | **Decision points:** `is_decision_point(step, every=3, start=3)` | Person 2 | Function plus tests |
 | B3 | **Randomized supervisor:** `sample_intervention(rng, p, arms, n_so_far, cap)` returns the chosen arm **and the probability it was chosen with**. It never exceeds `cap` interventions per run. | Person 2 | Tests check, over many draws with a fixed seed, that the intervention rate is close to `p`, the arms are roughly equally likely, the cap is respected, and the logged probabilities are correct |
 | B4 | **Simulation:** given a range of run lengths, how many decision points and interventions does a run get on average, for `p` = 0.10, 0.15, 0.20? | Person 1 | A small table in the design doc |

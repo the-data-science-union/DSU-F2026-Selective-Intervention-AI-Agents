@@ -20,7 +20,7 @@ help:
 	@echo "Setup"
 	@echo "  make install           install the project and dev tools"
 	@echo "  make hooks             install the pre-commit hooks (once, after install)"
-	@echo "  make data              download ALFWorld data and generate the TextWorld tasks"
+	@echo "  make data              generate the TextWorld tasks (slow: ~3 min per game)"
 	@echo ""
 	@echo "  make doctor            diagnose an environment that cannot import si"
 	@echo ""
