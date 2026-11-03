@@ -62,13 +62,17 @@ outputs saved is the deliverable.
 
 ### Assignments
 
-| # | Notebook | What you do |
+Each task checks one piece of the machinery the studies need: running an agent, rewinding it,
+spotting the moments worth intervening at, recording what happened, and measuring whether an
+intervention helped.
+
+| # | Notebook | What it checks |
 |---|---|---|
-| 01 | `01_environment` | Run the random agent, record what happens, plot episode length, action-space size, and score over time |
-| 02 | `02_replay` | Verify that replaying an action list reproduces state exactly, across difficulties, seeds, and prefix lengths |
-| 03 | `03_stalls` | Find where the agent stops making progress, write a detector, measure how often it fires |
-| 04 | `04_trace_schema` | Populate every column of our trace schema from a real run, report which columns cannot be filled |
-| 05 | `05_effects` | Load a simulated dataset with known effects, estimate those effects, check whether the estimate recovers the truth |
+| 01 | `01_environment` | **Running the agent.** Nobody has watched this run yet. Run a random agent, record every move, plot episode length, how many commands it can choose from, and whether the score moves. You become the person who can describe what a run looks like. |
+| 02 | `02_replay` | **Rewinding.** Study A rewinds a run and tries a different intervention. We re-run the move list rather than saving snapshots. Test whether that lands in the same state, across difficulties, seeds and rewind distances. If it does not, Study A has a design problem. |
+| 03 | `03_stalls` | **Choosing the moment.** Intervening only makes sense where the agent is in trouble. Look at score over time across 20 episodes, write a function that flags stalls, measure how often it fires. No right answer: you propose a definition and show how it behaves. |
+| 04 | `04_trace_schema` | **Recording it.** Every future experiment writes rows in one fixed format that has never been filled from a real run. Fill every column, picking a random arm each move (recorded, not applied). The real output is the columns you could not fill. |
+| 05 | `05_estimating_effects` | **Measuring the effect.** Before trusting "this helped by this much" on real data, check the method on fake data where the answer is known. Estimate the effects by comparing averages across arms. It may not come out clean; working out why is the task. |
 
 All five live in `notebooks/intro/`.
 
@@ -81,46 +85,115 @@ about a permissions problem.
 
 ## 3. Setup
 
-Pick one path. Colab is the default and needs no local install.
+### Which path you need
 
-### Colab
+You will end up with a copy of the repo on your own computer either way, because that is where
+you commit from. The question is only where you *run* the notebook.
 
-The repo is private, so Colab needs a token to clone it. One-time setup, lasts
-the whole project:
+| | What you need |
+|---|---|
+| **Laptop only** (recommended) | The local setup below. Nothing else. |
+| **Laptop + Colab** | The local setup below, **and** a GitHub token so Colab can download the code. |
 
-1. Go to https://github.com/settings/personal-access-tokens/new
-2. Repository access → Only select repositories → select this repo
-3. Permissions → Repository permissions → Contents: **Read-only**
-4. Generate the token and copy it
-5. In Colab, click the key icon in the left sidebar → Add new secret
-6. Name it `GH_TOKEN`, paste the token, enable Notebook access
+Choose Colab if you would rather not install Python locally, or your laptop is slow. Nothing in
+week 1 needs a GPU, so Colab buys you convenience rather than speed.
 
-Add a second secret named `WANDB_API_KEY` with your W&B key (section 4).
+### Local setup
 
-Then open your notebook and run the setup cell. It handles the rest.
-
-### Local (macOS or Linux)
-
-Windows is not supported — use Colab.
+macOS or Linux. On Windows, use WSL2 or work in Colab.
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh     # restart your terminal after
+# 1. Install uv, the tool that manages Python versions and packages for this project.
+curl -LsSf https://astral.sh/uv/install.sh | sh
+# Close the terminal and open a new one, so `uv` is on your PATH.
+
+# 2. Get the code.
 git clone https://github.com/the-data-science-union/DSU-F2026-Selective-Intervention-AI-Agents.git
 cd DSU-F2026-Selective-Intervention-AI-Agents
+
+# 3. Create an isolated Python 3.11 environment, so this project's packages
+#    cannot clash with anything else on your machine.
 uv venv --python 3.11
 source .venv/bin/activate
+
+# 4. Install the project and everything it needs. Takes about 35 seconds.
 uv pip install -e ".[dev]"
-cp .env.example .env            # then open it and fill in WANDB_API_KEY
+
+# 5. Create your private settings file and put your W&B key in it (section 4).
+cp .env.example .env
+
+# 6. Install the checks that run automatically when you commit.
 make hooks
 ```
 
-Install takes about 35 seconds. Run `source .venv/bin/activate` in every new
-terminal.
+Then confirm it worked:
 
-**Do not run `make data`.** It generates all 60 game files at roughly 3 minutes
-each — about 3 hours. Your notebook generates only the 4 games it needs.
+```bash
+python -c "import si; print('ok')"
+```
 
----
+If that prints `ok`, you are done. If it fails, run `make doctor`, which diagnoses the usual
+causes.
+
+Two things to remember:
+
+- Run `source .venv/bin/activate` every time you open a new terminal. Without it, Python does
+  not know about this project's packages.
+- **Do not run `make data`.** It generates all 60 game files at roughly 3 minutes each, so
+  about 3 hours. Your notebook generates only the 4 games it needs, the first time you run it.
+
+### Colab setup, only if you want to run on Colab
+
+Skip this entirely if you are working on your laptop.
+
+**Why this is needed.** You already have access to the repo, since you were added as a
+collaborator. The problem is that a Colab machine cannot prove it is you.
+
+Your laptop can: when you cloned the repo, git saved a credential, and it reuses that silently
+every time. A Colab runtime is a fresh, temporary machine with no saved logins, and Google
+deletes it when you close the tab. So when the notebook runs `git clone`, GitHub asks who is
+calling, there is nobody to type a password, and it fails with
+`fatal: could not read Username`.
+
+A **personal access token**, or PAT, is a password-like string that stands in for you. You give
+it to Colab once, Colab passes it to GitHub, and GitHub recognises your account. If this repo
+were public none of this would be needed, because downloading a public repo requires no
+identity at all.
+
+The token below is restricted to reading this one repository. It cannot push, cannot touch your
+other repos, and cannot change anything.
+
+**Create the token:**
+
+1. Go to https://github.com/settings/personal-access-tokens/new
+2. **Token name:** anything, for example `colab-selective-intervention`
+3. **Expiration:** 90 days is fine, which covers the project
+4. **Resource owner:** select **the-data-science-union**
+5. **Repository access:** choose **Only select repositories**, then pick
+   `DSU-F2026-Selective-Intervention-AI-Agents`
+6. **Permissions → Repository permissions → Contents:** set to **Read-only**
+7. Click **Generate token** and copy the string. It starts with `github_pat_`. GitHub shows it
+   only once, so copy it now.
+
+If step 4 does not list **the-data-science-union**, the organisation has not approved
+fine-grained tokens. Tell me and I will enable it.
+
+**Give it to Colab:**
+
+1. Open your notebook in Colab
+2. Click the **key icon** in the left sidebar
+3. **Add new secret**, name it exactly `GH_TOKEN`, paste the token as the value
+4. Turn on **Notebook access** for it
+5. Add a second secret named exactly `WANDB_API_KEY` with your W&B key from section 4
+
+Colab secrets are tied to your Google account, not to one notebook, so this is a one-time
+setup for the whole project.
+
+**Never paste the token into a notebook cell.** It would be saved into the file and committed.
+Secrets exist precisely so that does not happen.
+
+Then run the setup cells at the top of your notebook. They clone the repo, install the project
+and generate the games.
 
 ## 4. Weights & Biases
 
@@ -237,10 +310,6 @@ Run these from the repo root with your venv active.
 | `make data` | Generate all TextWorld games. ~3 hours. Do not run this week. |
 | `make run EXP=lead/env_smoke` | Run a registered experiment. Add `ARGS='seed=2'` to override config values. |
 | `make new-exp TEAM=study-a PERSON=maya NAME=branch_points` | Scaffold a new experiment. Week 2 onward. |
-
-These exist but are not implemented yet. They print a message and exit cleanly —
-that is expected, not a failure: `make toy`, `make eval-estimator`,
-`make eval-policy`, `make reproduce`.
 
 ---
 

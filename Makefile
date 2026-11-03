@@ -9,12 +9,7 @@ export LLM_MODE ?= mock
 # that; this line means every target keeps working regardless.
 export PYTHONPATH := src:$(PYTHONPATH)
 
-# $(call todo,<owner>,<week>)
-define todo
-	@echo "not implemented yet — owned by $(1), due Week $(2)"
-endef
-
-.PHONY: help install hooks test lint format smoke data run new-exp toy eval-estimator eval-policy reproduce
+.PHONY: help install hooks test lint format smoke data run new-exp
 
 help:
 	@echo "Setup"
@@ -37,9 +32,6 @@ help:
 	@echo "  make run EXP=study-a/foo ARGS='seed=2'    ...with overrides"
 	@echo "  make new-exp TEAM=study-a PERSON=maya NAME=branch_points"
 	@echo "                                            scaffold a new experiment"
-	@echo ""
-	@echo "Not built yet"
-	@echo "  make toy / eval-estimator / eval-policy / reproduce"
 
 install:
 	uv pip install -e ".[dev]"
@@ -89,17 +81,9 @@ endif
 	python scripts/new_experiment.py --team $(TEAM) --person $(PERSON) --name $(NAME)
 endif
 
-toy:
-	$(call todo,P1 with the lead,4)
 
-eval-estimator:
-	$(call todo,P4,3)
 
-eval-policy:
-	$(call todo,P4,3)
 
-reproduce:
-	$(call todo,the lead,9)
 
 # Diagnose an environment that can't `import si`.
 .PHONY: doctor paths settings

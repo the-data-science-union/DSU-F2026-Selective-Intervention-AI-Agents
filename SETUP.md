@@ -142,7 +142,6 @@ do not have to wait for the full set before starting.
 ```bash
 wandb login
 python -c "import wandb; r=wandb.init(project='si-sandbox', job_type='smoke'); r.use_artifact('sim-cate:latest'); r.finish(); print('wandb ok')"
-make toy LLM_MODE=replay        # the agent in replay mode; available from Week 4
 ```
 Also run `make test` and `make lint`; both should pass on a fresh clone.
 
