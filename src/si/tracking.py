@@ -1,7 +1,7 @@
 """W&B helpers. Every run should start through init_run().
 
 Owner: the lead (with P1 Infrastructure). Due: Week 2, so members' first runs follow the
-conventions in docs/wandb.md from the start.
+conventions in guide/wandb.md from the start.
 """
 
 import os

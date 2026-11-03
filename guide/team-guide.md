@@ -37,7 +37,7 @@ Read [`SETUP.md`](../SETUP.md) first: it is our member guide. This guide assumes
 | **Your laptop** | Writing code, running small experiments | Edit, test, run experiments in `mock` or `replay` mode |
 | **Google Colab** | Free GPU when you need one | Train the PyTorch model, try a small live AI model, follow teaching notebooks |
 | **The lead's GPU box** | Running the real AI agent at scale | Nothing directly: the lead runs data collection there and publishes the results |
-| **Weights & Biases (W&B)** | Experiment results and datasets | See your runs and metrics, download datasets, compare models, build weekly reports |
+| **Weights & Biases (W&B)** | Experiment results and datasets | See your runs and metrics, download datasets, compare models, build weekly reports. Conventions: [wandb.md](wandb.md) |
 | **Discord** | Talking | Ask questions (`#help`), share W&B links, coordinate with your team |
 | **Google Drive** | Slides, readings, meeting notes | Find the reading list, slides and notes |
 
