@@ -41,7 +41,7 @@ The package is `si` under `src/`, so names like `data`, `models`, `env` and `eva
 | `si/integrations/` | LangGraph supervisor package |
 | `si/analysis/` | Failure detectors, figures |
 
-See [guide/decisions/0001-repo-layout.md](guide/decisions/0001-repo-layout.md) for why.
+The lead keeps the decision records that explain why.
 
 ## How we work
 

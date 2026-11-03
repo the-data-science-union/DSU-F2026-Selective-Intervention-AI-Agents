@@ -29,7 +29,7 @@ TEAM_FOLDERS = {
 }
 
 # The old five-pod structure, kept so existing configs and commands keep working. See
-# guide/decisions/0003-study-teams.md.
+# the lead's decision record on the two-team structure.
 DEPRECATED_POD_CODES = {
     "p1": "lead",
     "p2": "study-a",
@@ -51,8 +51,7 @@ def resolve_team(code: str) -> str:
         team = DEPRECATED_POD_CODES[code]
         warnings.warn(
             f"Pod code {code!r} is deprecated: the project now has two study teams. "
-            f"Using team {team!r} instead. Update your config to `team: {team}`. "
-            f"See guide/decisions/0003-study-teams.md.",
+            f"Using team {team!r} instead. Update your config to `team: {team}`.",
             DeprecationWarning,
             stacklevel=3,
         )

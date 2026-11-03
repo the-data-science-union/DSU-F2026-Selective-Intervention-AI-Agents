@@ -4,7 +4,7 @@ Every run gets a folder under `OUTPUTS_DIR` containing the resolved config, meta
 code that produced it, a log, and the metrics it returned. A matching W&B run carries the same
 information, so any number can be traced back to the code and data that produced it.
 
-Owner: P1 Infrastructure. Due: Week 2. See guide/decisions/0002-experiment-runner.md.
+Owner: the lead. Due: Week 2.
 """
 
 import json

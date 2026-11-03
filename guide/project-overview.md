@@ -58,7 +58,7 @@ Everyone also owns an **individual mini-study**: a small question you take end t
 teams end up understanding both studies.
 
 See [team-guide.md](team-guide.md) for how the teams work day to day, and
-[decisions/0003-study-teams.md](decisions/0003-study-teams.md) for why the project is organized
+ask the lead for the decision record on why the project is organized
 this way.
 
 ## Timeline (Fall 2026)

@@ -293,7 +293,7 @@ The schema, `TextEnv`, the agent and model client, the `Estimator` / `Policy` in
 | During the week | Work on branches; open PRs early (Draft is fine); ask in `#help` when stuck for more than 30 minutes |
 | Day before the sync | Get your PR open and green; review your partner's PR |
 | **Weekly sync (60 min)** | 15 min: each team shows what merged · 30 min: teaching block (members take turns) · 15 min: next week's issues assigned |
-| After the sync | Meeting notes in `guide/meetings/`; new issues on the board |
+| After the sync | Meeting notes kept by the lead; new issues on the board |
 
 "A checkpoint is something merged." Saying "I'm working on it" isn't a checkpoint; "merged PR #14 with the branch-point sampler and tests" is.
 
