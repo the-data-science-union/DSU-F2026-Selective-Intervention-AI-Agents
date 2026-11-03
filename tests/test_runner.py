@@ -166,13 +166,11 @@ def test_missing_function_is_explained(tmp_path):
         resolve_entrypoint(f"{script}:main")
 
 
-def test_every_team_code_maps_to_a_real_folder():
-    from si.paths import repo_root
-
+def test_every_team_code_maps_to_a_folder_under_pods():
+    # The folders themselves are created on demand by `make new-exp`, so this checks the
+    # mapping is well-formed rather than that the directories already exist.
     for code, folder in TEAM_FOLDERS.items():
-        if code == "lead":
-            continue  # pods/lead is created on demand
-        assert (repo_root() / folder).is_dir(), folder
+        assert folder == f"pods/{code}", (code, folder)
 
 
 def test_team_is_recorded_and_tagged(workspace):

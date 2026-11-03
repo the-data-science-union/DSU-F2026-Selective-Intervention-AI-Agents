@@ -1,28 +1,21 @@
 # Notebooks
 
-Teaching notebooks and Colab starters. **None of these exist yet.** Each is marked "to be created".
+## Intro week
 
-## Teaching notebooks
+One notebook per member in [intro/](intro/). Each is self-contained: setup, a guided task,
+an open-ended section, and questions to answer in the notebook itself. Everything runs on the
+CPU with the random agent. No model, no GPU.
 
-| # | Title | Week | Status |
-|---|---|---|---|
-| N1 | Your first agent loop | 2 | to be created |
-| N2 | Reading a trace | 2 | to be created |
-| N3 | Effects with simulated data | 3 | to be created |
-| N4 | Uplift with known answers | 3 | to be created |
-| N5 | Scoring a policy from random data | 3 | to be created |
-| N6 | A toy micro-randomized trial | 3 | to be created |
-| N7 | Your first PyTorch model | 3 | to be created |
+| Notebook | Task | Feeds |
+|---|---|---|
+| `01_environment.ipynb` | What an episode looks like: observations, actions, episode length | Study A |
+| `02_replay.ipynb` | Whether replay reproduces state exactly, across difficulties and seeds | Study A |
+| `03_stalls.ipynb` | Define and measure "the agent has stopped making progress" | Study A |
+| `04_trace_schema.ipynb` | Fill every `TraceEvent` column from a real rollout | Study B |
+| `05_estimating_effects.ipynb` | Recover known treatment effects from `sim-cate` | Study B |
 
-## Colab starters
+The completed notebook, with its outputs saved, is the deliverable. Work on your own branch and
+open a pull request. Submission steps are at the bottom of each notebook.
 
-One per pod. The first cell clones the repo, installs the package, loads `.env` values from
-Colab Secrets, logs in to W&B and pulls the pod's dataset artifact.
-
-| Notebook | Status |
-|---|---|
-| `colab_start_p1.ipynb` | to be created |
-| `colab_start_p2.ipynb` | to be created |
-| `colab_start_p3.ipynb` | to be created |
-| `colab_start_p4.ipynb` | to be created |
-| `colab_start_p5.ipynb` | to be created |
+Notebook outputs are deliberately **not** stripped on commit, and `notebooks/` is excluded from
+ruff, so your work is never rewritten.

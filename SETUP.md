@@ -126,10 +126,15 @@ Run from the repo root with the environment activated. Post "✅ all passed" or 
 ```bash
 make paths                           # where every file lives
 make settings                        # your settings, with secrets masked
-make data                            # generate the TextWorld games
+make data                            # generate the TextWorld games (see the note below)
 make smoke                           # libraries and environments
 make run EXP=lead/env_smoke          # plays tasks and verifies exact replay
 ```
+**`make data` is slow.** Each game takes about three minutes to generate and the full set is 60
+games, so a first run from a clean clone takes a few hours. It skips games that already exist, so
+it is quick afterwards. The intro-week notebooks generate only the four games they need, so you
+do not have to wait for the full set before starting.
+
 `make run EXP=lead/env_smoke` is the one that matters most: it should report
 `replay_match_rate: 1.0`. Post the W&B run link in `#help`.
 
