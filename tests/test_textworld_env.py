@@ -138,3 +138,13 @@ def test_stepping_a_finished_game_is_refused(games):
             pytest.skip("game did not finish within the step budget")
         with pytest.raises(RuntimeError, match="reset"):
             env.step("look")
+
+
+def test_list_tasks_reports_a_mistyped_level(games):
+    """A typo must say so, rather than returning an empty list that fails later."""
+    import pytest
+
+    from si.env import list_tasks
+
+    with pytest.raises(ValueError, match="no TextWorld games found for level"):
+        list_tasks("textworld", "eazy", games_dir=games)

@@ -313,7 +313,9 @@ instead.
 
 ## 6. Make commands
 
-Run these from the repo root with your venv active.
+Run these from the repo root with your venv active. From anywhere else you get
+`make: *** No rule to make target`, which just means you are in the wrong directory: `cd` back
+to the repo root.
 
 | Command | What it does |
 |---|---|
@@ -384,18 +386,24 @@ is that you understand what you produced and can explain it.
 
 In order:
 
-1. `make doctor` — catches most setup problems
-2. Re-read the markdown cell above the code that failed
-3. Read the function in `src/si/` that it calls. The codebase is small and
-   readable.
-4. Ask in the channel. Include the full error, what you ran, and whether you are
-   on Colab or local.
+1. **`make doctor`.** It checks your Python version, whether you are in the virtual
+   environment, and whether `import si` works, then says what is wrong. It catches most setup
+   problems.
+2. Re-read the markdown cell directly above the code that failed.
+3. Read the function in `src/si/` that it calls. The codebase is small and meant to be read.
+4. Ask in the channel. Include the full error, what you ran, and whether you are on Colab or
+   local.
 
-Setup problems are expected and are not a reflection of you. Some of this
-tooling has never been run by anyone but me. If something is broken, you found a
-real bug — report it.
+The three most common problems, and what they look like:
 
----
+| What you see | What it means |
+|---|---|
+| `ModuleNotFoundError: No module named 'si'` | The virtual environment is not active. Run `source .venv/bin/activate`. If that does not fix it, run `make doctor`. |
+| `make: *** No rule to make target` | You are not in the repo root. `cd` to the folder containing `Makefile`. |
+| The W&B cell prints "not reachable" | Your key is missing or I have not added you to the project yet. The notebook still runs and saves to `outputs/intro/`, so carry on and tell me. |
+
+Setup problems are expected and are not a reflection of you. Some of this tooling has only ever
+been run by me. If something is broken, you found a real bug, so report it.
 
 ## 10. Known issues
 

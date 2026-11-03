@@ -56,7 +56,17 @@ def list_tasks(name: str, split: str | None = None, **kwargs) -> list[str]:
     if name == "textworld":
         from si.env.textworld_gen import list_games
 
-        return list_games(level=split, **kwargs)
+        found = list_games(level=split, **kwargs)
+        if split is not None and not found:
+            # A mistyped level would otherwise return an empty list and fail several steps
+            # later with no hint about the typo. Report what does exist on disk, which also
+            # covers levels generated into a custom games_dir.
+            available = sorted({task.split("/")[0] for task in list_games(**kwargs)})
+            raise ValueError(
+                f"no TextWorld games found for level {split!r}. "
+                f"Levels present on disk: {available or 'none — run `make data`'}."
+            )
+        return found
     if name == "alfworld":
         from si.env.alfworld_env import list_alfworld_tasks
 
