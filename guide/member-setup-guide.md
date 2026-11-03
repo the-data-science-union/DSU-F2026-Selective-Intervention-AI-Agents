@@ -85,18 +85,27 @@ about a permissions problem.
 
 ## 3. Setup
 
-### Which path you need
+### Pick how you want to work
 
-You will end up with a copy of the repo on your own computer either way, because that is where
-you commit from. The question is only where you *run* the notebook.
+You need a copy of the repo on your own computer either way, because that is where you commit
+from. The only question is where you *run* the notebook.
 
-| | What you need |
-|---|---|
-| **Laptop only** (recommended) | The local setup below. Nothing else. |
-| **Laptop + Colab** | The local setup below, **and** a GitHub token so Colab can download the code. |
+**Option 1: run it on your laptop.** Recommended. Do the local setup below and nothing else.
+Everything in week 1 runs on a CPU in seconds, so there is nothing to gain from a GPU.
 
-Choose Colab if you would rather not install Python locally, or your laptop is slow. Nothing in
-week 1 needs a GPU, so Colab buys you convenience rather than speed.
+**Option 2: run it in Google Colab.** Pick this if you would rather not install Python on your
+machine, or your laptop struggles. You still need the local setup for committing, plus a GitHub
+token so Colab can download the code.
+
+Rough time either way: 20 minutes for setup, then 2 to 3 hours for the task. If the setup takes
+longer than that, stop and ask rather than grinding at it.
+
+Checklist before you start the notebook:
+
+- [ ] Repo cloned on your laptop and `python -c "import si"` prints `ok`
+- [ ] W&B account created on our instance, and I have added you to the project
+- [ ] Your W&B key pasted into `.env`
+- [ ] (Colab only) `GH_TOKEN` and `WANDB_API_KEY` saved as Colab secrets
 
 ### Local setup
 
@@ -134,6 +143,24 @@ python -c "import si; print('ok')"
 
 If that prints `ok`, you are done. If it fails, run `make doctor`, which diagnoses the usual
 causes.
+
+**Fill in `.env`.** Open it and set your W&B key. The rest of the file can stay as it is;
+nothing in week 1 uses the other values.
+
+```
+WANDB_API_KEY=<your key from section 4>
+```
+
+`.env` is gitignored, so it never gets committed. Do not paste its contents anywhere.
+
+**Open the notebook.** From the repo root, with the environment active:
+
+```bash
+jupyter notebook notebooks/intro/01_environment.ipynb
+```
+
+Use your own notebook's filename. If you prefer VS Code, open the repo folder and click the
+file; when VS Code asks which kernel to use, choose the one in `.venv`.
 
 Two things to remember:
 
@@ -219,38 +246,70 @@ run, log = start_run("yourname", "01-environment")
 you log also lands in `outputs/intro/` on your own machine, so if W&B is unreachable the
 notebook carries on and prints a note. Nothing in week 1 is blocked by a W&B problem.
 
-## 5. The repo
+## 5. The codebase
 
-What you need:
+### How the pieces connect
 
-| Path | What it is |
-|---|---|
-| `notebooks/intro/` | Your week-1 notebook. This is where you work. |
-| `src/si/` | The installed package. Imported as `si`. |
-| `src/si/env/` | TextWorld wrapper, game generation, the `Observation` type |
-| `src/si/agent/` | Agents and the intervention arms |
-| `src/si/data/schema.py` | `TraceEvent` and `Outcome` — the shape of all project data |
-| `src/si/tracking.py` | `init_run` and `use_dataset` |
-| `configs/` | Hydra configs — environment difficulty tiers, study settings |
-| `guide/` | Project documentation, including this guide |
-| `scripts/` | Utility scripts called by the make targets |
-| `tests/` | Test suite |
+Everything importable lives in `src/si/`, installed as the package `si`. A notebook does not
+reach into files; it imports from the package.
 
-What you do not need this week:
+The chain your notebook uses, in order:
 
-| Path | What it is |
-|---|---|
-| `pods/study-a`, `pods/study-b` | Team workspaces. Used from week 2, when we split by study. |
-| `data/`, `tw_games/` | Generated game files. Gitignored — never committed. |
-| `outputs/` | Created automatically when you run an experiment. Gitignored. |
-| `llm_cache/` | For cached LLM responses later. Empty for now. |
-| `docs/` | Lead's private notes. Gitignored, not in the repo you cloned. |
+```
+si.paths        where every file lives
+                      |
+si.env          make_env(task) -> an environment you can step and rewind
+                      |
+si.agent        make_agent("random") -> something that picks a command
+                      |
+   your loop: obs = env.step(agent.act(obs, history))
+                      |
+si.data.schema  TraceEvent / Outcome: the shape every recorded row must take
+                      |
+si.intro        start_run() -> a W&B run and a log() that also saves locally
+```
 
-One rule: **do not modify `src/si/data/schema.py`.** Every dataset we produce
-depends on it. If your task suggests a change, raise it and it goes through a
-separate PR.
+The five modules you will actually touch:
 
----
+| Module | What you get from it | Used in |
+|---|---|---|
+| `si.env` | `make_env(name, task_id)`, `list_tasks(name, tier)`, the `Observation` type | 01, 02, 03, 04 |
+| `si.agent` | `make_agent("random", seed=0)`, and `Intervention` for the arm codes | 01, 02, 03, 04 |
+| `si.data.schema` | `TraceEvent`, `Outcome`, `TRACE_COLUMNS`, `OUTCOME_COLUMNS` | 04 |
+| `si.intro` | `start_run(person, desc)` returning `(run, log)` | all five |
+| `si.tracking` | `use_dataset(run, name, alias)` to pull a shared dataset | 05 |
+
+Two objects are worth knowing by name.
+
+**`Observation`** is what the environment hands back after every move: `text`, `objective`,
+`admissible_commands`, `score`, `step`, `done`, `won`, `lost`. It is everything known at one
+moment, and it is what a supervisor would look at when deciding whether to step in.
+
+**`TraceEvent`** is one recorded row per move. Notebook 04 is about filling it in. Every dataset
+the project ever produces has this shape, which is why it does not get changed casually.
+
+### The rest of the tree
+
+| Path | What it is | Do you touch it in week 1 |
+|---|---|---|
+| `notebooks/intro/` | Your notebook. This is where you work. | **Yes** |
+| `src/si/` | The package, described above | Read it, do not edit it |
+| `configs/` | YAML settings: difficulty tiers, experiment definitions | Read if curious |
+| `tests/` | The test suite, run by `make test` and by CI on every push | No |
+| `scripts/` | Helpers behind the make targets, e.g. game generation | No |
+| `guide/` | This guide and the project documentation | No |
+| `tw_games/` | The generated game files. Gitignored. | Created for you |
+| `outputs/` | Run results, including `outputs/intro/`. Gitignored. | Written for you |
+| `data/` | Datasets and downloaded artifacts. Gitignored. | Written by 04 |
+| `pods/` | Team workspaces, from week 2 when we split by study | Not yet |
+| `llm_cache/` | For cached model responses later. Empty for now. | No |
+
+Anything gitignored never appears in your pull request, so you cannot accidentally commit game
+files or results.
+
+**One rule: do not edit `src/si/data/schema.py`.** Every dataset depends on it, so changes go
+through a pull request to the lead. If your task suggests a change, write it in your answers
+instead.
 
 ## 6. Make commands
 
