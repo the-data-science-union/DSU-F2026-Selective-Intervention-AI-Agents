@@ -197,67 +197,27 @@ and generate the games.
 
 ## 4. Weights & Biases
 
-W&B is where we log experiment runs. Every time you run something that produces
-numbers, it gets recorded with its configuration, so results are reproducible
-and comparable later. A "run" is one execution with its metrics and files
-attached.
+W&B is where the project logs experiment runs. It matters for the real studies: a number in a
+report has to be traceable to the run that produced it. For this week it is just a familiarity
+exercise, so you have seen one before it counts.
 
-Our instance is hosted by CoreWeave, not on wandb.ai. Browse it at:
-
-```
+Our instance is hosted by CoreWeave, not on wandb.ai. Browse it at
 https://forge.coreweave.com/wandb/selective-intervention
-```
 
-**Do this early.** If you do not have an account on this instance yet, create
-one and send me your username or the email you signed up with. I have to add you
-to the project before you can log anything.
+**Two things to do.** Create an account on that instance and send me your username or signup
+email, since I have to add you to the project. Then get your API key from the user menu there.
 
-Your notebook still runs if W&B is unavailable: it prints your results and
-carries on without uploading. So a W&B problem delays sharing your numbers, it
-does not block the task.
-
-Once you have been added, get your API key from the user menu at that URL.
-
-The client uses a different address than the web UI. Your notebook sets this,
-but if you ever log in by hand:
+Your notebook needs two lines, and it puts your key in place the first time you run it:
 
 ```python
-import os
+from si.intro import start_run
 
-os.environ["WANDB_BASE_URL"] = "https://api.forge.coreweave.com"
-import wandb
-
-wandb.login()
+run, log = start_run("yourname", "01-environment")
 ```
 
-Start runs with our helper rather than `wandb.init` directly:
-
-```python
-from si.tracking import init_run
-
-run = init_run(
-    person="maya",
-    desc="01-environment",
-    team="lead",
-    project="si-sandbox",
-    job_type="analysis",
-    tags=["intro"],
-)
-```
-
-This produces a run named `lead-maya-01-environment`. It validates its
-arguments and rejects anything outside these:
-
-| Field | Accepted values |
-|---|---|
-| `project` | `si-collection`, `si-eval`, `si-models`, `si-sandbox` |
-| `job_type` | `analysis`, `collect`, `dataset`, `eval`, `setup`, `train` |
-| `team` | `lead`, `study-a`, `study-b` |
-
-Week 1: everyone uses `project="si-sandbox"` and `team="lead"`. Leaving `team`
-unset fails validation.
-
----
+`log({"win_rate": 0.0})` records a number, `run.finish()` closes the run at the end. Everything
+you log also lands in `outputs/intro/` on your own machine, so if W&B is unreachable the
+notebook carries on and prints a note. Nothing in week 1 is blocked by a W&B problem.
 
 ## 5. The repo
 
