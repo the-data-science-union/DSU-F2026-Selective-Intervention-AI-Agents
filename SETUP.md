@@ -91,7 +91,7 @@ run on. Full details, including the weekly rhythm and your first week's tasks:
 | **Design doc** | written in Week 3; the lead shares the template | written in Week 3; the lead shares the template |
 | **First week** | [team-guide.md](guide/team-guide.md) §8.2 (A1–A5) | [team-guide.md](guide/team-guide.md) §8.3 (B1–B5) |
 
-Everyone also owns an individual mini-study in `individual/<your-name>/`, and has a review
+Everyone also owns an individual mini-study from Week 2 on, and has a review
 partner on the other team.
 
 ### Extra setup by team

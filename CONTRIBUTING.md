@@ -16,11 +16,9 @@
 |---|---|
 | `src/si/` | The shared system (one Python package, `si`). Enters only via PR with tests and a buddy review. |
 | `pods/` | The two study teams' sandboxes (`study-a/`, `study-b/`): experiments, notebooks, notes, results. |
-| `individual/` | Each member's mini-study (`individual/<name>/`). Must log to W&B and be reproducible by the end. |
 | `notebooks/` | Teaching notebooks N1-N7 and Colab starters. |
 | `configs/` | Hydra-style YAML configs for environments, studies and the model. |
 | `guide/` | Member-facing docs: team guide, working model, project overview, study design docs, decisions, meeting notes. |
-| `report/` | The final report. |
 | `tests/` | The test suite (runs in CI). |
 | `scripts/` | Helper scripts (e.g. the smoke tests). |
 | `.github/`, `.devcontainer/` | CI, issue and PR templates; the Codespaces setup. |
@@ -66,7 +64,7 @@ PR checklist (also in the PR template):
 - [ ] Buddy reviewer tagged
 - [ ] Large AI-generated chunks are noted in the description
 
-**Sandbox to `src/`:** an idea starts in `pods/<team>/` (or `individual/`), shows a result on the W&B leaderboard, then moves into `src/si/` with tests through a PR. The sandbox mess doesn't reach the shared code. That move is called **promotion**.
+**Sandbox to `src/`:** an idea starts in a team sandbox, shows a result on the W&B leaderboard, then moves into `src/si/` with tests through a PR. The sandbox mess doesn't reach the shared code. That move is called **promotion**.
 
 **Results notes.** When a PR reports a finding, write it up at `pods/<team>/results/<YYYY-MM-DD>-<topic>.md` using pods/_results_template.md, with small figures in `pods/<team>/results/figures/`. Negative results are welcome.
 

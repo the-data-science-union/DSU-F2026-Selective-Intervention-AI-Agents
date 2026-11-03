@@ -27,7 +27,7 @@ Read [`SETUP.md`](../SETUP.md) first: it is our member guide. This guide assumes
 
 **Within a team,** people take roles for each task set (for example, one writes the design doc while another writes the first functions). Roles rotate, so everyone touches design, code and analysis over the quarter.
 
-**Everyone also has an individual mini-study:** a small question you own end to end, in `individual/<your-name>/`.
+**Everyone also has an individual mini-study** from Week 2 on: a small question you own end to end. The lead says where it lives when it starts.
 
 **Review partners:** each person has a review partner on the *other* team. They review one of your PRs each week, which is how both teams understand both studies.
 
@@ -100,13 +100,11 @@ DSU-F2026-Selective-Intervention-AI-Agents/
 │   │   └── results/          Results notes (markdown) and small figures
 │   └── study-b/              (same layout)
 │
-├── individual/<your-name>/   Your mini-study
 ├── notebooks/                Teaching notebooks (N1–N7) and Colab starters
 ├── guide/                    Project overview, working model, team guide, W&B guide,
 │                             study design docs, decisions, meeting notes
 ├── tests/                    Automated tests (run with make test)
 ├── scripts/                  One-off scripts (e.g. making the simulated dataset)
-└── report/                   The final report
 ```
 
 **Folders that exist on your computer but never in Git:** `.venv/` (your Python environment), `data/` (downloaded datasets), `tw_games/` (generated TextWorld games), `outputs/` (your run folders), `llm_cache/` (recorded model responses), `wandb/` (W&B's local files), `.env` (your keys).
@@ -117,7 +115,6 @@ DSU-F2026-Selective-Intervention-AI-Agents/
 |---|---|---|
 | `src/si/` | Code everyone relies on | Changes only through a reviewed PR **with tests**; the lead approves |
 | `pods/<team>/` | Your team's experiments, notebooks, notes, results | Your team's space; still goes through PRs, but lighter review |
-| `individual/<name>/` | Your mini-study | Yours; reviewed by your review partner |
 
 Code usually starts in `pods/<team>/`. Once it works and the team relies on it, it moves into `src/si/studies/` (or `models/`, `eval/`, …) with tests. That move is called **promotion**.
 

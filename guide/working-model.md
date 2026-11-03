@@ -28,7 +28,6 @@ painful to merge.
 |---|---|---|
 | `src/si/` | The shared library everyone relies on | PR **with tests**; the lead approves |
 | `pods/<team>/` | Your team's experiments, notebooks, notes, results | PR, lighter review by a teammate |
-| `individual/<name>/` | Your mini-study | PR, reviewed by your review partner |
 
 Notebooks **import** `si`; they never copy code out of it. If you find yourself pasting a
 function between notebooks, that is the signal to move it into `src/si/` with a test.
