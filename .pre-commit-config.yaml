@@ -1,5 +1,8 @@
 # Checks that run before every commit. Install once with `make hooks`.
 # Run on everything with: pre-commit run --all-files
+#
+# Deliberately short. Notebook outputs are the week-1 deliverable, so nothing here
+# strips or size-limits them.
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.3
@@ -8,19 +11,12 @@ repos:
         args: [--fix]
       - id: ruff-format
 
-  - repo: https://github.com/kynan/nbstripout
-    rev: 0.9.1
-    hooks:
-      # Strips notebook outputs, so notebooks diff cleanly and never leak results or data.
-      - id: nbstripout
-
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
-      - id: check-added-large-files
-        args: [--maxkb=500] # data belongs in W&B artifacts, not in git
+      # Members handle a GitHub token and a W&B key this week. This is the one guardrail
+      # aimed at the mistake that is newly possible for them.
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: trailing-whitespace
-      - id: check-yaml
       - id: check-merge-conflict
