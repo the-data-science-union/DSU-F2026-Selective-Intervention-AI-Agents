@@ -24,7 +24,6 @@ dev = [
   "ruff",
   "jupyter",
   "pre-commit",
-  "nbstripout",
   "si[env,models,dl,agents,tracking,data]",
 ]
 

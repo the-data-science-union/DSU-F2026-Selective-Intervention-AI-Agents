@@ -1,18 +1,67 @@
 #!/usr/bin/env bash
-# Smoke tests from SETUP.md. Run inside the activated virtual environment.
+# Checks that your setup can run the intro-week notebooks. Run inside the activated
+# virtual environment, from the repo root:  make smoke
 set -u
-mkdir -p tw_games
+fails=0
 
-echo "1. Libraries"
-python -c "import pandas, sklearn, lightgbm, econml, torch, langgraph, wandb; print('libs ok')" || exit 1
+if ! command -v python >/dev/null 2>&1; then
+    echo "No \`python\` on your PATH. Activate the virtual environment first:"
+    echo "    source .venv/bin/activate"
+    echo "then run \`make smoke\` again."
+    exit 1
+fi
 
-echo "2. TextWorld"
-tw-make custom --world-size 3 --nb-objects 5 --quest-length 3 --seed 1 --output tw_games/smoke.z8 \
-  && echo "textworld ok" || exit 1
+echo "1. Importing si"
+python -c "import si; print('   si ok')" || fails=$((fails + 1))
 
-echo "3. ALFWorld game files"
-alfworld-download && echo "alfworld ok" || exit 1
+echo "2. Libraries the notebooks use"
+python - <<'PY' || fails=$((fails + 1))
+import importlib.util
 
-echo "4. W&B dataset pull: skipped until the lead publishes sim-cate (see SETUP.md)"
-echo "5. Agent in replay mode: skipped until 'make toy' exists (Week 4)"
-echo "all available smoke tests passed"
+needed = ["pandas", "numpy", "matplotlib", "textworld", "wandb"]
+missing = [name for name in needed if not importlib.util.find_spec(name)]
+if missing:
+    print(f"   missing: {', '.join(missing)}")
+    print("   fix: make install")
+    raise SystemExit(1)
+print("   libraries ok")
+PY
+
+echo "3. TextWorld can build a game"
+if command -v tw-make >/dev/null 2>&1; then
+    tmp=$(mktemp -d)
+    if tw-make custom --world-size 2 --nb-objects 3 --quest-length 2 --seed 1 \
+         --output "$tmp/smoke.z8" >/dev/null 2>&1; then
+        echo "   tw-make ok"
+    else
+        echo "   tw-make failed to build a game"
+        fails=$((fails + 1))
+    fi
+    rm -rf "$tmp"
+else
+    echo "   tw-make is not on your PATH -- is the virtual environment activated?"
+    fails=$((fails + 1))
+fi
+
+echo "4. Your games"
+python - <<'PY'
+from si.env import list_tasks
+
+try:
+    tasks = list_tasks("textworld")
+except Exception as exc:
+    print(f"   could not list games: {exc}")
+else:
+    if tasks:
+        print(f"   {len(tasks)} game(s) ready")
+    else:
+        print("   no games yet. The notebooks generate the few they need, or run `make data`.")
+PY
+
+echo
+if [ "$fails" -eq 0 ]; then
+    echo "all checks passed -- you are ready to open notebooks/intro/01_environment.ipynb"
+else
+    echo "$fails check(s) failed. Run \`make doctor\`, then ask in #help with the output above."
+    exit 1
+fi

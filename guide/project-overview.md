@@ -53,9 +53,9 @@ design through results. The research lead owns the shared core both studies run 
 | **Team B · Study B** (micro-randomized) | The micro-randomized study, causal excursion effects, rule-based failure detectors, the LLM-critic baseline, sequential policy evaluation | |
 | **Lead** | The shared core: environments, the agent loop and interventions, the model client, the experiment runner, the trace schema, W&B tracking, and the GPU data collection | `src/si/` |
 
-Everyone also owns an **individual mini-study**: a small question you take end to end, in
-`individual/<your-name>/`. Each person has a **review partner on the other team**, so both
-teams end up understanding both studies.
+Everyone also owns an **individual mini-study** from Week 2 on: a small question you take end
+to end. The lead says where it lives when it starts. Each person has a **review partner on the
+other team**, so both teams end up understanding both studies.
 
 See [team-guide.md](team-guide.md) for how the teams work day to day, and
 ask the lead for the decision record on why the project is organized
@@ -82,7 +82,7 @@ this way.
 - Estimator comparison including the PyTorch model, scored against ground truth
 - Doubly robust comparison of supervisor policies, including the LLM critic, and readable intervention rules
 - A LangGraph-compatible supervisor package
-- Five mini-studies, teaching notebooks N1-N7, a report, and the final presentation
+- Five mini-studies, the intro-week notebooks, a report, and the final presentation
 
 ## Week 2 reading list (about 3 hours, everyone)
 1. **Video:** [Intro to Large Language Models](https://www.youtube.com/watch?v=zjkBMFhNj_g), Andrej Karpathy (1 hr). How LLMs work, for complete beginners.

@@ -3,7 +3,7 @@
 ## Start here
 
 - [ ] Read [SETUP.md](SETUP.md) and set up your accounts and environment.
-- [ ] Run the smoke tests (`make smoke`) and post "✅ all passed" or the error in `#help`.
+- [ ] Run `make smoke` and post "✅ all passed" or the error in `#help`.
 - [ ] Read [guide/team-guide.md](guide/team-guide.md): how the teams work and your first week's tasks.
 - [ ] Read the Week 2 reading list in [guide/project-overview.md](guide/project-overview.md).
 - [ ] Add yourself to [guide/team.md](guide/team.md). That PR is your practice run through the
@@ -15,13 +15,13 @@
 | Folder | What it is |
 |---|---|
 | `src/si/` | The shared system (one Python package, `si`). Enters only via PR with tests and a buddy review. |
-| `pods/` | The two study teams' sandboxes (`study-a/`, `study-b/`): experiments, notebooks, notes, results. |
-| `notebooks/` | Teaching notebooks N1-N7 and Colab starters. |
+| `pods/` | The two study teams' sandboxes. `make new-exp` creates your folder here; it is empty until then. |
+| `notebooks/` | `intro/` holds the five intro-week notebooks, one per member. |
 | `configs/` | Hydra-style YAML configs for environments, studies and the model. |
-| `guide/` | Member-facing docs: team guide, working model, project overview, study design docs, decisions, meeting notes. |
+| `guide/` | Member-facing docs: the setup guide, team guide, working model and project overview. |
 | `tests/` | The test suite (runs in CI). |
 | `scripts/` | Helper scripts (e.g. the smoke tests). |
-| `.github/`, `.devcontainer/` | CI, issue and PR templates; the Codespaces setup. |
+| `.github/` | CI workflows. |
 
 ### The `src/si/` packages
 

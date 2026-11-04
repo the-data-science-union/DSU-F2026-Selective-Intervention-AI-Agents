@@ -77,10 +77,19 @@ def main(argv: list[str] | None = None) -> int:
         "person: FILL_ME # your first name, lowercase", f"person: {args.person}"
     )
 
+    # Read the template before creating anything, so a missing template cannot leave a
+    # config file behind with no script next to it.
+    template = root / "pods" / "_experiment_template.py"
+    if not template.is_file():
+        print(f"Missing the experiment template: {template.relative_to(root)}", file=sys.stderr)
+        print("Restore it with `git checkout pods/_experiment_template.py`.", file=sys.stderr)
+        return 1
+    script_body = template.read_text()
+
     config_path.parent.mkdir(parents=True, exist_ok=True)
     script_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(config)
-    script_path.write_text((root / "pods" / "_experiment_template.py").read_text())
+    script_path.write_text(script_body)
 
     print("created:")
     print(f"  {config_path.relative_to(root)}")

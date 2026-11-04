@@ -120,30 +120,34 @@ Team: `selective-intervention`. Projects: `si-collection` (data collection), `si
 
 Datasets: `sim-cate` (simulated, known effects), `toy-runs`, `study-a-dry` / `study-b-dry`, then `study-a`, `ground-truth`, `study-b`. They appear over the first weeks. `latest` can change; `frozen` is final. Final numbers only come from `frozen` versions.
 
-## 9. Smoke tests
+## 9. Check your setup
 
-Run from the repo root with the environment activated. Post "✅ all passed" or the error in `#help`.
+Run from the repo root with the environment activated.
+```bash
+make smoke                           # checks everything the intro notebooks need
+```
+It should end with `all checks passed`. If a check fails, run `make doctor` and post the output
+in `#help`.
+
+Two more commands are useful when you want to see where things live:
 ```bash
 make paths                           # where every file lives
 make settings                        # your settings, with secrets masked
-make data                            # generate the TextWorld games (see the note below)
-make smoke                           # libraries and environments
-make run EXP=lead/env_smoke          # plays tasks and verifies exact replay
 ```
-**`make data` is slow.** Each game takes about three minutes to generate and the full set is 60
-games, so a first run from a clean clone takes a few hours. It skips games that already exist, so
-it is quick afterwards. The intro-week notebooks generate only the four games they need, so you
-do not have to wait for the full set before starting.
 
-`make run EXP=lead/env_smoke` is the one that matters most: it should report
-`replay_match_rate: 1.0`. Post the W&B run link in `#help`.
+That is all you need before opening `notebooks/intro/01_environment.ipynb`. The notebooks
+generate the few games they use, so you do **not** have to wait for the full dataset.
 
-`make smoke` checks the libraries, TextWorld and ALFWorld. Two more checks are enabled once the lead publishes the pieces they need:
-```bash
-wandb login
-python -c "import wandb; r=wandb.init(project='si-sandbox', job_type='smoke'); r.use_artifact('sim-cate:latest'); r.finish(); print('wandb ok')"
-```
-Also run `make test` and `make lint`; both should pass on a fresh clone.
+### Optional, and slow
+
+`make data` generates the full set of 60 TextWorld games. Each game takes about three minutes,
+so a first run from a clean clone takes a few hours. It skips games that already exist, so it is
+quick afterwards. You only need this for the main studies, not for intro week.
+
+`make run EXP=lead/env_smoke` plays tasks and verifies exact replay; it should report
+`replay_match_rate: 1.0`.
+
+`make test` and `make lint` both pass on a fresh clone.
 
 ### If something says `No module named 'si'`
 
