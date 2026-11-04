@@ -54,46 +54,10 @@ def _colab_secret(name: str) -> str | None:
         return None
 
 
-def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
-    """Log in to W&B and start an intro-week run.
-
-    Args:
-        person: your first name, lowercase.
-        desc: the task slug, e.g. `01-environment`.
-
-    Returns:
-        `(run, log)`. Call `log({"name": value})` to record metrics and `run.finish()` at the
-        end. Both work whether or not W&B is reachable.
-    """
-    os.environ.setdefault("WANDB_BASE_URL", WANDB_HOST)
-    key = _colab_secret("WANDB_API_KEY")
-    if key:
-        os.environ["WANDB_API_KEY"] = key
-
-    run: Any
-    try:
-        import wandb
-
-        wandb.login(timeout=30)
-        from si.tracking import init_run
-
-        run = init_run(
-            person=person,
-            desc=desc,
-            team="lead",
-            project=PROJECT,
-            job_type="analysis",
-            tags=["intro"],
-        )
-        print(f"W&B run: {run.name}")
-        print(f"open it: {run.url}")
-    except Exception as exc:
-        run = _NoRun()
-        print(f"W&B is not reachable ({type(exc).__name__}). Carrying on without it.")
-        print("Your results will still print here and save to outputs/intro/.")
+def _make_log(run: Any, person: str, desc: str) -> Callable[[dict], None]:
+    """Build the `log` function: prints metrics, sends them to W&B, saves a local copy."""
 
     def log(metrics: dict) -> None:
-        """Print metrics, send them to W&B, and save a local copy."""
         for name, value in metrics.items():
             print(f"{name:28s} {value}")
         try:
@@ -112,4 +76,62 @@ def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
         shown = target.relative_to(root) if target.is_relative_to(root) else target
         print(f"saved to {shown}")
 
-    return run, log
+    return log
+
+
+def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
+    """Log in to W&B and start an intro-week run.
+
+    Args:
+        person: your first name, lowercase.
+        desc: the task slug, e.g. `01-environment`.
+
+    Returns:
+        `(run, log)`. Call `log({"name": value})` to record metrics and `run.finish()` at the
+        end. Both work whether or not W&B is reachable.
+    """
+    os.environ.setdefault("WANDB_BASE_URL", WANDB_HOST)
+    key = _colab_secret("WANDB_API_KEY")
+    if key:
+        os.environ["WANDB_API_KEY"] = key
+
+    run: Any
+    # `wandb.login()` blocks forever waiting for a key to be typed in when none is set, and it
+    # ignores its own `timeout=`. In a notebook that shows up as a cell that never finishes, so
+    # check for a key ourselves and skip W&B entirely when there isn't one.
+    if not os.environ.get("WANDB_API_KEY"):
+        print("No W&B API key found, so this run is saved locally only.")
+        print("That is fine for the intro tasks: everything below still works.")
+        print("To record it on W&B, see 'Weights & Biases' in guide/member-setup-guide.md.")
+        offline = _NoRun()
+        return offline, _make_log(offline, person, desc)
+
+    try:
+        import wandb
+
+        wandb.login(timeout=30)
+        from si.tracking import init_run
+
+        run = init_run(
+            person=person,
+            desc=desc,
+            team="lead",
+            project=PROJECT,
+            job_type="analysis",
+            tags=["intro"],
+        )
+        print(f"W&B run: {run.name}")
+        print(f"open it: {run.url}")
+    except Exception as exc:
+        run = _NoRun()
+        name = type(exc).__name__
+        if "Auth" in name or "Permission" in name or "Forbidden" in name:
+            # The usual causes early in the term: the key is wrong, or the account exists but
+            # has not been added to the W&B project yet.
+            print(f"W&B rejected the login ({name}), so this run is saved locally only.")
+            print("Check your key, and that the lead has added you to the project.")
+        else:
+            print(f"W&B is not reachable ({name}), so this run is saved locally only.")
+        print("That is fine for the intro tasks: everything below still works.")
+
+    return run, _make_log(run, person, desc)

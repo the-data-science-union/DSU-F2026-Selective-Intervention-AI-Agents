@@ -231,10 +231,29 @@ exercise, so you have seen one before it counts.
 Our instance is hosted by CoreWeave, not on wandb.ai. Browse it at
 https://forge.coreweave.com/wandb/selective-intervention
 
-**Two things to do.** Create an account on that instance and send me your username or signup
-email, since I have to add you to the project. Then get your API key from the user menu there.
+**You do not need W&B to start.** Open your notebook and work through it today. Every result you
+produce is saved to `outputs/intro/` on your own machine and is stored in the notebook you commit,
+so your work is complete and reviewable with no W&B account at all. If you have no key set, the
+first cell prints
 
-Your notebook needs two lines, and it puts your key in place the first time you run it:
+```
+No W&B API key found, so this run is saved locally only.
+```
+
+and the notebook runs normally. That line is information, not an error.
+
+**To also record your runs on W&B, when you get round to it:**
+
+1. Create an account at https://forge.coreweave.com/wandb/selective-intervention
+2. Send me your username or signup email — only I can add you to the project, so this step is
+   not something you can finish on your own.
+3. Copy your API key from the user menu on that site.
+4. Put it in your `.env` file in the repo root, as `WANDB_API_KEY=<your key>`. On Colab, add it
+   as a Colab Secret named `WANDB_API_KEY` instead (the key icon in the left sidebar).
+
+Then re-run the notebook and the first cell prints a run name and a link instead.
+
+**Using it in a notebook** is two lines:
 
 ```python
 from si.intro import start_run
@@ -242,9 +261,12 @@ from si.intro import start_run
 run, log = start_run("yourname", "01-environment")
 ```
 
-`log({"win_rate": 0.0})` records a number, `run.finish()` closes the run at the end. Everything
-you log also lands in `outputs/intro/` on your own machine, so if W&B is unreachable the
-notebook carries on and prints a note. Nothing in week 1 is blocked by a W&B problem.
+`log({"win_rate": 0.0})` records a number and `run.finish()` closes the run at the end. Both work
+whether or not W&B is set up.
+
+**If W&B rejects your login,** you will see `W&B rejected the login (AuthenticationError)`. That
+means either the key is wrong or you have an account but are not in the project yet — message me
+and keep working; nothing in week 1 depends on it.
 
 ## 5. The codebase
 
@@ -400,13 +422,17 @@ The three most common problems, and what they look like:
 |---|---|
 | `ModuleNotFoundError: No module named 'si'` | The virtual environment is not active. Run `source .venv/bin/activate`. If that does not fix it, run `make doctor`. |
 | `make: *** No rule to make target` | You are not in the repo root. `cd` to the folder containing `Makefile`. |
-| The W&B cell prints "not reachable" | Your key is missing or I have not added you to the project yet. The notebook still runs and saves to `outputs/intro/`, so carry on and tell me. |
+| `No W&B API key found, so this run is saved locally only.` | Expected if you have not set up W&B. **Not an error** — keep going; your results save to `outputs/intro/` and into the notebook you commit. |
+| `W&B rejected the login (AuthenticationError)` | Your key is wrong, or you have an account but I have not added you to the project yet. The notebook still runs; carry on and message me. |
+| A cell runs for minutes with no output, the first time | The first `import` of a big library compiles itself to disk, which is slow on a loaded machine. Give the first cell a few minutes. It is fast every run after that. If it is still stuck after five minutes, interrupt the kernel and run the cell again. |
 
 Setup problems are expected and are not a reflection of you. Some of this tooling has only ever
 been run by me. If something is broken, you found a real bug, so report it.
 
 ## 10. Known issues
 
+- **W&B accounts are not set up for everyone yet.** This blocks nothing: the notebooks
+  run and save results locally without an account. See section 4.
 - Non-lead read access to the private `si-eval` W&B project has not been tested.
   Notebook 05 falls back to rebuilding its data locally, so this does not block
   anyone, but tell me if the download fails.
