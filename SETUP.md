@@ -140,9 +140,11 @@ generate the few games they use, so you do **not** have to wait for the full dat
 
 ### Optional, and slow
 
-`make data` generates the full set of 60 TextWorld games. Each game takes about three minutes,
-so a first run from a clean clone takes a few hours. It skips games that already exist, so it is
-quick afterwards. You only need this for the main studies, not for intro week.
+`make data` generates the full set of 60 TextWorld games. Generation takes roughly two seconds
+per game (measured: ~1.9s easy, ~2.2s medium, ~4.3s hard), so the whole set is about **three
+minutes**. It skips games that already exist, so re-running it is fast. The intro notebooks
+generate the few games they need on their own, so you do not have to run this first — but it is
+cheap enough to just do.
 
 `make run EXP=lead/env_smoke` plays tasks and verifies exact replay; it should report
 `replay_match_rate: 1.0`.

@@ -74,3 +74,17 @@ ruff, so your work is never rewritten.
 
 Results also save to `outputs/intro/` on your own machine, which is gitignored, so a W&B outage
 never loses your numbers.
+
+## Study notebooks (from Week 3)
+
+Once the intro tasks are done the team splits into two pods, each building one study. Those
+notebooks live in their own folders:
+
+| Folder | Pod | What is in it |
+|---|---|---|
+| [study-a/](study-a/) | Pod A | Branching: branch-point simulations and checks feeding `src/si/studies/study_a.py` |
+| [study-b/](study-b/) | Pod B | Micro-randomized: decision-point and power simulations feeding `src/si/studies/study_b.py` |
+
+These are working notebooks, not the studies themselves — the study code lives in `src/si/` and
+runs through `make run`. Each folder's README says what belongs there. Like the intro notebooks,
+they run on a laptop with the random agent: no GPU, no model, no API key.

@@ -15,7 +15,7 @@ help:
 	@echo "Setup"
 	@echo "  make install           install the project and dev tools"
 	@echo "  make hooks             install the pre-commit hooks (once, after install)"
-	@echo "  make data              generate the TextWorld tasks (slow: ~3 min per game)"
+	@echo "  make data              generate the TextWorld tasks (~3 min for all 60)"
 	@echo ""
 	@echo "  make doctor            diagnose an environment that cannot import si"
 	@echo ""

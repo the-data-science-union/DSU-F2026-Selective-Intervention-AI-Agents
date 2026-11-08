@@ -166,8 +166,18 @@ Two things to remember:
 
 - Run `source .venv/bin/activate` every time you open a new terminal. Without it, Python does
   not know about this project's packages.
-- **Do not run `make data`.** It generates all 60 game files at roughly 3 minutes each, so
-  about 3 hours. Your notebook generates only the 4 games it needs, the first time you run it.
+- **You do not need to run `make data`.** Your notebook generates the few games it needs the
+  first time you run it. If you want the full set of 60 anyway, `make data` takes about three
+  minutes in total (roughly two seconds per game), and it skips games you already have.
+- **Always *Restart & Run All* before you commit a notebook.** The outputs are part of what you
+  hand in, so they should come from one clean top-to-bottom pass.
+- **A notebook keeps state between cells, which trips everyone up once.** If you re-run a cell
+  that calls `env.step(...)`, the game advances again — so a command that was legal when you
+  first ran the cell may print `I didn't understand that sentence` the second time. That is the
+  game refusing a move from a different position, not a bug. Re-run the cell that calls
+  `env.reset()` to start the episode over.
+- **If a notebook looks wrong right after you open it, do not save it.** Jupyter occasionally
+  writes back an older autosave. Run `git checkout -- notebooks/<path-to-file>.ipynb` and reopen.
 
 ### Colab setup, only if you want to run on Colab
 
