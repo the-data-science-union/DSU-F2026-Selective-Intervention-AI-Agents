@@ -8,7 +8,7 @@ hand.
 That last point is the whole reason this file exists rather than each pod calling
 `pd.read_json` its own way. See `tests/test_schema_compat.py` (task S3).
 
-Owner: the Bridge (task S2).
+Owner: the schema owner — one named member of Pod A, as a second hat (task S2).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def load_trace(run_dir: Path | str) -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
 
 
 def load_outcomes(run_dir: Path | str) -> pd.DataFrame:
@@ -58,7 +58,7 @@ def load_outcomes(run_dir: Path | str) -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
 
 
 def load_many(run_dirs: list[Path | str], kind: str = "trace") -> pd.DataFrame:
@@ -81,4 +81,4 @@ def load_many(run_dirs: list[Path | str], kind: str = "trace") -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")

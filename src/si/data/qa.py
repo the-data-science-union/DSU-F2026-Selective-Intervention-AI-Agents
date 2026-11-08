@@ -7,7 +7,8 @@ that are quietly wrong. These checks are the gate that stops that.
 The checks are deliberately blunt assertions rather than warnings. A dataset either passes and
 is safe to analyse, or it fails and gets fixed.
 
-Owner: the Bridge (task S2). The schema itself (`schema.py`) is owned by the lead.
+Owner: the schema owner — one named member of Pod A, as a second hat. The schema itself
+(`schema.py`) is owned by the lead.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ def check_trace(df: pd.DataFrame) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
 
 
 def check_outcomes(df: pd.DataFrame) -> None:
@@ -75,7 +76,7 @@ def check_outcomes(df: pd.DataFrame) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
 
 
 def check_arms_balanced(df: pd.DataFrame, tolerance: float = 0.15) -> None:
@@ -96,4 +97,4 @@ def check_arms_balanced(df: pd.DataFrame, tolerance: float = 0.15) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the Bridge. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")

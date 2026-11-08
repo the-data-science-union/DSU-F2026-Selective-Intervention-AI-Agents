@@ -87,8 +87,8 @@ study**, end to end:
 
 Study A rewinds a run and compares intervention arms from an identical state. Study B never
 rewinds; it randomizes inside a single run and records the probability each arm was drawn with.
-Both pods write their rows into the same trace schema, which one member (the Bridge, in both
-pods) owns.
+Both pods write their rows into the same trace schema. One named member of Pod A owns that
+schema and its checks, so the two studies' data stays consistent enough to analyse together.
 
 These are working notebooks, not the studies themselves — the study code lives in `src/si/` and
 runs through `make run`. Each folder's README says what belongs there. Like the intro notebooks,

@@ -195,7 +195,7 @@ def test_the_helper_rows_match_the_real_schema():
     """If the schema gains a field, this test fails and the helpers above get updated.
 
     This one does not depend on S2, so it is live from the start: it is the tripwire that tells
-    the Bridge a schema change has landed.
+    the schema owner a schema change has landed.
     """
     assert set(_trace_row()) == set(TRACE_COLUMNS)
     assert set(_outcome_row()) == set(OUTCOME_COLUMNS)
