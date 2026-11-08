@@ -32,14 +32,16 @@ venv/
 .vscode/*
 !.vscode/extensions.json
 
-# Project data and artifacts (large or regenerable; see SETUP.md)
-tw_games/
-data/
-llm_cache/
-wandb/
-outputs/
-run.log
-checkpoints/
+# Project data and artifacts (large or regenerable; see SETUP.md).
+# Leading slashes matter: a bare `data/` also ignores `src/si/data/` (the source package) and
+# `tests/data/`, which silently swallowed two source files on 2026-11-07.
+/tw_games/
+/data/
+/llm_cache/
+/wandb/
+/outputs/
+/run.log
+/checkpoints/
 *.ckpt
 *.pt
 *.pth
