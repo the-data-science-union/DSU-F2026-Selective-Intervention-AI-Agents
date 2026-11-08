@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import Any
 
 from si.paths import get_paths
+from si.settings import load_env
 
 WANDB_HOST = "https://api.forge.coreweave.com"
 PROJECT = "si-sandbox"
@@ -91,6 +92,11 @@ def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
         end. Both work whether or not W&B is reachable.
     """
     os.environ.setdefault("WANDB_BASE_URL", WANDB_HOST)
+    # Load `.env` so a key kept there is found. Without this, a member who followed the setup
+    # guide and put WANDB_API_KEY in `.env` still fell through to the local-only path below,
+    # because the key-present check reads `os.environ` and nothing had populated it.
+    # Real environment variables still win: `load_env` does not override them.
+    load_env()
     key = _colab_secret("WANDB_API_KEY")
     if key:
         os.environ["WANDB_API_KEY"] = key
