@@ -27,12 +27,18 @@ separate from Study A's.
 
 ## Notebooks
 
-| Notebook | Task | What it answers |
-|---|---|---|
-| `B9_decision_points.ipynb` | B9 | For run lengths 10–100 and p ∈ {0.10, 0.15, 0.20}: how many decision points per run, how many interventions, and what fraction of runs hit the 2-intervention cap? |
+| Notebook | Task | Status | What it answers |
+|---|---|---|---|
+| [`B9_decision_points.ipynb`](B9_decision_points.ipynb) | B9 | **ready to work in** | How many decision points per run, how many interventions at p ∈ {0.10, 0.15, 0.20}, how often the cap binds — and whether ~600 runs give enough power to see the effect. |
 
-Add a notebook here when a task asks for one. Name it `<task-id>_<slug>.ipynb` so it is obvious
-which issue it belongs to.
+The notebook is already built: setup cells, the explanation of what the task is for, worked
+examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
+
+It needs the pod's functions implemented first (B7 and B8). Until then
+those cells raise `NotImplementedError` naming the task — that is expected, not a broken notebook.
+
+Add another notebook here when a later task asks for one. Name it `<task-id>_<slug>.ipynb` so it
+is obvious which issue it belongs to.
 
 ## House rules
 

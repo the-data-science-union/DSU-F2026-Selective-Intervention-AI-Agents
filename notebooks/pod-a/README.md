@@ -24,12 +24,18 @@ a ground-truth subset of ~70 states run under every arm with 8 seeds.
 
 ## Notebooks
 
-| Notebook | Task | What it answers |
-|---|---|---|
-| `A9_branch_points.ipynb` | A9 | Over run lengths 10–100, where do branch points land? Are the early and late halves balanced? Is there a run length where the rule degenerates? |
+| Notebook | Task | Status | What it answers |
+|---|---|---|---|
+| [`A9_branch_points.ipynb`](A9_branch_points.ipynb) | A9 | **ready to work in** | Over run lengths 10–100, where do branch points land? Are the early and late halves balanced? What is the shortest run that still supplies two points? |
 
-Add a notebook here when a task asks for one. Name it `<task-id>_<slug>.ipynb` so it is obvious
-which issue it belongs to.
+The notebook is already built: setup cells, the explanation of what the task is for, worked
+examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
+
+It needs the pod's functions implemented first (A7). Until then
+those cells raise `NotImplementedError` naming the task — that is expected, not a broken notebook.
+
+Add another notebook here when a later task asks for one. Name it `<task-id>_<slug>.ipynb` so it
+is obvious which issue it belongs to.
 
 ## House rules
 
