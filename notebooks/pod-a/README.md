@@ -1,4 +1,6 @@
-# Study A notebooks (branching)
+# Pod A notebooks — Study A (branching)
+
+**Pod A owns Study A.** Three members; see `guide/studies/study-a.md` for the design.
 
 Simulation and checking notebooks for Pod A. These are **not** the study itself — the study code
 lives in `src/si/studies/study_a.py` and runs through `make run`. These notebooks are where you
@@ -34,7 +36,16 @@ which issue it belongs to.
 - **Restart & Run All before committing.** The outputs are part of the deliverable, so they have
   to come from one clean top-to-bottom pass.
 - **If a notebook looks wrong after you open it, do not save it.** Jupyter sometimes writes back
-  a stale autosave. Run `git checkout -- notebooks/study-a/<file>.ipynb` and reopen.
+  a stale autosave. Run `git checkout -- notebooks/pod-a/<file>.ipynb` and reopen.
 - **Numbers you produce here get copied into the design doc** (`guide/studies/study-a.md`). The
   notebook is the working; the doc is the record.
 - Branch as `study-a/<your-name>/<desc>`, one task per branch.
+
+## Where Pod A's other work lives
+
+| Where | What |
+|---|---|
+| `pods/study-a/experiments/` | Experiment scripts (`make new-exp TEAM=study-a ...`) |
+| `pods/study-a/notes/` | Your working notes |
+| `guide/studies/study-a.md` | The design doc you write (task A6) |
+| `src/si/studies/study_a.py` | The study code you implement |

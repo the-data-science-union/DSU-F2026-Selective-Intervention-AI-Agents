@@ -75,16 +75,26 @@ ruff, so your work is never rewritten.
 Results also save to `outputs/intro/` on your own machine, which is gitignored, so a W&B outage
 never loses your numbers.
 
-## Study notebooks (from Week 3)
+## Pod notebooks (from Week 3)
 
-Once the intro tasks are done the team splits into two pods, each building one study. Those
-notebooks live in their own folders:
+Once the intro tasks are done the team splits into two pods of three. **Each pod owns one
+study**, end to end:
 
-| Folder | Pod | What is in it |
-|---|---|---|
-| [study-a/](study-a/) | Pod A | Branching: branch-point simulations and checks feeding `src/si/studies/study_a.py` |
-| [study-b/](study-b/) | Pod B | Micro-randomized: decision-point and power simulations feeding `src/si/studies/study_b.py` |
+| Folder | Pod | Owns | Design doc | Study code |
+|---|---|---|---|---|
+| [pod-a/](pod-a/) | **Pod A** | **Study A** — branching | `guide/studies/study-a.md` | `src/si/studies/study_a.py` |
+| [pod-b/](pod-b/) | **Pod B** | **Study B** — micro-randomized | `guide/studies/study-b.md` | `src/si/studies/study_b.py` |
+
+Study A rewinds a run and compares intervention arms from an identical state. Study B never
+rewinds; it randomizes inside a single run and records the probability each arm was drawn with.
+Both pods write their rows into the same trace schema, which one member (the Bridge, in both
+pods) owns.
 
 These are working notebooks, not the studies themselves — the study code lives in `src/si/` and
 runs through `make run`. Each folder's README says what belongs there. Like the intro notebooks,
 they run on a laptop with the random agent: no GPU, no model, no API key.
+
+Each pod also has a workspace at `pods/study-a/` and `pods/study-b/` for experiment scripts and
+notes. The folder and team code there is `study-a`/`study-b` because that string is what the
+runner, the configs, the W&B run names and the trace schema all use: "Pod A" is the people,
+"Study A" is what they build.
