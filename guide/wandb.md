@@ -106,6 +106,26 @@ Downloads land under `data/artifacts/<name>/<alias>/` (see `make paths`), so rep
 
 Set the same `group` on every run you want compared, then in that project open the **Runs** table, filter by `group`, pick your columns, sort, and **save the view**. That is the whole leaderboard mechanism — `group` is the only thing you have to remember.
 
+### Keeping your pod's runs together
+
+From a notebook, pass your pod's team code. Pod A is `study-a`, Pod B is `study-b` — the code is the study your pod owns, not the word "pod".
+
+```python
+from si.intro import start_run
+
+run, log = start_run("maya", "A9-branch-points", team="study-a")
+```
+
+That one argument does three things: it prefixes the run name (`study-a-maya-A9-branch-points`), adds `study-a` as a tag, and sets the group to `study-a-A9-branch-points`. So everyone in your pod working the same task lands in the same group automatically — nobody has to agree on a name first. Filter a project by the team tag to see just your pod's runs.
+
+Pass `group=` yourself only when you want something different, e.g. comparing several tasks:
+
+```python
+run, log = start_run("maya", "A9", team="study-a", group="estimator-comparison")
+```
+
+Through `make run`, the same thing comes from the config instead — `team:` in the experiment file, and `wandb.group` when you want one.
+
 For browsing agent behaviour in the browser, log a small sample rather than everything:
 
 ```python

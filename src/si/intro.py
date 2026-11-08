@@ -22,10 +22,16 @@ from collections.abc import Callable
 from typing import Any
 
 from si.paths import get_paths
+from si.runner.registry import TEAM_FOLDERS
 from si.settings import load_env
 
 WANDB_HOST = "https://api.forge.coreweave.com"
 PROJECT = "si-sandbox"
+
+# The valid team codes, taken from the registry so this never drifts from the runner. Read from
+# `registry` rather than `si.tracking` on purpose: `si.tracking` imports `wandb` at module level,
+# and `si.intro` has to import cleanly on a machine where W&B is not installed.
+TEAMS = frozenset(TEAM_FOLDERS)
 
 
 class _NoRun:
@@ -80,17 +86,44 @@ def _make_log(run: Any, person: str, desc: str) -> Callable[[dict], None]:
     return log
 
 
-def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
-    """Log in to W&B and start an intro-week run.
+def start_run(
+    person: str,
+    desc: str,
+    team: str = "lead",
+    *,
+    project: str = PROJECT,
+    group: str | None = None,
+    tags: tuple[str, ...] = (),
+) -> tuple[Any, Callable[[dict], None]]:
+    """Log in to W&B and start a run for a notebook.
 
     Args:
         person: your first name, lowercase.
-        desc: the task slug, e.g. `01-environment`.
+        desc: the task slug, e.g. `01-environment` or `A9-branch-points`.
+        team: your pod's team code — `study-a` (Pod A), `study-b` (Pod B), or `lead`. This is
+            what puts your run with the rest of your pod's: it becomes the run-name prefix and
+            a tag, so filtering a project by it shows exactly one pod's runs. Pass your own
+            pod's code for pod work; the intro notebooks leave it as the default.
+        project: which W&B project to log to. Keep the default (`si-sandbox`) for notebook work
+            and move to `si-collection` / `si-models` / `si-eval` only for real runs.
+        group: the W&B group, for runs meant to be compared side by side. Everyone in a pod
+            working the same task should pass the same string — that is what collects a pod's
+            runs into one comparable set. Defaults to `<team>-<desc>`, so a pod's runs for one
+            task group themselves without anyone having to remember a name.
+        tags: extra tags. The team is always added on top of these.
 
     Returns:
         `(run, log)`. Call `log({"name": value})` to record metrics and `run.finish()` at the
         end. Both work whether or not W&B is reachable.
     """
+    # Fail loudly on a bad team code rather than letting it fall into the `except` below, which
+    # would silently log the run locally and leave the member wondering where it went.
+    if team not in TEAMS:
+        raise ValueError(
+            f"team must be one of {sorted(TEAMS)}, got {team!r}. Pod A is 'study-a' and Pod B "
+            f"is 'study-b' — the team code is the study the pod owns, not the word 'pod'."
+        )
+
     os.environ.setdefault("WANDB_BASE_URL", WANDB_HOST)
     # Load `.env` so a key kept there is found. Without this, a member who followed the setup
     # guide and put WANDB_API_KEY in `.env` still fell through to the local-only path below,
@@ -121,10 +154,11 @@ def start_run(person: str, desc: str) -> tuple[Any, Callable[[dict], None]]:
         run = init_run(
             person=person,
             desc=desc,
-            team="lead",
-            project=PROJECT,
+            team=team,
+            project=project,
             job_type="analysis",
-            tags=["intro"],
+            group=group if group is not None else f"{team}-{desc}",
+            tags=list(tags),
         )
         print(f"W&B run: {run.name}")
         print(f"open it: {run.url}")
