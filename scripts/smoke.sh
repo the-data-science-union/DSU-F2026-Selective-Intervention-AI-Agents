@@ -60,7 +60,13 @@ PY
 
 echo
 if [ "$fails" -eq 0 ]; then
-    echo "all checks passed -- you are ready to open notebooks/intro/01_environment.ipynb"
+    echo "all checks passed."
+    echo
+    echo "Task Set 2 starts with the calibration gate:"
+    echo "    notebooks/shared/P2_calibration.ipynb"
+    echo "Then your pod's notebook:"
+    echo "    notebooks/pod-a/A9_branch_points.ipynb    (Pod A, Study A)"
+    echo "    notebooks/pod-b/B9_decision_points.ipynb  (Pod B, Study B)"
 else
     echo "$fails check(s) failed. Run \`make doctor\`, then ask in #help with the output above."
     exit 1

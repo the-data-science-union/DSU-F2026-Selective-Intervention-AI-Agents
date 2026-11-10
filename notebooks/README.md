@@ -1,100 +1,46 @@
 # Notebooks
 
-## Intro week
+| Folder | Who | What |
+|---|---|---|
+| [`intro/`](intro/) | everyone, week 1 | The five intro explorations. **Done** — all five merged. |
+| [`shared/`](shared/) | both pods | Work both studies depend on, starting with the calibration gate. |
+| [`pod-a/`](pod-a/) | Pod A | Study A (branching) |
+| [`pod-b/`](pod-b/) | Pod B | Study B (micro-randomized) |
 
-One notebook per member in [intro/](intro/). Each is self-contained: setup, a guided task, an
-open-ended section, and questions to answer in the notebook itself. Everything runs on the CPU
-with the random agent. No model, no GPU.
+**Pod A owns Study A. Pod B owns Study B.** The folder names say the pod; the study each pod
+owns is in that folder's README.
 
-Shared context, since each task only makes sense against it: we want to know when a supervisor
-should step in on an agent that is going off track. To study that we need to be able to run an
-agent, rewind it, spot the moments worth intervening at, record what happened, and measure
-whether an intervention helped. These five tasks each check one of those pieces.
+## What intro week established
 
-### 01 — Environment
+All five notebooks are merged. The findings that changed the plan:
 
-Nobody on the team has actually watched this thing run yet. You'll run a random agent on a few
-TextWorld games, record what happens at each step, and plot how long episodes last, how many
-commands the agent can pick from, and whether the score ever moves. By the end you'll be the
-person who can describe what a run actually looks like, which everyone else is currently
-guessing at.
+| Notebook | Finding | Consequence |
+|---|---|---|
+| 01 (Ved) | Replay exact; random agent win rate **0.0** at `easy @ 30`, every episode cut off at the cap | the step budget had to change — see `shared/` |
+| 02 (Sahil) | Replay exact at prefix lengths 3/5/10/20 across 3 games | Study A's checkpoint mechanism is sound |
+| 03 (Shravani) | Score-only stall detector fires on **93%** of moves; score moved in **1 of 20** episodes | detection needs state signals, not score — task S4 |
+| 04 (lead) | Trace schema reference run | the shape both studies write into |
+| 05 (Mili) | Difference-in-means recovered the **wrong sign** on both arms; rigging assignment biased it further | randomization and `rand_prob` are load-bearing |
 
-### 02 — Replay
+Notebook 05's result is worth reading carefully: the estimator returned −0.015 and −0.010 where
+the truth was +0.009 and +0.010. With 6,000 rows and *correct* randomization, the error was
+larger than the effect. That is a power problem, not a bug, and it is why both pods size their
+studies before collecting.
 
-Study A works by rewinding a run to an earlier point and trying a different intervention from
-there. We don't save snapshots — we just re-run the same list of actions and trust that
-TextWorld lands in the same state. You'll test whether that's actually true across different
-difficulties, seeds, and rewind distances. If it isn't, Study A's whole design has a problem,
-and better to find out now.
+## Order of work for Task Set 2
 
-### 03 — Stalls
+1. `shared/P2_calibration.ipynb` — the gate. Fixes the tier and step budget.
+2. `pod-a/A9_branch_points.ipynb` and `pod-b/B9_decision_points.ipynb` — size each design
+   against that budget.
 
-Intervening only makes sense at moments where the agent is in trouble. The clearest version of
-that is when it's stopped making progress. There's a column in our data format for marking
-these moments and nothing currently fills it. You'll look at score over time across 20
-episodes, write a function that flags stalls, and measure how often it fires. There's no right
-answer here — you're proposing a definition and showing how it behaves.
+Both pod notebooks run on a laptop with the random agent. No GPU, no model, no API key.
 
-### 04 — Trace schema
+## House rules
 
-Every experiment we run for the rest of the project writes rows in one fixed format. That
-format has never been filled in from a real run. You'll run an episode, fill in every column,
-and pick a random intervention arm at each step — recorded only, not actually applied. The real
-output is the list of columns you couldn't fill, because that tells us what the format is
-missing before we build on it.
-
-### 05 — Effects
-
-Eventually we want to say "this intervention helped by this much." Before trusting that on real
-data, we check it on fake data where we already know the answer. You'll load a simulated
-dataset with the true effects included, estimate them yourself by comparing averages across
-arms, and see how close you get. Heads up: it may not come out clean, and figuring out why is
-the task.
-
-### Files
-
-| Notebook | Feeds |
-|---|---|
-| `01_environment.ipynb` | Study A |
-| `02_replay.ipynb` | Study A |
-| `03_stalls.ipynb` | Study A |
-| `04_trace_schema.ipynb` | Study B |
-| `05_estimating_effects.ipynb` | Study B |
-
-They are independent of each other, so they can be done in any order, at any time, on any
-machine.
-
-### Handing it in
-
-The completed notebook, with its outputs saved, is the deliverable. Work on your own branch and
-open a pull request. Submission steps are at the bottom of each notebook.
-
-Notebook outputs are deliberately **not** stripped on commit, and `notebooks/` is excluded from
-ruff, so your work is never rewritten.
-
-Results also save to `outputs/intro/` on your own machine, which is gitignored, so a W&B outage
-never loses your numbers.
-
-## Pod notebooks (from Week 3)
-
-Once the intro tasks are done the team splits into two pods of three. **Each pod owns one
-study**, end to end:
-
-| Folder | Pod | Owns | Design doc | Study code |
-|---|---|---|---|---|
-| [pod-a/](pod-a/) | **Pod A** | **Study A** — branching | `guide/studies/study-a.md` | `src/si/studies/study_a.py` |
-| [pod-b/](pod-b/) | **Pod B** | **Study B** — micro-randomized | `guide/studies/study-b.md` | `src/si/studies/study_b.py` |
-
-Study A rewinds a run and compares intervention arms from an identical state. Study B never
-rewinds; it randomizes inside a single run and records the probability each arm was drawn with.
-Both pods write their rows into the same trace schema. One named member of Pod A owns that
-schema and its checks, so the two studies' data stays consistent enough to analyse together.
-
-These are working notebooks, not the studies themselves — the study code lives in `src/si/` and
-runs through `make run`. Each folder's README says what belongs there. Like the intro notebooks,
-they run on a laptop with the random agent: no GPU, no model, no API key.
-
-Each pod also has a workspace at `pods/study-a/` and `pods/study-b/` for experiment scripts and
-notes. The folder and team code there is `study-a`/`study-b` because that string is what the
-runner, the configs, the W&B run names and the trace schema all use: "Pod A" is the people,
-"Study A" is what they build.
+- **Restart & Run All before committing.** The outputs are part of the deliverable.
+- **If a notebook looks wrong after you open it, do not save it.** Jupyter can write back a
+  stale autosave — it silently deleted exercises twice during intro week. Run
+  `git checkout -- notebooks/<path>` and reopen.
+- Name a new notebook `<task-id>_<slug>.ipynb` so it is obvious which issue it belongs to.
+- Numbers you produce get copied into the design doc. The notebook is the working; the doc is
+  the record.

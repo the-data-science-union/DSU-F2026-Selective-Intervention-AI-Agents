@@ -10,6 +10,23 @@ default_level: medium
 target_baseline_success: [0.40, 0.70]
 fallback_env: alfworld # used only if TextWorld does not work out; decided at the Week 3 check-in
 
+# MEASURED on the random agent, 20 tasks per cell, 2026-11-10. See src/si/studies/calibration.py
+# for the full table and `guide/studies/calibration.md` for what to do with it.
+#
+#   tier    budget  random-agent win rate
+#   easy        30  0.00   <- what intro week ran. Zero variance: unusable.
+#   easy       300  0.65   <- a real agent saturates here. Unusable from the other side.
+#   medium      30  0.00
+#   medium     300  0.15   <- low but non-zero, with headroom above. Pilot here.
+#   hard       any  0.00   <- floors at every budget tried.
+#
+# `max_steps: 30` was the intro-week default and it produces a table of zeros. Do not collect
+# at that budget. The pilot cell is medium @ 300.
+pilot:
+  level: medium
+  max_steps: 300
+  n_episodes: 30
+
 levels:
   easy:
     world_size: 3 # rooms

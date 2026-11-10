@@ -1,0 +1,44 @@
+# @package _global_
+# The calibration pilot (task P2). This is the GATE: neither study collects data until a run
+# of this clears it.
+#
+#   make run EXP=lead/pilot                                   # the recommended cell
+#   make run EXP=lead/pilot ARGS='env.level=easy'             # try another tier
+#   make run EXP=lead/pilot ARGS='max_steps=400 n_tasks=30'   # try another budget
+#
+# What it measures: the agent's success rate at one (tier, step-budget) cell, and whether the
+# outcome varies at all. Both conditions must hold. See guide/studies/calibration.md.
+#
+# Why it exists: intro week ran easy@30 and measured a 0.0 win rate across every episode and
+# every seed. At that operating point every treatment effect is exactly 0 by construction and
+# nothing raises an error -- a full collection would produce a clean table of zeros.
+#
+# Measured random-agent floors (20 tasks/cell, 2026-11-10):
+#   easy@30 0.00   easy@300 0.65   medium@30 0.00   medium@300 0.15   hard@any 0.00
+#
+# medium@300 is the starting cell: low but non-zero, with headroom above for a real agent.
+
+name: pilot
+entrypoint: pilot # see src/si/runner/experiments.py
+
+team: lead
+person: om
+
+# Start with `random` to confirm the harness end to end, then rerun with `llm`. The random
+# agent's number is the FLOOR, not the result -- `summarize` warns if the real agent matches it.
+agent: random
+
+# The cell under test. These are the two knobs calibration exists to choose.
+env:
+  level: medium # easy | medium | hard
+max_steps: 300 # the step budget. NOT 30: that is the intro-week default and it floors.
+
+n_tasks: 30 # 30 separates 0.15 from 0.50; it does not pin a rate to a few points
+seed: 0
+
+wandb:
+  project: si-sandbox
+  job_type: eval
+  group: calibration-pilot # so every cell lands on one comparable leaderboard
+
+tags: [wk3, calibration, gate]

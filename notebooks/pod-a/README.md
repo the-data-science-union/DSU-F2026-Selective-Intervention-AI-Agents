@@ -12,27 +12,39 @@ Everything here runs on your laptop with the random agent. No GPU, no model, no 
 ## What Study A is
 
 ```
-task ──► baseline run (checkpoint every step)
-          └─ 2 random branch points (one early, one late)
-              └─ restore exact state → T0 continue, T1 reflect, T2 roll back
+baseline run ──► pick 2 branch points (one early, one late)
+             ──► restore the exact state at each point
+             ──► run T0 continue / T1 reflect / T2 roll back from there
+             ──► compare outcomes across arms, holding the starting state fixed
 ```
 
-Because replay restores a state exactly, the three arms start from a byte-identical position.
-That is what makes the comparison causal: the only thing that differs between the arms is the
-intervention. Target scale is ~500 tasks × 2 branch points × 3 arms ≈ 3,000 continuations, plus
-a ground-truth subset of ~70 states run under every arm with 8 seeds.
+Study A's whole validity rests on the restored state being *identical* across arms. Intro
+notebook 02 confirmed that: replay was exact at prefix lengths 3, 5, 10 and 20 across three
+games, on text, score, step count and the admissible-command set. That mechanism works.
+
+Target scale is ~500 tasks × 2 branch points × 3 arms ≈ 3,000 continuations, plus a
+ground-truth subset of ~70 states × 3 arms × 8 seeds ≈ 1,700.
+
+## Before you start
+
+**Run [`../shared/P2_calibration.ipynb`](../shared/P2_calibration.ipynb) first**, or at least
+read its result. It fixes the step budget, and A9's arithmetic depends on it.
+
+The budget is **`medium` @ 300 steps**, not intro week's `easy` @ 30. Intro week's budget
+produced a 0.0 win rate on every episode, which makes every treatment effect exactly zero by
+construction. See [`guide/studies/calibration.md`](../../guide/studies/calibration.md).
 
 ## Notebooks
 
 | Notebook | Task | Status | What it answers |
 |---|---|---|---|
-| [`A9_branch_points.ipynb`](A9_branch_points.ipynb) | A9 | **ready to work in** | Over run lengths 10–100, where do branch points land? Are the early and late halves balanced? What is the shortest run that still supplies two points? |
+| [`A9_branch_points.ipynb`](A9_branch_points.ipynb) | A9 | **ready to work in** | Where branch points land across run lengths, whether the early and late halves are cleanly separated, and the shortest run that can still supply two valid points. |
 
 The notebook is already built: setup cells, the explanation of what the task is for, worked
 examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
 
-It needs the pod's functions implemented first (A7). Until then
-those cells raise `NotImplementedError` naming the task — that is expected, not a broken notebook.
+It needs the pod's function implemented first (A7). Until then those cells raise
+`NotImplementedError` naming the task — that is expected, not a broken notebook.
 
 Add another notebook here when a later task asks for one. Name it `<task-id>_<slug>.ipynb` so it
 is obvious which issue it belongs to.

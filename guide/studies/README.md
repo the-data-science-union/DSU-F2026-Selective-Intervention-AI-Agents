@@ -3,8 +3,19 @@
 Each team writes a design doc before building its study, and the lead approves it. The approved
 doc becomes the plan: if the study changes later, change the doc in the same PR.
 
-- [study-a.md](study-a.md) — Study A (branching)
-- [study-b.md](study-b.md) — Study B (micro-randomized)
+- [study-a.md](study-a.md) — Study A (branching), written by Pod A
+- [study-b.md](study-b.md) — Study B (micro-randomized), written by Pod B
+
+Two shared docs, already written, that both pods must read first:
+
+- [calibration.md](calibration.md) — **the gate.** Which tier and step budget both studies run
+  at, and why intro week's `easy @ 30` produces a table of zeros. Nothing collects until a
+  pilot clears this.
+- [stall-detection.md](stall-detection.md) — why the score-only stall rule (93% firing rate) is
+  being replaced, and what the replacement has to achieve. Task S4.
+
+Also: [../compute.md](../compute.md) — how the model gets served and how you reach it. Nobody
+needs their own GPU.
 
 Write in plain language. Someone on the other team should be able to read it and understand what
 you are doing and why.

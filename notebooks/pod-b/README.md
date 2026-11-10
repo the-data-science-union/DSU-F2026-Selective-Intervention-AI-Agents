@@ -9,6 +9,16 @@ the way you think it does.
 
 Everything here runs on your laptop with the random agent. No GPU, no model, no API key.
 
+## Before you start
+
+**Run [`../shared/P2_calibration.ipynb`](../shared/P2_calibration.ipynb) first**, or at least
+read its result. It fixes the step budget, and B9's power arithmetic depends on it directly.
+
+The budget is **`medium` @ 300 steps**, not intro week's `easy` @ 30. That matters a lot here: a
+300-step run has roughly ten times the decision points of a 30-step run, which changes Study B's
+power arithmetic substantially and in your favour. See
+[`guide/studies/calibration.md`](../../guide/studies/calibration.md).
+
 ## What Study B is
 
 ```
@@ -33,6 +43,11 @@ separate from Study A's.
 
 The notebook is already built: setup cells, the explanation of what the task is for, worked
 examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
+
+Pod B also owns **task S4, the stall detector** (`src/si/studies/stalls.py`), which both studies
+depend on. Intro notebook 03 showed the score-only rule fires on 93% of moves and is therefore
+useless for selecting moments. See
+[`guide/studies/stall-detection.md`](../../guide/studies/stall-detection.md).
 
 It needs the pod's functions implemented first (B7 and B8). Until then
 those cells raise `NotImplementedError` naming the task — that is expected, not a broken notebook.
