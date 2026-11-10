@@ -26,6 +26,7 @@ help:
 	@echo "  make smoke             check your setup end to end"
 	@echo "  make paths             show where every file lives"
 	@echo "  make settings          show your settings, secrets masked"
+	@echo "  make check-llm         check the model endpoint end to end"
 	@echo ""
 	@echo "Experiments"
 	@echo "  make run EXP=lead/env_smoke               run an experiment"
@@ -97,3 +98,8 @@ paths:
 
 settings:
 	@python -m si.settings
+
+# Verify the model endpoint before spending GPU hours inside a collection run.
+.PHONY: check-llm
+check-llm:
+	@python scripts/check_llm.py

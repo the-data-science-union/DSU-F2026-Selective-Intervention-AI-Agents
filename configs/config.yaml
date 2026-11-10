@@ -19,9 +19,35 @@ person: null # your first name, lowercase
 
 # Which agent acts in the environment.
 #   random - picks a valid command at random; needs no model, so study code can be built and
-#            tested on a laptop. The default until the LLM loop exists.
-#   llm    - the real ReAct agent (owned by the lead, due Week 3)
+#            tested on a laptop. Also the baseline a real agent is read against.
+#   llm    - the ReAct agent (si.agent.react.ReactAgent). Works with no GPU when
+#            LLM_MODE=mock, so study code can be tested against the real agent class.
 agent: random
+
+# ReAct agent settings. Ignored when `agent: random`.
+react:
+  # PREREGISTERED DECISION. Whether the prompt lists the environment's admissible commands.
+  #
+  #   true  - the agent picks from a menu. It cannot emit an invalid command, so
+  #           `valid_action` is always true and `invalid_action_rate` carries no information.
+  #           That removes one of the stall signals H3 depends on, and makes the task easier.
+  #   false - the agent generates commands from the prose. Harder, lower success rate, but
+  #           invalid actions become real signal.
+  #
+  # Default true because the 40-70% calibration window is reachable this way. Whichever is
+  # used must be recorded in docs/preregistration.md and NOT changed mid-collection.
+  show_admissible: true
+
+  # How many recent (thought, action) turns go in the prompt. A 300-step run cannot send its
+  # whole history, so this is bounded; the trace keeps everything.
+  max_history: 8
+
+  # Non-zero on purpose: the ground-truth subset needs 8 seeds per state to produce different
+  # continuations, which requires sampling.
+  temperature: 0.7
+
+  # Enough for a one-sentence thought and one command, and a cap on a rambling model.
+  max_tokens: 160
 
 seed: 0
 run_name: null # defaults to <pod>-<person>-<name>

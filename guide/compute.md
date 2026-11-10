@@ -79,6 +79,32 @@ which is gitignored. `src/si/settings.py` masks the key everywhere it is display
 
 ---
 
+## What is already built, and what waits on the lead
+
+Everything not gated by cost or auth is done and tested:
+
+| Piece | Status |
+|---|---|
+| ReAct agent (`si.agent.react`) | **built**, 31 tests |
+| T0/T1/T2 executor (`si.agent.executor`) | **built**, 12 tests; T2 verified against real TextWorld |
+| Prompts, with T1 frozen (`si.agent.prompts`) | **built**, 29 tests |
+| `record` / `replay` cache | **built**, 32 tests, no network needed |
+| `make check-llm` | **built** |
+| `[serve]` extra for vLLM | **declared** |
+| Hugging Face token | **waits on the lead** (not needed for the ungated default) |
+| Rented GPU + endpoint | **waits on the lead** |
+
+So `agent: llm` works today with `LLM_MODE=mock`. **No pod task is blocked on compute.**
+
+To download the weights on the GPU machine (ungated, so no token and no terms to accept):
+
+```bash
+uv pip install -e ".[serve]"
+hf download Qwen/Qwen2.5-7B-Instruct    # ~15 GB, once
+```
+
+Set `HF_HOME` to persistent storage or it re-downloads on every restart.
+
 ## Part 2 — Which model, and why
 
 ```python

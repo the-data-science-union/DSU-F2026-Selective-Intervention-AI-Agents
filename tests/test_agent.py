@@ -34,9 +34,18 @@ def test_default_agent_is_random():
     assert make_agent().name == "random"
 
 
-def test_llm_agent_is_not_built_yet():
-    with pytest.raises(NotImplementedError, match="due Week 3"):
-        make_agent("llm")
+def test_llm_agent_builds_a_react_agent():
+    """`agent: llm` used to raise NotImplementedError; the ReAct agent now exists.
+
+    It is constructed with an explicit mock client so this test needs no `.env`, no server
+    and no GPU. Full coverage is in `tests/test_react.py`.
+    """
+    from si.agent.llm_client import LLMClient
+    from si.agent.react import ReactAgent
+
+    agent = make_agent("llm", seed=0, client=LLMClient(mode="mock"))
+    assert isinstance(agent, ReactAgent)
+    assert agent.name == "llm"
 
 
 def test_unknown_agent():

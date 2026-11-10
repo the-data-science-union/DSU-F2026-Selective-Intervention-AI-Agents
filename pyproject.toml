@@ -16,9 +16,13 @@ dependencies = []
 env = ["textworld", "alfworld"]
 models = ["scikit-learn", "lightgbm", "econml", "statsmodels"]
 dl = ["torch", "sentence-transformers", "transformers"]
-agents = ["openai", "langgraph"]
+agents = ["openai", "langgraph", "httpx"]
 tracking = ["wandb", "hydra-core", "python-dotenv"]
 data = ["pandas", "numpy", "pyarrow", "duckdb", "matplotlib", "seaborn"]
+# Installed ONLY on the GPU machine that serves the model. Not in `dev`, because vLLM pulls
+# CUDA wheels that do not install on a laptop. See guide/compute.md.
+serve = ["vllm", "huggingface-hub"]
+
 dev = [
   "pytest",
   "ruff",

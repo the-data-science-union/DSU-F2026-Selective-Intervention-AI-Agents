@@ -141,11 +141,22 @@ def pilot(cfg: Any, ctx) -> dict:
         "pilot: %s@%d, %d episode(s), %s agent", tier, budget, n_tasks, agent_name,
     )  # fmt: skip
 
+    # ReAct settings come from the config so the preregistered `show_admissible` decision is
+    # recorded with the run rather than hard-coded. Ignored by the random agent.
+    react_cfg = cfg.get("react", {}) if hasattr(cfg, "get") else {}
+    agent_kwargs: dict = {}
+    if agent_name == "llm":
+        for key in ("show_admissible", "max_history", "temperature", "max_tokens"):
+            if key in react_cfg:
+                agent_kwargs[key] = react_cfg[key]
+
     outcomes: list[bool] = []
     steps_to_win: list[int] = []
+    parse_failures = 0
+    agent_steps = 0
     for i in range(n_tasks):
         task = tasks[i % len(tasks)]
-        agent = make_agent(agent_name, seed=ctx.seed + i)
+        agent = make_agent(agent_name, seed=ctx.seed + i, **agent_kwargs)
         with make_env(env_name, task) as env:
             observation = env.reset()
             for _ in range(budget):
@@ -155,8 +166,24 @@ def pilot(cfg: Any, ctx) -> dict:
         outcomes.append(bool(observation.won))
         if observation.won:
             steps_to_win.append(int(observation.step))
+        stats = getattr(agent, "stats", None)
+        if stats is not None:
+            parse_failures += stats.fallbacks
+            agent_steps += stats.steps
 
     result = summarize(tier, budget, outcomes, steps_to_win=steps_to_win or None)
+
+    # A run whose replies the agent could not parse is not an observation of the agent: every
+    # failed step became a random command. Surface it here rather than letting it be read as a
+    # result about the model.
+    parse_failure_rate = parse_failures / agent_steps if agent_steps else 0.0
+    if parse_failure_rate > 0.05:
+        ctx.logger.error(
+            "The agent fell back to a random command on %.1f%% of steps. Above ~5%% this is "
+            "not a clean observation of a ReAct agent: check the model and the prompt before "
+            "reading anything into the success rate. Run `make check-llm`.",
+            parse_failure_rate * 100,
+        )
 
     ctx.logger.info("%s", result.verdict())
     for note in result.notes:
@@ -179,4 +206,6 @@ def pilot(cfg: Any, ctx) -> dict:
         "has_variance": result.has_variance,
         "usable": result.usable,
         "verdict": result.verdict(),
+        "parse_failure_rate": parse_failure_rate,
+        "show_admissible": agent_kwargs.get("show_admissible"),
     }
