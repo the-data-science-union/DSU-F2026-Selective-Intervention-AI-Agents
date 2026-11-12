@@ -48,7 +48,10 @@ def test_the_gated_models_are_marked_gated():
 
 
 def test_the_config_named_model_is_listed():
-    """configs/llm/qwen3_5_9b.yaml names Qwen3.5-9B, so it must appear with its tradeoffs.
+    """Qwen3.5-9B is a known candidate, so the catalog must list it with its tradeoffs.
+
+    No model is preset in the repo: the lead sets LLM_MODEL in .env. This catalog exists to
+    size a GPU, not to select a model.
 
     It is real, Apache-2.0 and ungated (checked against the HF API), but it is multimodal,
     which is why it is not the default for a text-only agent.

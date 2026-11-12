@@ -5,19 +5,20 @@ export LLM_MODE ?= mock
 
 # Import the package from src/ without relying on the editable install's .pth file. On macOS a
 # .pth file can acquire the `hidden` file flag, which Python's `site` module skips silently, so
-# `import si` stops working even though the install succeeded. `make doctor` explains and fixes
+# `import si` stops working even though the install succeeded. `make install` fixes this by
 # that; this line means every target keeps working regardless.
 export PYTHONPATH := src:$(PYTHONPATH)
 
-.PHONY: help install hooks test lint format smoke data run new-exp
+.PHONY: help install hooks test lint format smoke data data-alfworld run new-exp
 
 help:
 	@echo "Setup"
 	@echo "  make install           install the project and dev tools"
 	@echo "  make hooks             install the pre-commit hooks (once, after install)"
-	@echo "  make data              generate the TextWorld tasks (~3 min for all 60)"
+	@echo "  make data              generate the TextWorld tasks (all 60, seconds) -- all you need"
+	@echo "  make data-alfworld     ...plus the ALFWorld fallback/comparison data (~2.2 GB)"
+	@echo "                         not part of normal setup; both studies run on TextWorld"
 	@echo ""
-	@echo "  make doctor            diagnose an environment that cannot import si"
 	@echo ""
 	@echo "Checks"
 	@echo "  make test              run the test suite (offline)"
@@ -59,6 +60,10 @@ smoke:
 data:
 	python scripts/make_data.py
 
+# Opt-in: the ALFWorld fallback/comparison data (~2.2 GB). Not part of normal setup.
+data-alfworld:
+	python scripts/make_data.py --with-alfworld
+
 # Run an experiment:  make run EXP=lead/env_smoke ARGS='seed=2'
 run:
 ifndef EXP
@@ -87,9 +92,7 @@ endif
 
 
 # Diagnose an environment that can't `import si`.
-.PHONY: doctor paths settings
-doctor:
-	@python scripts/doctor.py
+.PHONY: paths settings
 
 # `make paths` / `make settings` always work, even if a bare `python -m si.paths` does not
 # (see scripts/install_sitecustomize.py).

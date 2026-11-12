@@ -126,7 +126,7 @@ Run from the repo root with the environment activated.
 ```bash
 make smoke                           # checks everything the intro notebooks need
 ```
-It should end with `all checks passed`. If a check fails, run `make doctor` and post the output
+It should end with `all checks passed`. If a check fails, post the output
 in `#help`.
 
 Two more commands are useful when you want to see where things live:
@@ -153,11 +153,11 @@ cheap enough to just do.
 
 ### If something says `No module named 'si'`
 
-Run `make doctor`. It diagnoses the usual causes and fixes them.
+Run `make install` again, with the virtual environment activated (`source .venv/bin/activate`).
 
 One to know about on macOS: if your repo lives under `~/Desktop` or `~/Documents` **and** iCloud
 Drive syncs those folders, iCloud marks files inside `.venv/` as hidden, and Python then ignores
-the file that makes `import si` work. `make doctor` installs a permanent workaround, and all the
+the file that makes `import si` work. `make install` installs a permanent workaround, and all the
 `make` targets work regardless. The cleanest fix is to keep the repo somewhere iCloud does not
 sync, such as `~/code/`.
 

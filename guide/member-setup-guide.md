@@ -141,7 +141,7 @@ Then confirm it worked:
 python -c "import si; print('ok')"
 ```
 
-If that prints `ok`, you are done. If it fails, run `make doctor`, which diagnoses the usual
+If that prints `ok`, you are done. If it fails, run `make install` again, which fixes the usual
 causes.
 
 **Fill in `.env`.** Open it and set your W&B key. The rest of the file can stay as it is;
@@ -353,14 +353,13 @@ to the repo root.
 |---|---|
 | `make install` | Install the package and dev dependencies into your venv |
 | `make hooks` | Install the pre-commit hooks. Run once after cloning. |
-| `make doctor` | Check your setup and report what is working or missing. Run this first if something seems wrong. |
 | `make test` | Run the test suite with a mock LLM and W&B disabled. 99 pass, 3 skip. |
 | `make lint` | Check code style with ruff. Notebooks are excluded, so your notebook code is never reformatted. |
 | `make format` | Auto-fix formatting |
 | `make paths` | Print every directory the project uses and where it resolves to |
 | `make settings` | Print resolved settings, with secrets masked |
 | `make smoke` | Quick end-to-end check that the basics work |
-| `make data` | Generate all TextWorld games. ~3 hours. Do not run this week. |
+| `make data` | Generate all 60 TextWorld games. Takes seconds. Does not download ALFWorld. |
 | `make run EXP=lead/env_smoke` | Run a registered experiment. Add `ARGS='seed=2'` to override config values. |
 | `make new-exp TEAM=study-a PERSON=maya NAME=branch_points` | Scaffold a new experiment. Week 2 onward. |
 
@@ -418,9 +417,9 @@ is that you understand what you produced and can explain it.
 
 In order:
 
-1. **`make doctor`.** It checks your Python version, whether you are in the virtual
-   environment, and whether `import si` works, then says what is wrong. It catches most setup
-   problems.
+1. **Check the virtual environment is active.** Run `source .venv/bin/activate`, then
+   `python -c "import si; print('ok')"`. A missing or inactive venv causes most setup problems.
+   If that fails, run `make install` again.
 2. Re-read the markdown cell directly above the code that failed.
 3. Read the function in `src/si/` that it calls. The codebase is small and meant to be read.
 4. Ask in the channel. Include the full error, what you ran, and whether you are on Colab or

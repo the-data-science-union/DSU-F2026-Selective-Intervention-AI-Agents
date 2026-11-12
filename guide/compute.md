@@ -117,21 +117,22 @@ print(vllm_command(plan))
 
 | model | params | licence | VRAM | gated? | verdict |
 |---|---|---|---|---|---|
-| **Qwen/Qwen2.5-7B-Instruct** | 7.6B | Apache-2.0 | ~20 GB | no | **the default** |
-| Qwen/Qwen3.5-9B | 9B | Apache-2.0 | ~26 GB | no | what the config names; **multimodal** — see below |
+| Qwen/Qwen2.5-7B-Instruct | 7.6B | Apache-2.0 | ~20 GB | no | ungated, text-only, fits a 24 GB L4 |
+| Qwen/Qwen3.5-9B | 9B | Apache-2.0 | ~26 GB | no | **multimodal** — see below; does not fit a 24 GB L4 |
 | Qwen/Qwen2.5-14B-Instruct | 14.8B | Apache-2.0 | ~36 GB | no | fallback if the 7B can't clear 40% |
 | meta-llama/Llama-3.1-8B-Instruct | 8B | Llama-3.1-Community | ~22 GB | **yes** | pilot comparison only |
 | mistralai/Mistral-7B-Instruct-v0.3 | 7.2B | Apache-2.0 | ~20 GB | **yes** | pilot comparison only |
 
-**Why the 7B is the default.** Apache-2.0, ungated, text-only, good at instruction-following,
-and it fits the cheapest GPU worth renting.
+**No model is preset in this repo.** The lead chooses the backbone and sets `LLM_MODEL` in
+`.env`; nothing in the codebase hardcodes one. The table above exists to size the GPU, not to
+make the choice. A 7B-class text-only model is the cheapest thing that fits a 24 GB L4.
 
 **Ungated matters more than it sounds.** A gated model needs every single person to file a
 request on Hugging Face and wait for approval. That is a per-person setup step that will block
 somebody on a Sunday. Both gated models above stay as pilot comparisons for that reason.
 
-**About `Qwen/Qwen3.5-9B`.** `configs/llm/qwen3_5_9b.yaml` names it. It is real, Apache-2.0 and
-ungated — all three checked against the Hugging Face API on 2026-11-10. But its pipeline tag is
+**About `Qwen/Qwen3.5-9B`.** It is real, Apache-2.0 and ungated — all three checked against the
+Hugging Face API on 2026-11-10. But its pipeline tag is
 `image-text-to-text`: it is **multimodal**. Our agent sends only text, so the vision tower is
 VRAM and load time bought for nothing, and ~26 GB pushes it off a 24 GB L4. Pilot it against the
 7B in Week 3 and keep whichever clears the floor more cheaply. **Do not assume it wins because

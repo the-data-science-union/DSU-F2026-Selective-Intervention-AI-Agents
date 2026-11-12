@@ -1,4 +1,0 @@
-# Candidate backbone. Confirmed or replaced by the Week 3 pilot.
-model_id: Qwen/Qwen3.5-9B     # Apache-2.0
-thinking: null                # OPEN: on or off, decided in the pilot and fixed in the preregistration
-# Server address and key come from .env (LLM_BASE_URL, LLM_API_KEY), never from here.

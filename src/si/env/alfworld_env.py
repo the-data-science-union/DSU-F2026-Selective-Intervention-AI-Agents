@@ -17,8 +17,9 @@ What this means in practice:
   effects this is fine, because every arm sees the same text. Before publishing an
   ALFWorld-comparable number, check this against ALFWorld's own wrapper.
 
-Requires the game files: run `make data` (or `alfworld-download`). Install the environment
-extras with `uv pip install -e '.[env]'`.
+Requires the game files, which are NOT downloaded by default because both studies run on
+TextWorld: run `make data-alfworld` (or `alfworld-download`) to fetch them (~2.2 GB). Install
+the environment extras with `uv pip install -e '.[env]'`.
 
 Owner: P1 Infrastructure (with the lead). Due: Week 3 (fallback decision).
 """
@@ -80,7 +81,8 @@ def _resolve_game(task_id: str, data_dir: Path | None = None) -> Path:
     if not directory.exists():
         raise FileNotFoundError(
             f"ALFWorld task not found at {directory}.\n"
-            f"Run `make data` (or `alfworld-download`) to fetch the game files.\n"
+            f"Run `make data-alfworld` (or `alfworld-download`) to fetch the game files "
+            f"(~2.2 GB; not downloaded by default, since both studies run on TextWorld).\n"
             f"To list the tasks available, run: python -m si.env --list --env alfworld\n"
             f"To see where the project looks, run: python -m si.paths"
         )

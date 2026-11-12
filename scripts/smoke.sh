@@ -68,6 +68,6 @@ if [ "$fails" -eq 0 ]; then
     echo "    notebooks/pod-a/A9_branch_points.ipynb    (Pod A, Study A)"
     echo "    notebooks/pod-b/B9_decision_points.ipynb  (Pod B, Study B)"
 else
-    echo "$fails check(s) failed. Run \`make doctor\`, then ask in #help with the output above."
+    echo "$fails check(s) failed. Check that the venv is active (source .venv/bin/activate), then ask in #help with the output above."
     exit 1
 fi

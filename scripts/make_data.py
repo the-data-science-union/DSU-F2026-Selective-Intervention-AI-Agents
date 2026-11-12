@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Get the environment data ready: ALFWorld game files and the TextWorld task set.
+"""Get the environment data ready: the TextWorld task set (and, on request, ALFWorld).
 
-    make data
+    make data              TextWorld only -- this is what both studies run on
+    make data-alfworld     ...plus the ALFWorld fallback/comparison download (~2.2 GB)
+
+TextWorld is the default and the only thing a normal setup needs. ALFWorld is a fallback
+environment and a comparison slice, so its large download is opt-in (`--with-alfworld`).
 
 Safe to re-run: the ALFWorld download is skipped when the data is already there, and TextWorld
 games that already exist are left alone.
@@ -21,19 +25,31 @@ from si.env.textworld_gen import generate_all, inspect_game, load_levels
 from si.paths import ensure_dirs, get_paths
 
 
-def download_alfworld(skip: bool = False) -> str:
-    """Download the ALFWorld game files unless they're already present."""
+def download_alfworld(requested: bool = False) -> str:
+    """Download the ALFWorld game files, but only when they were explicitly asked for."""
     data_dir = get_paths().alfworld_data
-    if skip:
-        return f"skipped (--no-alfworld); would go to {data_dir}"
+    if not requested:
+        return (
+            "not downloaded (not needed: both studies run on TextWorld). ALFWorld is a "
+            "fallback/comparison environment only; if you ever need it, run "
+            "`make data-alfworld` (~2.2 GB)."
+        )
     if data_dir.exists() and any(data_dir.iterdir()):
         return f"already present at {data_dir}"
     if shutil.which("alfworld-download") is None:
         return (
             "alfworld-download not found. Install the environment extras with "
-            "`uv pip install -e '.[env]'`, then re-run `make data`."
+            "`uv pip install -e '.[env]'`, then re-run `make data-alfworld`."
         )
-    print("downloading ALFWorld game files (this takes a few minutes)...")
+    print(
+        "\nALFWorld download requested.\n"
+        "  size    : ~2.2 GB (includes a 178 MB Mask R-CNN vision model)\n"
+        f"  goes to : {data_dir}\n"
+        "  note    : only needed for the ALFWorld fallback/comparison slice, not for either\n"
+        "            study's normal runs. Ctrl-C now if you did not mean to start this.\n"
+        "downloading ALFWorld game files (this takes a while on a slow connection)...",
+        flush=True,  # the warning must reach the user BEFORE the download's own output
+    )
     result = subprocess.run(["alfworld-download"], text=True)
     if result.returncode != 0:
         return "download FAILED; see the output above"
@@ -42,7 +58,13 @@ def download_alfworld(skip: bool = False) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--no-alfworld", action="store_true", help="skip the ALFWorld download")
+    parser.add_argument(
+        "--with-alfworld",
+        action="store_true",
+        help="also download the ALFWorld fallback/comparison data (~2.2 GB; off by default)",
+    )
+    # Deprecated: skipping ALFWorld is now the default, so this is accepted and ignored.
+    parser.add_argument("--no-alfworld", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--levels", nargs="*", help="only these TextWorld levels")
     parser.add_argument("--inspect", type=int, default=2, help="how many games to sanity-check")
     args = parser.parse_args(argv)
@@ -50,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     ensure_dirs()
     paths = get_paths()
 
-    alfworld_status = download_alfworld(skip=args.no_alfworld)
+    alfworld_status = download_alfworld(requested=args.with_alfworld and not args.no_alfworld)
 
     print("\ngenerating TextWorld tasks...")
     try:

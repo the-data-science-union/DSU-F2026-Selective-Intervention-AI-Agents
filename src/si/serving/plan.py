@@ -93,7 +93,8 @@ MODEL_CHOICES: tuple[ModelChoice, ...] = (
         min_vram_gb=26,
         gated=False,
         notes=(
-            "The backbone named in configs/llm/qwen3_5_9b.yaml. Verified on Hugging Face "
+            "A candidate the lead has not selected. Verified "
+            "on Hugging Face "
             "2026-11-10: Apache-2.0 and ungated, so it is a legitimate option. But its "
             "pipeline tag is image-text-to-text -- it is MULTIMODAL. The agent sends only "
             "text, so the vision tower is VRAM and load time bought for nothing, and it "

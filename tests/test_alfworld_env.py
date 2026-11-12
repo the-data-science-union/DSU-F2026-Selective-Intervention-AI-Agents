@@ -1,7 +1,8 @@
 """ALFWorld wrapper. Skipped unless the game files have been downloaded.
 
-ALFWorld is the fallback environment, so these tests only run where `make data` has fetched
-its data (not in CI, where the download is too heavy).
+ALFWorld is the fallback environment, so these tests only run where `make data-alfworld` has
+fetched its data (not in CI, where the download is too heavy). Plain `make data` does not
+download it: both studies run on TextWorld.
 """
 
 import pytest
@@ -19,7 +20,7 @@ def _tasks():
 
 
 requires_data = pytest.mark.skipif(
-    not _tasks(), reason=f"no ALFWorld data in {alfworld_root()}; run `make data`"
+    not _tasks(), reason=f"no ALFWorld data in {alfworld_root()}; run `make data-alfworld`"
 )
 
 
@@ -55,5 +56,5 @@ def test_replay_is_deterministic():
 
 
 def test_missing_task_gives_a_helpful_error():
-    with pytest.raises(FileNotFoundError, match="make data"):
+    with pytest.raises(FileNotFoundError, match=r"make data-alfworld"):
         make_env("alfworld", "definitely/not/a/real/task")

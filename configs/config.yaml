@@ -9,7 +9,6 @@
 defaults:
   - _self_
   - env: textworld
-  - llm: qwen3_5_9b
   - experiment: lead/env_smoke
 
 # Who ran this. Required: the runner refuses to start without them, because W&B run names are
