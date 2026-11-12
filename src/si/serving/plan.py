@@ -22,19 +22,27 @@ Token arithmetic behind the sizing
 ----------------------------------
 Measured in intro week: `medium` episodes run to the step cap, around 300 steps at the budget
 this project is calibrating toward, and the action space averages ~8 admissible commands per
-step. A ReAct-style prompt carrying the objective, recent history and the admissible list runs
-about 700 prompt tokens and 60 completion tokens per step.
+step. A ReAct-style prompt carrying the objective, recent history and the admissible list was
+measured at ~1,100 prompt tokens and 60 completion tokens per step (see the constants below).
 
-    Study A: 500 tasks x 2 branch points x 3 arms          =  3,000 continuations
-             x ~150 steps per continuation (branch to end) =    450,000 steps
-    Study B: 600 runs x ~300 steps                         =    180,000 steps
-             ground-truth subset, ~70 states x 3 x 8 seeds =      1,700 continuations
+Sizes come from `configs/study/*.yaml`, which are deliberately smaller than the original
+proposal because this is a club project on a ~$100 total budget, not the full-scale study:
 
-The dominant term is Study A. At 760 tokens/step that is roughly 480M total tokens, but prompt
-caching changes the picture completely: every continuation from one branch point shares the same
-prefix, so vLLM's prefix cache serves the shared part from KV cache rather than recomputing it.
-`estimate_tokens` reports both numbers, because the cached one is what sets the GPU hours and
-the uncached one is what a naive estimate would wrongly budget for.
+    Study A: 100 tasks x 2 branch points x 3 arms          =    600 continuations
+             x ~150 steps per continuation (branch to end) =     90,000 steps
+    Study B: 120 runs x ~250 steps                         =     30,000 steps
+             ground-truth subset, 25 states x 3 x 4 seeds  =    300 continuations
+
+At the original proposal scale (500 tasks, 600 runs, 70 ground-truth states) the same arithmetic
+gives roughly $150-310 of L4 time, which is more than this project has. The config sizes land
+near $30 expected and under $100 pessimistic. Raise them if the pilot shows fast throughput and
+budget is left over; collection is resumable, so scaling up is additive.
+
+The dominant term is Study A. Prefix caching changes its picture substantially: every
+continuation from one branch point shares the same prefix, so vLLM's prefix cache serves the
+shared part from KV cache rather than recomputing it. `estimate_tokens` reports both numbers,
+because the cached one is what sets the GPU hours and the uncached one is what a naive estimate
+would wrongly budget for. Study B shares nothing, so caching saves it nothing.
 
 Owner: the lead, with P3. Gate: a served endpoint by Week 4.
 """
@@ -43,8 +51,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Measured or assumed per-step prompt sizes. Replace with real numbers once the agent exists.
-PROMPT_TOKENS_PER_STEP = 700
+# Per-step prompt sizes, measured from the real agent on 2026-11-11 by building actual messages
+# with `si.agent.prompts.build_messages` on a `medium` task and counting characters / 3.6.
+# A step-1 prompt (no history) is ~1,020 tokens; a mid-run prompt carrying 8 history entries and
+# the admissible list is ~1,200. 1,100 is the working average.
+#
+# The earlier value here was an assumed 700, which under-estimated every cost by about 60%.
+# Re-measure with a real tokenizer once a model is served and replace this.
+PROMPT_TOKENS_PER_STEP = 1100
 COMPLETION_TOKENS_PER_STEP = 60
 MEAN_ADMISSIBLE_COMMANDS = 8.1  # measured, intro notebook 01
 

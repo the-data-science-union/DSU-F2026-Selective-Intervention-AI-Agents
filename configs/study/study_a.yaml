@@ -1,7 +1,27 @@
 # Study A: branching. All sizes are targets, not results.
+#
+# SCALE IS SET FOR A CLUB PROJECT, NOT A PUBLICATION.
+# The point of this study is that members run a real causal design end to end, see the data come
+# out, and learn what branching does. It is not sized to defend a headline number.
+#
+# The original proposal targeted 500 tasks (3,000 continuations). At measured token sizes that is
+# roughly the entire project budget for this one study, and it buys statistical precision this
+# project has no use for -- the full-scale version of this research lives elsewhere.
+#
+# 200 tasks gives 400 continuations per arm. Enough to see a real effect, enough for every
+# analysis step in the notebooks to run on genuine data, and cheap enough that a mistake is
+# survivable.
+#
+# These sizes are a starting point, not a result. The pilot measures the real success rate and
+# tokens per step; if either differs much from the estimate, revise here first -- this file is
+# the one place study scale is set.
+#
+# Raise `n_tasks` if the pilot shows throughput at the fast end and budget is left over.
+# Collection is resumable by task, so a larger run is additive -- nothing already collected is
+# wasted.
 name: study-a
-n_tasks: 500                  # target
-branch_points_per_task: 2     # one early, one late
-arms: [T0, T1, T2]            # T3 only if added at the Week 4 check-in
+n_tasks: 200 # was 500; 400 continuations per arm
+branch_points_per_task: 2 # one early, one late
+arms: [T0, T1, T2] # T3 only if added at the Week 4 check-in
 seeds_per_branch: 1
-split_by: task                # train/test split by task
+split_by: task # train/test split by task

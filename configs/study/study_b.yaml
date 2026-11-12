@@ -1,8 +1,24 @@
 # Study B: micro-randomized. All sizes are targets, not results.
+#
+# SCALE IS SET FOR A CLUB PROJECT, NOT A PUBLICATION.
+# Study B is the cheaper of the two studies, because it never branches: one run is one
+# trajectory, so there is no arm multiplier. That also means prefix caching saves it nothing.
+#
+# 250 runs at ~82 decision points each is on the order of 20,000 decision points, of which
+# ~500 draw an intervention at p=0.15 with the 2-per-run cap. That is plenty for members to fit
+# the causal-excursion estimator, see `rand_prob` do its job, and get a real answer about
+# whether timing matters.
+#
+# `rand_prob` matters far more here than scale does. A wrong or missing randomization
+# probability makes every estimate non-causal while raising no error, and no number of extra
+# runs fixes it. Get that right first.
+#
+# Raise `n_runs` if budget is left over after the pilot. Runs are independent, so this is
+# additive -- collect more whenever there is money and time.
 name: study-b
-n_runs: 600                   # target; shrinks to ~300 if time gets tight
-decision_every_n_steps: 3     # first decision after step 3
+n_runs: 250 # was 600; ~500 interventions total
+decision_every_n_steps: 3 # first decision after step 3
 intervene_prob: 0.15
-interventions: [T1, T2]       # chosen at random when intervening
+interventions: [T1, T2] # chosen at random when intervening
 max_interventions_per_run: 2
 tasks: separate from Study A

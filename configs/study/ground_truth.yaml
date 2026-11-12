@@ -1,6 +1,19 @@
 # Ground-truth subset: held-out states replayed many times so the true effect is known.
 # Sizes are targets, not results.
+#
+# SCALE IS SET FOR A CLUB PROJECT, NOT A PUBLICATION.
+# This slice exists to check the estimator against a known answer: replay the same state many
+# times per arm, and the observed difference IS the true effect, with no modelling assumptions.
+# It is the most convincing thing in the project and the cheapest way to catch a broken
+# estimator, so it is worth keeping even at small scale.
+#
+# 40 states x 3 arms x 5 seeds = 600 continuations. Five seeds per arm is still thin for a
+# per-state effect but fine for the aggregate check the notebooks actually perform: does the
+# estimator recover roughly the right answer where we know it.
+#
+# `seeds_per_arm` is the dial to turn if this slice is giving noisy answers. Raising it is
+# cheaper than raising Study A's `n_tasks` and buys more validation per dollar.
 name: ground-truth
-n_states: 70                  # target; held-out from Study A training
-seeds_per_arm: 8
+n_states: 40 # was 70; held-out from Study A training
+seeds_per_arm: 5 # was 8
 arms: [T0, T1, T2]
