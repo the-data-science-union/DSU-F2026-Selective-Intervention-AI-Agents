@@ -21,4 +21,13 @@ decision_every_n_steps: 3 # first decision after step 3
 intervene_prob: 0.15
 interventions: [T1, T2] # chosen at random when intervening
 max_interventions_per_run: 2
-tasks: separate from Study A
+# Study B draws the SAME task ids as Study A, not a separate pool. Decided 2026-11-14.
+#
+# Reason: with one pool the two studies differ only in design -- branching vs micro-randomized --
+# so they can be compared directly at synthesis. With separate pools, any difference between
+# them is confounded by which problems each study happened to be handed, and no analysis can
+# separate the two.
+#
+# The split into per-member sets is computed by si.data.partition, so set 2 of Study A and set 2
+# of Study B are the identical task list on every machine.
+tasks: same pool as Study A (see si.data.partition)

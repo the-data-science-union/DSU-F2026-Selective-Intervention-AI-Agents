@@ -1,7 +1,14 @@
 # Common tasks. Run inside the activated virtual environment (see SETUP.md).
 # `make help` lists everything.
 
-export LLM_MODE ?= mock
+# Default to mock so tests and a fresh clone never need a key or a network call.
+#
+# Only export LLM_MODE when it is already set in the environment. `export LLM_MODE ?= mock` would
+# push `mock` into every child process, and os.environ beats .env -- so a real LLM_MODE in .env
+# could never take effect and `make check-llm` always reported mock mode.
+ifdef LLM_MODE
+export LLM_MODE
+endif
 
 # Import the package from src/ without relying on the editable install's .pth file. On macOS a
 # .pth file can acquire the `hidden` file flag, which Python's `site` module skips silently, so
@@ -9,7 +16,25 @@ export LLM_MODE ?= mock
 # that; this line means every target keeps working regardless.
 export PYTHONPATH := src:$(PYTHONPATH)
 
-.PHONY: help install hooks test lint format smoke data data-alfworld run new-exp
+# Always use the project venv's interpreter when one exists.
+#
+# A bare `python` resolves through PATH, and on macOS an Anaconda install commonly shadows the
+# venv. That interpreter can still import `si` (PYTHONPATH above) while missing the project's
+# pinned dependencies, so targets fail with confusing errors -- e.g. a `wandb` with no `login`
+# attribute. Falling back to plain `python` keeps this working inside an activated environment.
+PY := $(if $(wildcard .venv/bin/python),.venv/bin/python,python)
+
+# Put the venv's bin/ first on PATH for every target.
+#
+# $(PY) fixes the interpreter, but not the console scripts the project shells out to. TextWorld
+# generation runs `tw-make` through subprocess, which searches PATH and knows nothing about which
+# Python called it -- so without this, `make test` fails with `No such file or directory:
+# 'tw-make'` on any machine where the venv is not already activated.
+ifneq ($(wildcard .venv/bin),)
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+endif
+
+.PHONY: help install hooks test lint format notebooks smoke data data-alfworld run new-exp
 
 help:
 	@echo "Setup"
@@ -37,14 +62,14 @@ help:
 
 install:
 	uv pip install -e ".[dev]"
-	@python scripts/install_sitecustomize.py
+	@${PY} scripts/install_sitecustomize.py
 
 hooks:
 	pre-commit install
 	@echo "pre-commit installed: it now runs on every commit."
 
 test:
-	LLM_MODE=mock WANDB_MODE=disabled python -m pytest
+	LLM_MODE=mock WANDB_MODE=disabled ${PY} -m pytest
 
 lint:
 	ruff check .
@@ -54,15 +79,21 @@ format:
 	ruff check --fix .
 	ruff format .
 
+# Regenerate the six per-member collection notebooks from scripts/make_collection_notebooks.py.
+# They are generated, not hand-written, so the three sets in a pod cannot drift apart. Edit the
+# script, run this, commit the result.
+notebooks:
+	@${PY} scripts/make_collection_notebooks.py
+
 smoke:
 	bash scripts/smoke.sh
 
 data:
-	python scripts/make_data.py
+	${PY} scripts/make_data.py
 
 # Opt-in: the ALFWorld fallback/comparison data (~2.2 GB). Not part of normal setup.
 data-alfworld:
-	python scripts/make_data.py --with-alfworld
+	${PY} scripts/make_data.py --with-alfworld
 
 # Run an experiment:  make run EXP=lead/env_smoke ARGS='seed=2'
 run:
@@ -71,20 +102,20 @@ ifndef EXP
 	@echo "Available:"; ls configs/experiment/*/*.yaml 2>/dev/null | sed 's|configs/experiment/|  |; s|\.yaml$$||'
 	@exit 1
 endif
-	python -m si.run experiment=$(EXP) $(ARGS)
+	${PY} -m si.run experiment=$(EXP) $(ARGS)
 
 # Scaffold a new experiment:  make new-exp TEAM=study-a PERSON=maya NAME=branch_points
 # POD= still works as a deprecated alias for TEAM=.
 new-exp:
 ifdef POD
 	@echo "note: POD= is deprecated; use TEAM=<study-a|study-b|lead>."
-	python scripts/new_experiment.py --team $(POD) --person $(PERSON) --name $(NAME)
+	${PY} scripts/new_experiment.py --team $(POD) --person $(PERSON) --name $(NAME)
 else
 ifndef TEAM
 	@echo "Usage: make new-exp TEAM=<study-a|study-b|lead> PERSON=<name> NAME=<experiment_name>"
 	@exit 1
 endif
-	python scripts/new_experiment.py --team $(TEAM) --person $(PERSON) --name $(NAME)
+	${PY} scripts/new_experiment.py --team $(TEAM) --person $(PERSON) --name $(NAME)
 endif
 
 
@@ -97,12 +128,12 @@ endif
 # `make paths` / `make settings` always work, even if a bare `python -m si.paths` does not
 # (see scripts/install_sitecustomize.py).
 paths:
-	@python -m si.paths
+	@${PY} -m si.paths
 
 settings:
-	@python -m si.settings
+	@${PY} -m si.settings
 
 # Verify the model endpoint before spending GPU hours inside a collection run.
 .PHONY: check-llm
 check-llm:
-	@python scripts/check_llm.py
+	@${PY} scripts/check_llm.py

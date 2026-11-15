@@ -39,7 +39,11 @@ levels:
     nb_objects: 10
     quest_length: 10
     seed_start: 2000
-    n_tasks: 20
+    # 200 is the collection size both studies draw from (configs/study/study_a.yaml). It was 20,
+    # which was the intro-week number: enough to try the environment, far too few to collect.
+    # Generation is incremental -- `make data` skips games that already exist -- so raising this
+    # adds the missing games and leaves tasks 2000-2019 byte-identical.
+    n_tasks: 200
   hard:
     world_size: 9
     nb_objects: 15

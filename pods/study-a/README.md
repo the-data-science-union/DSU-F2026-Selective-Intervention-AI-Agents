@@ -7,11 +7,28 @@
 | `experiments/` | Experiment scripts, created by `make new-exp TEAM=study-a PERSON=<you> NAME=<name>`. Each has a `main(cfg, ctx)` the runner calls. |
 | `notes/` | Working notes, one file per person: `<your-name>-<topic>.md`. |
 
+## Collecting your set
+
+The three of you each own one third of the tasks. Open the notebook for your set:
+
+| Set | Notebook | Guide |
+|---|---|---|
+| 1 | [`notebooks/pod-a/collect_set_1.ipynb`](../../notebooks/pod-a/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
+| 2 | [`notebooks/pod-a/collect_set_2.ipynb`](../../notebooks/pod-a/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
+| 3 | [`notebooks/pod-a/collect_set_3.ipynb`](../../notebooks/pod-a/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
+
+All three run the identical code on a different slice of tasks. The split is computed by
+`si.data.partition`, and the notebook checks that the three sets neither overlap nor leave a
+task out.
+
+Collection is resumable: stop whenever, re-run the cell, it picks up where it stopped. Your rows
+land in `outputs/collections/study-a-set-<n>/`.
+
 Related folders for Pod A:
 
 | Where | What |
 |---|---|
-| `notebooks/pod-a/` | Simulation and checking notebooks |
+| `notebooks/pod-a/` | Collection notebooks, plus simulation and checking notebooks |
 | `guide/studies/study-a.md` | The design doc Pod A writes (task A6) |
 | `src/si/studies/study_a.py` | The study code Pod A implements |
 

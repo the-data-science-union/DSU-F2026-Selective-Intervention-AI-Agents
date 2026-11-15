@@ -4,6 +4,9 @@ docs/
 
 # Secrets and local config
 .env
+# Backups and per-machine variants hold the same real keys as .env itself.
+.env.*
+!.env.example
 
 # Python
 __pycache__/
