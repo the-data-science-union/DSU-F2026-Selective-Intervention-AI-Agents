@@ -40,7 +40,7 @@ help:
 	@echo "Setup"
 	@echo "  make install           install the project and dev tools"
 	@echo "  make hooks             install the pre-commit hooks (once, after install)"
-	@echo "  make data              generate the TextWorld tasks (all 60, seconds) -- all you need"
+	@echo "  make data              generate the 200 TextWorld tasks -- run once, skips existing"
 	@echo "  make data-alfworld     ...plus the ALFWorld fallback/comparison data (~2.2 GB)"
 	@echo "                         not part of normal setup; both studies run on TextWorld"
 	@echo ""

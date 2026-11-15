@@ -138,13 +138,17 @@ make settings                        # your settings, with secrets masked
 That is all you need before opening `notebooks/intro/01_environment.ipynb`. The notebooks
 generate the few games they use, so you do **not** have to wait for the full dataset.
 
-### Optional, and slow
+### Generate the tasks
 
-`make data` generates the full set of 60 TextWorld games. Generation takes roughly two seconds
-per game (measured: ~1.9s easy, ~2.2s medium, ~4.3s hard), so the whole set is about **three
-minutes**. It skips games that already exist, so re-running it is fast. The intro notebooks
-generate the few games they need on their own, so you do not have to run this first — but it is
-cheap enough to just do.
+```bash
+make data
+```
+
+This generates the **200 TextWorld tasks** both studies collect on, at roughly two seconds per
+game. It skips games that already exist, so re-running it is safe and fast.
+
+It does **not** download ALFWorld. That is a fallback environment the studies do not use;
+`make data-alfworld` fetches it (2.2 GB) if the lead ever asks for it.
 
 `make run EXP=lead/env_smoke` plays tasks and verifies exact replay; it should report
 `replay_match_rate: 1.0`.

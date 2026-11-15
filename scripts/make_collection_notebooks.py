@@ -140,10 +140,50 @@ sets {other_sets[0]} and {other_sets[1]}.
 Parts 1–4 take about twenty minutes. Part 5 is the long one and is designed to be done across
 several sittings. Part 6 is the interesting part: it is your data and your analysis.
 
-### Before you start
+### Before you start: the keys
 
-You need a working `.env` with `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` and `WANDB_API_KEY`.
-The lead distributes these. If `make check-llm` passes in a terminal, you are ready."""
+Running the agent means calling a model over the internet, which costs money and needs a key.
+The lead has an account; everyone shares it. **The keys are not in the repo** — secrets never
+go into git, which is why you have to do this one step by hand.
+
+**1.** Ask the lead for the four values (they are in the pod channel):
+
+```
+LLM_BASE_URL=...
+LLM_API_KEY=...
+LLM_MODEL=...
+WANDB_API_KEY=...
+```
+
+**2.** In the repo root, make your own `.env` from the template and paste them in:
+
+```bash
+cp .env.example .env
+open -e .env          # or: nano .env
+```
+
+Set `LLM_MODE=record` as well. That tells the client to call the real server and cache every
+reply, so re-running a task you have already run costs nothing.
+
+**3.** Check it worked:
+
+```bash
+make check-llm
+```
+
+Five checks should pass, ending with `All checks passed`.
+
+`.env` is gitignored, so your keys cannot be committed by accident. Do not paste them into a
+notebook cell, a message, or anywhere else that gets shared — a leaked key is someone else
+spending the project's budget.
+
+### Also before you start
+
+```bash
+make data
+```
+
+Generates the 200 TextWorld tasks. Run it once; it skips any you already have."""
         )
     )
 
@@ -155,7 +195,15 @@ The lead distributes these. If `make check-llm` passes in a terminal, you are re
 ## Setup
 
 Three cells, same as the intro notebooks. On your own machine they are quick; on Colab the
-install takes a minute."""
+install takes a minute.
+
+What each one is for:
+
+1. **Find the repo** — so file paths work the same whether you are local or on Colab
+2. **Make `import si` work** — the project's code lives in `src/`, which Python does not look
+   in by default
+3. **Load your keys and call the model once** — proving the endpoint answers before you spend
+   an hour collecting"""
         )
     )
     cells.append(
@@ -198,15 +246,21 @@ print("si imported from:", pathlib.Path(si.__file__).parent)"""
     )
     cells.append(
         code(
-            """# Step 3 of 3: load your .env and confirm the model endpoint is reachable.
+            """# Step 3 of 3: load your keys and call the model once.
+#
+# load_dotenv() reads the .env file you made and puts those values in the environment.
+# LLMClient.from_env() then builds a client from them -- it never takes a key as an argument,
+# so a key cannot end up written into a notebook cell by accident.
 from dotenv import load_dotenv
 load_dotenv()
 
 from si.agent.llm_client import LLMClient
 
 client = LLMClient.from_env()
-print("mode :", os.environ.get("LLM_MODE", "(unset)"))
+
+print("mode :", os.environ.get("LLM_MODE", "(unset)"), " <- should be 'record'")
 print("model:", os.environ.get("LLM_MODEL", "(unset)"))
+print("key  :", "set" if os.environ.get("LLM_API_KEY") else "MISSING -- see 'Before you start'")
 
 reply = client.chat([
     {"role": "system",
@@ -239,20 +293,40 @@ most common cause is `LLM_MODE` still set to `mock`, which means no real calls a
 
 ## Your W&B run
 
-W&B is where you watch your own collection: how many tasks are done, what the success rate looks
-like, how much the run has cost. It is a window, not the dataset — the dataset is written to
-disk by the code further down, and it does not care whether W&B is up.
+**Weights & Biases** (W&B) is the standard way experiments get tracked in ML. One piece of
+work becomes one **run**: a live page showing the numbers you logged, as you log them. You open
+it in a browser and watch your collection progress from anywhere — including from your phone,
+while the laptop grinds through tasks at home.
 
-Put your first name in the cell below."""
+Three things make it worth the two lines of setup:
+
+- **You can see a problem early.** If your success rate sits at 0% after ten tasks, you want to
+  know then, not after sixty.
+- **Your podmates' runs sit next to yours.** All three sets log to one group, so the pod can
+  compare without anyone exporting anything.
+- **It is a record.** Months later, "which model produced this number" is answerable, because
+  the config is attached to the run.
+
+**It is a window, not the dataset.** Your rows are written to disk by the code further down,
+and that works whether or not W&B is reachable. If W&B is down, you still collect valid data.
+
+The run is named `<study>-<yourname>-collection-set-{set_index}`, so put your real first name
+below — the cell refuses to continue with the placeholder."""
         )
     )
     cells.append(
         code(
             f'''from si.tracking import init_run
 
-PERSON = "yourname"        # <-- your first name, lowercase
+PERSON = "yourname"        # <-- CHANGE THIS to your first name, lowercase
 STUDY = "{study}"
 SET_INDEX = {set_index}
+
+assert PERSON != "yourname", (
+    "Put your own first name in PERSON above. Every run is named "
+    "<study>-<person>-<desc>, so leaving the default would make your runs "
+    "indistinguishable from your podmates' on the dashboard."
+)
 
 run = init_run(
     person=PERSON,
@@ -262,8 +336,15 @@ run = init_run(
     job_type="collect",
     group=f"{{STUDY}}-collection",      # all three sets land on one board
     tags=["collection", f"set-{set_index}"],
-    config={{"study": STUDY, "set_index": SET_INDEX}},
+    config={{
+        "study": STUDY,
+        "set_index": SET_INDEX,
+        "model": os.environ.get("LLM_MODEL"),   # so a model change is visible later
+        "level": "medium",
+        "max_steps": 300,
+    }},
 )
+print("your run:", run.name)
 print("watch it here:", run.url)'''
         )
     )
@@ -449,6 +530,23 @@ Twenty steps is a glimpse — most tasks need 35 or more. Run this cell again on
 
 The dataset is the point of all this. Every member writes rows in one fixed format
 (`src/si/data/schema.py`), which is what lets six people's work concatenate into one benchmark.
+
+**Why these columns and not others.** The end goal is a supervisor: a small model that watches
+an agent and decides when to step in. To train one you need, for each moment, (a) what the
+situation looked like, (b) what was done about it, and (c) how things turned out. Every column
+serves one of those:
+
+| Role | Columns |
+|---|---|
+| **What it saw** | `step`, `observation`, `action`, `valid_action`, `subgoal_progress` |
+| **What was done** — the treatment | `arm`, `rand_prob`, `decision_point` |
+| **How it turned out** — the label | `success` (from `Outcome`), joined on `run_id` |
+| **Bookkeeping** — grouping and reproducing | `task_id`, `run_id`, `branch_id`, `seed`, `study` |
+| **Cost** — so "was it worth it" is answerable | `tokens_in`, `tokens_out` |
+
+`rand_prob` is the one that is easy to overlook and impossible to recover later. It records the
+probability the arm was drawn with. Without it you can only say interventions *correlate* with
+outcomes; with it you can say whether they *caused* them. Nothing errors if it is missing.
 
 Two kinds of row:
 
@@ -668,13 +766,18 @@ for i, task_id in enumerate(remaining, start=1):
     spent = tokens * 0.05 / 1e6          # rough: output is only ~5% of tokens
     eta_min = (time.time() - t0) / i * (len(remaining) - i) / 60
 
-    run.log({
-        "tasks_done": n_done,
-        "success": int(outcome.success),
-        "running_success_rate": rate,
-        "steps_used": outcome.steps_used,
-        "tokens_used": outcome.tokens_used,
-    })
+    # Logging must never cost you a task. If W&B drops out mid-collection the rows are already
+    # safely on disk, so a failure here is a lost chart, not lost data.
+    try:
+        run.log({
+            "tasks_done": n_done,
+            "success": int(outcome.success),
+            "running_success_rate": rate,
+            "steps_used": outcome.steps_used,
+            "tokens_used": outcome.tokens_used,
+        })
+    except Exception as e:
+        print(f"       (W&B logging failed: {e}. Collection continues; your data is safe.)")
 
     print(f"  [{n_done}/{len(partition.tasks)}] {task_id}  "
           f"{'WON ' if outcome.success else 'lost'}  "

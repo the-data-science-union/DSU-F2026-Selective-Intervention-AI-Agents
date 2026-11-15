@@ -166,9 +166,10 @@ Two things to remember:
 
 - Run `source .venv/bin/activate` every time you open a new terminal. Without it, Python does
   not know about this project's packages.
-- **You do not need to run `make data`.** Your notebook generates the few games it needs the
-  first time you run it. If you want the full set of 60 anyway, `make data` takes about three
-  minutes in total (roughly two seconds per game), and it skips games you already have.
+- **Run `make data` once.** It generates the 200 TextWorld tasks the studies collect on. It
+  skips any you already have, so running it again is free and safe. It does **not** download
+  ALFWorld — that is a fallback environment nobody needs (`make data-alfworld`, 2.2 GB, only if
+  the lead asks).
 - **Always *Restart & Run All* before you commit a notebook.** The outputs are part of what you
   hand in, so they should come from one clean top-to-bottom pass.
 - **A notebook keeps state between cells, which trips everyone up once.** If you re-run a cell
@@ -359,7 +360,8 @@ to the repo root.
 | `make paths` | Print every directory the project uses and where it resolves to |
 | `make settings` | Print resolved settings, with secrets masked |
 | `make smoke` | Quick end-to-end check that the basics work |
-| `make data` | Generate all 60 TextWorld games. Takes seconds. Does not download ALFWorld. |
+| `make data` | Generate the 200 TextWorld tasks. Skips ones you have. Does not download ALFWorld. |
+| `make check-llm` | Check the model endpoint end to end. Run this before collecting. |
 | `make run EXP=lead/env_smoke` | Run a registered experiment. Add `ARGS='seed=2'` to override config values. |
 | `make new-exp TEAM=study-a PERSON=maya NAME=branch_points` | Scaffold a new experiment. Week 2 onward. |
 
@@ -429,7 +431,9 @@ The three most common problems, and what they look like:
 
 | What you see | What it means |
 |---|---|
-| `ModuleNotFoundError: No module named 'si'` | The virtual environment is not active. Run `source .venv/bin/activate`. If that does not fix it, run `make doctor`. |
+| `ModuleNotFoundError: No module named 'si'` | The virtual environment is not active. Run `source .venv/bin/activate`, then `make install`. Every `make` target uses the venv's own Python, so `make test` works even when a plain `python` does not. |
+| `No module named 'hydra'` (or any project dependency) | Your shell's `python` is not the project's. On macOS Anaconda often shadows it. Use `make <target>` rather than calling `python` directly. |
+| `No such file or directory: 'tw-make'` | Same cause. `make data` puts the venv's tools on PATH; running the script by hand does not. |
 | `make: *** No rule to make target` | You are not in the repo root. `cd` to the folder containing `Makefile`. |
 | `No W&B API key found, so this run is saved locally only.` | Expected if you have not set up W&B. **Not an error** — keep going; your results save to `outputs/intro/` and into the notebook you commit. |
 | `W&B rejected the login (AuthenticationError)` | Your key is wrong, or you have an account but I have not added you to the project yet. The notebook still runs; carry on and message me. |
