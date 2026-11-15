@@ -384,25 +384,59 @@ print("\\nobjective:", obs.objective[:300])
 print()
 
 MAX_STEPS = 20          # just a look; the real budget is 300
+
 for step in range(MAX_STEPS):
-    action = agent.act(obs, obs.admissible_commands)
+    offered = list(obs.admissible_commands)
+    action = agent.act(obs, offered)
+
+    # `agent.turns` is the (thought, action) pairs so far. The last one is what it just decided,
+    # and the thought is the part worth reading.
+    thought = agent.turns[-1][0] if agent.turns else ""
+    valid = action in offered
+    mark = " " if valid else "X"      # X = the environment would not accept this
+
+    print(f"{mark} {step + 1:>2}. {action}")
+    print(f"      thought: {thought[:90]}")
+
     obs = env.step(action)
-    print(f"  {step + 1:>2}. {action}")
     if obs.done:
         break
 
+s = agent.stats
 print()
-print("finished:", obs.done, "| won:", getattr(obs, "won", None))"""
+print(f"finished after {s.steps} steps | won: {obs.won} | score: {obs.score}")
+print(f"the agent's reply parsed exactly {s.exact_matches}/{s.steps} times, "
+      f"fell back {s.fallbacks} times")"""
         )
     )
     cells.append(
         md(
             """### What to look at
 
-- Do the actions make sense, or is it wandering?
-- Does it repeat itself? Repeated identical actions are the **stall** signal the whole project
-  is about.
-- Twenty steps is short. Most tasks need many more."""
+Read the thoughts, not just the actions. The thought is the agent's stated reason, and the
+gap between a sensible reason and a useless action is where this project lives.
+
+Four things worth noticing, each of which means something different:
+
+**Does it repeat itself?** Two or three identical actions in a row is the **stall** signal the
+whole project is built around. If you see one here, you have just watched the phenomenon you
+are collecting data about.
+
+**Any `X` marks?** Those are actions the environment refused. On the calibration run this
+happened on 9–27% of steps — and the replies were perfectly well formatted. The model proposes
+something sensible that is no longer possible (`open coffer` when the coffer is already open).
+When that happens the harness substitutes a random command, so the next step is not the
+agent's own choice. Worth knowing when you interpret your data later.
+
+**Do the thoughts track the actions?** A thought saying "I should check the inventory" followed
+by `go north` means the model is not following its own reasoning. That is a different failure
+from being stuck, and it would need a different intervention.
+
+**Does it have a plan?** Early thoughts usually state the goal. If step 15's thought has
+forgotten what step 1 was trying to do, you are watching the agent lose the thread.
+
+Twenty steps is a glimpse — most tasks need 35 or more. Run this cell again on a different task
+(`partition.tasks[1]`, `[2]`, …) if you want to see more before committing to the full set."""
         )
     )
 
@@ -612,7 +646,13 @@ in the pod channel before burning through the whole set."""
             """import time
 
 remaining = store.remaining(partition.tasks)
-print(f"{len(remaining)} tasks to go\\n")
+done_already = len(partition.tasks) - len(remaining)
+print(f"{len(partition.tasks)} tasks in your set | {done_already} already done | "
+      f"{len(remaining)} to go\\n")
+
+wins = 0
+tokens = 0
+t0 = time.time()
 
 for i, task_id in enumerate(remaining, start=1):
     started = time.time()
@@ -621,16 +661,25 @@ for i, task_id in enumerate(remaining, start=1):
     store.append_trace(rows)
     store.finish_task(outcome)           # last: this is what marks the task done
 
+    wins += int(outcome.success)
+    tokens += outcome.tokens_used
+    n_done = done_already + i
+    rate = wins / i
+    spent = tokens * 0.05 / 1e6          # rough: output is only ~5% of tokens
+    eta_min = (time.time() - t0) / i * (len(remaining) - i) / 60
+
     run.log({
-        "tasks_done": len(store.completed_tasks()),
+        "tasks_done": n_done,
         "success": int(outcome.success),
+        "running_success_rate": rate,
         "steps_used": outcome.steps_used,
         "tokens_used": outcome.tokens_used,
     })
 
-    print(f"  [{i}/{len(remaining)}] {task_id}  "
-          f"success={outcome.success}  steps={outcome.steps_used}  "
-          f"({time.time() - started:.0f}s)")
+    print(f"  [{n_done}/{len(partition.tasks)}] {task_id}  "
+          f"{'WON ' if outcome.success else 'lost'}  "
+          f"steps={outcome.steps_used:<4} ({time.time() - started:.0f}s)")
+    print(f"        so far: {rate:.0%} success | ${spent:.3f} | ~{eta_min:.0f} min left")
 
 print()
 print(store.progress(partition.tasks))"""
@@ -678,44 +727,108 @@ outcomes.head()"""
         md(
             """### Q1 — How often did the agent succeed?
 
-The pilot aimed for a success rate between **40% and 70%**. Below 40% there is nothing for an
-intervention to rescue; above 70% there is nothing to fix. Where did yours land?"""
+The calibration pilot measured **58%** on 12 tasks and the design targets **40–70%**. The
+window is not arbitrary: below 40% almost every run fails and an intervention has nothing to
+rescue; above 70% almost every run succeeds and there is nothing to fix. Either way the
+treatment effect is near zero *by construction*, and no amount of extra data helps.
+
+**Your turn.** Compute the success rate on your set, and say which of these you are in:
+
+| Where you land | What it means |
+|---|---|
+| inside 40–70% | as designed — carry on |
+| a little outside | plausible: 67 tasks is a small sample, and your tasks are not the pilot's |
+| far outside (<20% or >85%) | something differs from the pilot — say so before pooling |
+
+Also report how *uncertain* that number is. With 67 tasks a rate of 58% has a margin of roughly
+±12 points. Quote the interval, not just the point — the three of you will compare sets, and
+two sets differing by 5 points is not evidence of anything."""
         )
     )
     cells.append(
         code(
-            """# TODO: the success rate across your tasks, and how it compares to the 40-70% window.
-..."""
+            """# TODO: the success rate on your set, with a sense of how uncertain it is.
+#
+# A quick interval: 1.96 * sqrt(p * (1 - p) / n) is the usual +/- for a proportion.
+...
+
+# TODO: which row of the table above are you in? Write the answer as a comment."""
         )
     )
     cells.append(
         md(
-            """### Q2 — How long do runs take, and does length relate to success?
+            """### Q2 — How long do runs take, and what does that say about failure?
 
-Plot the distribution of `steps_used`, split by success. A run that hit the step cap did not
-fail the same way as one that ended early."""
+Plot `steps_used`, successes and failures separately. The shape matters more than the average.
+
+There are **two different failures** hiding in your data, and the step count tells them apart:
+
+- **Hit the 300 cap.** The agent never finished. It was probably stuck in a loop — the thing
+  this project intervenes on. These are the interesting failures.
+- **Ended early without winning.** The run terminated some other way. If you have many of
+  these, something is wrong with the environment rather than the agent.
+
+**Your turn.** Plot both distributions, then count how many failures are capped versus early.
+
+Then the question that matters for the design: **do successes take noticeably fewer steps than
+the cap?** If winning runs finish around step 35 and the cap is 300, a run still going at step
+150 is almost certainly never going to win. That gap is what makes intervening worthwhile at
+all — and roughly where it begins is a number your pod should be able to state."""
         )
     )
     cells.append(
         code(
-            """# TODO: a plot of steps_used, successes vs failures.
-..."""
+            """# TODO: steps_used for successes and failures, plotted separately.
+...
+
+# TODO: of your failures, how many hit the 300 cap and how many ended early?
+...
+
+# TODO: past what step is a run very unlikely to still win? One sentence on how you decided."""
         )
     )
     cells.append(
         md(
-            """### Q3 — How often did the agent act invalidly?
+            """### Q3 — When does the agent propose impossible actions?
 
-`valid_action` is False when the action was not in the admissible list. A high rate means the
-model is not copying commands exactly, which is a different problem from the agent being stuck.
+`valid_action` is False when the agent named a command the environment would not accept. When
+that happens the harness substitutes a random admissible command, so **the step after is not
+the agent's own choice**.
 
-Does the invalid rate change over the course of a run? A rate that climbs near the end would
-suggest the agent is flailing rather than reasoning."""
+It is tempting to read a high rate as "the model cannot follow the output format". On this
+project that turned out to be wrong, and the distinction matters:
+
+- A **formatting** problem would mean malformed replies. Measured in November 2026 across 5,579
+  real replies: **94.9% were perfectly well formed.**
+- What actually happens is the model proposing something *sensible but no longer possible* —
+  `open coffer` when the coffer is already open — repeatedly. That is the agent stalling, not
+  the harness failing.
+
+The measured rate was **9–27%**, varying a lot by task.
+
+**Your turn.** Three measurements, each answering something different:
+
+1. **The overall rate on your set.** Compare to 9–27%. Far above means stall-heavy tasks; near
+   zero means your agent rarely got stuck, which is itself worth reporting.
+2. **The rate as a function of step number.** If it climbs late in a run, the agent degrades as
+   it goes — and a supervisor would want to act *before* the climb starts.
+3. **Per task.** Is it spread evenly, or concentrated in a few tasks? A few terrible tasks and
+   a quiet majority is a very different world from uniform difficulty, and it changes where
+   intervening pays off.
+
+Before you plot anything: what would you *expect* the step-number curve to look like, and why?
+Write the guess down first, then check it."""
         )
     )
     cells.append(
         code(
-            """# TODO: the invalid-action rate, overall and as a function of step number.
+            """# TODO 1: overall invalid-action rate on your set.
+...
+
+# TODO 2: rate as a function of step number. Did it match your guess?
+...
+
+# TODO 3: rate per task -- evenly spread, or a few bad tasks?
 ..."""
         )
     )
@@ -757,12 +870,23 @@ replace with a model."""
     )
     cells.append(
         md(
-            """### Q6 — What did this cost?
+            """### Q6 — What did this cost, and what would scaling cost?
 
-`tokens_in` and `tokens_out` are on every trace row. At DeepInfra's rate for our model
-($0.05 per million in, $0.08 per million out), what did your set cost?
+`tokens_in` and `tokens_out` are on every trace row. Our model is billed at **$0.05 per
+million input tokens and $0.08 per million output**.
 
-Does that match what the lead estimated?"""
+**Your turn.**
+
+1. What did your 67 tasks cost? What is that per task?
+2. Notice the split: input tokens dwarf output, because the agent reads long observations and
+   writes one short command. Roughly what fraction of your spend is output?
+3. **The interesting one.** A run's prompt carries its history, so step 200 costs more than
+   step 1. Plot `tokens_in` against `step`. Is the growth flat, linear, or something else — and
+   what does that imply about the real cost of raising the 300-step cap?
+
+That third one is why cost estimates built on an average token count go wrong. The lead's
+original estimate for this project was off by about 60% for exactly this reason, in the
+direction that mattered."""
         )
     )
     cells.append(
