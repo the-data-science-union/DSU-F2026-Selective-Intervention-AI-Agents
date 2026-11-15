@@ -22,8 +22,13 @@ Study A's whole validity rests on the restored state being *identical* across ar
 notebook 02 confirmed that: replay was exact at prefix lengths 3, 5, 10 and 20 across three
 games, on text, score, step count and the admissible-command set. That mechanism works.
 
-Target scale is ~500 tasks × 2 branch points × 3 arms ≈ 3,000 continuations, plus a
-ground-truth subset of ~70 states × 3 arms × 8 seeds ≈ 1,700.
+Target scale is **200 tasks × 2 branch points × 3 arms ≈ 1,200 continuations**, plus a
+ground-truth subset of 40 states × 3 arms × 5 seeds = 600. The authoritative numbers live in
+`configs/study/study_a.yaml` and `configs/study/ground_truth.yaml` — that is the one place
+scale is set, so check there rather than trusting a figure in prose.
+
+(The original proposal said 500 tasks. It was cut to fit a club-project budget; the design is
+unchanged, only the sample size.)
 
 ## Before you start
 
@@ -34,20 +39,27 @@ The budget is **`medium` @ 300 steps**, not intro week's `easy` @ 30. Intro week
 produced a 0.0 win rate on every episode, which makes every treatment effect exactly zero by
 construction. See [`guide/studies/calibration.md`](../../guide/studies/calibration.md).
 
-## Notebooks
+## Where your work actually is
 
-| Notebook | Task | Status | What it answers |
-|---|---|---|---|
-| [`A9_branch_points.ipynb`](A9_branch_points.ipynb) | A9 | **ready to work in** | Where branch points land across run lengths, whether the early and late halves are cleanly separated, and the shortest run that can still supply two valid points. |
+**Your collection notebook is not here.** It is in your pod folder:
 
-The notebook is already built: setup cells, the explanation of what the task is for, worked
-examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
+```
+pods/study-a/collection/collect_set_<your set>.ipynb
+```
 
-It needs the pod's function implemented first (A7). Until then those cells raise
-`NotImplementedError` naming the task — that is expected, not a broken notebook.
+That is the one you run. It covers everything: environment check, your task partition, a live
+run, the schema, the branch-point analysis that used to be A9, the collection itself, and your
+own analysis at the end. See [`pods/study-a/README.md`](../../pods/study-a/README.md) for which
+set is yours.
 
-Add another notebook here when a later task asks for one. Name it `<task-id>_<slug>.ipynb` so it
-is obvious which issue it belongs to.
+## What is in this folder
+
+| Notebook | Status | What it is |
+|---|---|---|
+| [`A9_branch_points.ipynb`](A9_branch_points.ipynb) | **superseded** | A longer treatment of where branch points land. Its core is now Part 3b of every collection notebook, so all three of you do it and compare. Read this one if you want more depth; nothing depends on running it. |
+
+A9 moved because a pod-wide notebook means one person does extra work while the other two wait.
+Everything members are asked to run is divided evenly, three ways.
 
 ## House rules
 

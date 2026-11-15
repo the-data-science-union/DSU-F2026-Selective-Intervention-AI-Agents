@@ -18,7 +18,7 @@ full collection, and a round of analysis on what came out.
 | Who owns which tasks | `si.data.partition` — computed, not assigned |
 | Writing rows, and resume | `si.data.collect` |
 | The row format | `si.data.schema` — shared by both studies |
-| Watching a run | W&B, project `si-sandbox` |
+| Watching a run | W&B, project `si-collection`, grouped by study |
 | The dataset | `outputs/collections/<label>/*.jsonl` |
 
 W&B is where members watch their runs. The dataset is the JSONL on disk, and it does not depend

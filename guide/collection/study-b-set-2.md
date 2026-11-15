@@ -7,7 +7,7 @@ set 2, the others have sets 1 and 3.
 Everything you need is in one notebook:
 
 ```
-notebooks/pod-b/collect_set_2.ipynb
+pods/study-b/collection/collect_set_2.ipynb
 ```
 
 ## Before you start
@@ -115,7 +115,7 @@ because you are the only person who watched these runs happen.
 
 | What | Where |
 |---|---|
-| Your notebook | `notebooks/pod-b/collect_set_2.ipynb` |
+| Your notebook | `pods/study-b/collection/collect_set_2.ipynb` |
 | The study design | `guide/studies/study-b.md` |
 | Row format | `src/si/data/schema.py` |
 | Your pod's workspace | `pods/study-b/` |

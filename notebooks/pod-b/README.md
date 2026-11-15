@@ -37,23 +37,28 @@ separate from Study A's.
 
 ## Notebooks
 
-| Notebook | Task | Status | What it answers |
-|---|---|---|---|
-| [`B9_decision_points.ipynb`](B9_decision_points.ipynb) | B9 | **ready to work in** | How many decision points per run, how many interventions at p ∈ {0.10, 0.15, 0.20}, how often the cap binds — and whether ~600 runs give enough power to see the effect. |
+**Your collection notebook is not here.** It is in your pod folder:
 
-The notebook is already built: setup cells, the explanation of what the task is for, worked
-examples, and five `TODO` cells where you write the analysis. Open it and work top to bottom.
+```
+pods/study-b/collection/collect_set_<your set>.ipynb
+```
+
+That is the one you run. It covers everything: environment check, your task partition, a live
+run, the schema, the decision-point analysis that used to be B9, the collection itself, and your
+own analysis at the end. See [`pods/study-b/README.md`](../../pods/study-b/README.md) for which
+set is yours.
+
+| Notebook | Status | What it is |
+|---|---|---|
+| [`B9_decision_points.ipynb`](B9_decision_points.ipynb) | **superseded** | A longer treatment of decision-point counts and the choice of `p`. Its core is now Part 3b of every collection notebook, so all three of you do it and compare. Read this one if you want more depth; nothing depends on running it. |
+
+B9 moved because a pod-wide notebook means one person does extra work while the other two wait.
+Everything members are asked to run is divided evenly, three ways.
 
 Pod B also owns **task S4, the stall detector** (`src/si/studies/stalls.py`), which both studies
 depend on. Intro notebook 03 showed the score-only rule fires on 93% of moves and is therefore
 useless for selecting moments. See
 [`guide/studies/stall-detection.md`](../../guide/studies/stall-detection.md).
-
-It needs the pod's functions implemented first (B7 and B8). Until then
-those cells raise `NotImplementedError` naming the task — that is expected, not a broken notebook.
-
-Add another notebook here when a later task asks for one. Name it `<task-id>_<slug>.ipynb` so it
-is obvious which issue it belongs to.
 
 ## House rules
 

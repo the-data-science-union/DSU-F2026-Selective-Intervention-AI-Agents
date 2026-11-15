@@ -48,6 +48,119 @@ STUDY_BLURB = {
     ),
 }
 
+DESIGN_INTRO = {
+    "study-a": (
+        "Study A rewinds a run to an earlier step and tries each arm from there. **Which** steps "
+        "you rewind to decides what the dataset can measure: if the rule never picks late steps, "
+        '"intervening late" is unmeasurable, and no amount of collection fixes it afterwards.\n\n'
+        "`choose_branch_points` is that rule. Check it before you depend on it."
+    ),
+    "study-b": (
+        "Study B rolls a die every few steps to decide whether to intervene. Two numbers set "
+        "everything: how often a decision point occurs, and the probability `p` of intervening "
+        "at one. Together they decide how many intervened decision points the whole study ends "
+        "up with -- and if that number is too small, the estimator has nothing to work with.\n\n"
+        "Check them before you depend on them."
+    ),
+}
+
+DESIGN_PROMISES = {
+    "study-a": (
+        "Three promises the function makes, which the cells below test:\n\n"
+        "- **Distinct** steps, sorted ascending.\n"
+        "- **One early, one late** -- one from the first half of the run, one from the second.\n"
+        "- **Never step 0 and never the final step.** Nothing has happened at step 0, and there "
+        "is no future left to change at the end."
+    ),
+    "study-b": (
+        "The detail that matters most: `sample_intervention` returns **(arm, probability)**, not "
+        "just an arm. That probability is `rand_prob` in your rows. It is what makes the whole "
+        "analysis causal, and it is silent when wrong."
+    ),
+}
+
+DESIGN_DOC_CELL = {
+    "study-a": (
+        "from si.studies.study_a import choose_branch_points\n\nprint(choose_branch_points.__doc__)"
+    ),
+    "study-b": (
+        "from si.studies.study_b import DEFAULT_CAP, DEFAULT_P, is_decision_point\n\n"
+        'print("decision point every N steps; p =", DEFAULT_P, "| cap =", DEFAULT_CAP)\n'
+        "print(is_decision_point.__doc__)"
+    ),
+}
+
+DESIGN_PREDICT = {
+    "study-a": (
+        "**Predict before you run the next cell.** Over 200 different seeds at a 300-step run, "
+        "what fraction of the *first* branch point do you expect to land in the early half? "
+        "Write your guess down, then check it. A guess you got wrong is more informative than "
+        "one you got right."
+    ),
+    "study-b": (
+        "**Predict before you run the next cell.** A 300-step run with a decision point every "
+        "3 steps has how many decision points? At p = 0.15 with a cap of 2 interventions per "
+        "run, how many actually fire? Guess both, then check."
+    ),
+}
+
+DESIGN_TODO = {
+    "study-a": (
+        "import random\n"
+        "import pandas as pd\n\n"
+        "# TODO: collect branch points for 200 seeds at run_length = 300 (the calibrated budget).\n"
+        "#\n"
+        "#   rows = []\n"
+        "#   for seed in range(200):\n"
+        "#       early, late = choose_branch_points(300, 2, random.Random(seed))\n"
+        '#       rows.append({"seed": seed, "early": early, "late": late})\n'
+        "#\n"
+        "# Then build a DataFrame and call .describe() on the two columns.\n"
+        "...\n\n"
+        "# TODO: plot both as histograms on one axes. Does any early point reach the halfway\n"
+        "# mark? Do the two overlap anywhere they should not?\n"
+        "...\n\n"
+        "# TODO: the smallest run_length that still returns 2 valid points. Try range(2, 12)\n"
+        "# and see where it stops working. That number is the minimum task length for Study A.\n"
+        "..."
+    ),
+    "study-b": (
+        "import random\n"
+        "import pandas as pd\n\n"
+        "# TODO: count decision points for run lengths 20 to 320. Plot it.\n"
+        "...\n\n"
+        "# TODO: simulate 300 runs of length 300 at p = 0.10, 0.15 and 0.20. For each p report\n"
+        "# the mean interventions per run and the share of runs that hit the 2-per-run cap.\n"
+        "# A high share means the cap, not p, is setting your intervention rate.\n"
+        "...\n\n"
+        "# TODO: pool every intervention from your simulation and compare the OBSERVED rate to\n"
+        "# the p you asked for. They should agree closely; if they do not, say so loudly.\n"
+        "..."
+    ),
+}
+
+DESIGN_WRAP = {
+    "study-a": (
+        "**Write down what you found**, in one or two sentences each:\n\n"
+        "1. Are the early and late halves cleanly separated? Quote the numbers.\n"
+        "2. What is the minimum run length for two branch points, and what happens below it?\n"
+        "3. Calibration settled on `medium` @ 300 steps. Given your answer to 2, is any real "
+        "task at risk of being too short to branch?\n\n"
+        "Bring these to the pod meeting. If the three of you disagree, that is the first thing "
+        "to resolve -- before 200 tasks get collected on a rule nobody checked."
+    ),
+    "study-b": (
+        "**Write down what you found**, in one or two sentences each:\n\n"
+        "1. How many decision points does a 300-step run have, and how many interventions fire?\n"
+        "2. Which `p` would you recommend, and why? Use the cap-hit share in your argument.\n"
+        "3. At the study's planned number of runs, roughly how many intervened decision points "
+        "does the whole study get? Is that enough to estimate anything?\n\n"
+        "Write the answer to 3 down even if it is uncomfortable. A study that cannot answer its "
+        "own question is better found out now than after collection.\n\n"
+        "Bring these to the pod meeting and compare."
+    ),
+}
+
 ROLLOUT_HINT = {
     "study-a": (
         "        # Study A sets `arm` and `branch_id` per branch; this baseline pass is arm 0.\n"
@@ -310,6 +423,20 @@ Three things make it worth the two lines of setup:
 **It is a window, not the dataset.** Your rows are written to disk by the code further down,
 and that works whether or not W&B is reachable. If W&B is down, you still collect valid data.
 
+### How to find anything on the dashboard
+
+Six people collecting across two studies would be a mess without a convention. Ours:
+
+```
+project   si-collection          <- all real collection lives here (si-sandbox is scratch)
+ └ group  study-a / study-b      <- your pod. Switch group to see the other study.
+    └ run study-a-maya-collection-set-2
+```
+
+So: open `si-collection`, group by **Group**, and the two studies separate into two blocks with
+three runs each. Filter by the `collection` tag to hide analysis runs. Every run carries the
+model id in its config, so "which model produced this" stays answerable later.
+
 The run is named `<study>-<yourname>-collection-set-{set_index}`, so put your real first name
 below — the cell refuses to continue with the placeholder."""
         )
@@ -332,10 +459,17 @@ run = init_run(
     person=PERSON,
     desc="collection-set-{set_index}",
     team=STUDY,
-    project="si-sandbox",
+    # Collection runs go to si-collection, not si-sandbox. si-sandbox is for scratch work;
+    # this is real data and should be easy to find months from now.
+    project="si-collection",
     job_type="collect",
-    group=f"{{STUDY}}-collection",      # all three sets land on one board
-    tags=["collection", f"set-{set_index}"],
+    # The W&B hierarchy, so six people's runs stay navigable:
+    #   project  si-collection     <- all real collection, both studies
+    #   group    study-a           <- your pod. Switch groups to see the other study.
+    #   job_type collect           <- filter out analysis/eval runs
+    #   name     study-a-maya-collection-set-2
+    group=STUDY,
+    tags=[STUDY, "collection", f"set-{set_index}"],
     config={{
         "study": STUDY,
         "set_index": SET_INDEX,
@@ -344,7 +478,8 @@ run = init_run(
         "max_steps": 300,
     }},
 )
-print("your run:", run.name)
+print("your run :", run.name)
+print("project  : si-collection  (group:", STUDY + ")")
 print("watch it here:", run.url)'''
         )
     )
@@ -626,6 +761,26 @@ print("OK — the row matches the schema.")"""
     )
 
     # ---- Part 4: the store --------------------------------------------------------------
+    cells.append(
+        md(
+            f"""---
+
+## Part 3b — Check the design parameter you are about to rely on
+
+{DESIGN_INTRO[study]}
+
+Everyone in your pod does this, on the same function. That is deliberate: you will compare
+answers in the pod meeting, and three people agreeing is worth more than one person checking.
+If your numbers disagree with a podmate's, one of you has found something.
+
+{DESIGN_PROMISES[study]}"""
+        )
+    )
+    cells.append(code(DESIGN_DOC_CELL[study]))
+    cells.append(md(DESIGN_PREDICT[study]))
+    cells.append(code(DESIGN_TODO[study]))
+    cells.append(md(DESIGN_WRAP[study]))
+
     cells.append(
         md(
             f"""---
@@ -1073,7 +1228,7 @@ GUIDE_WATCH = {
 def guide(study: str, set_index: int) -> str:
     label = f"{study}-set-{set_index}"
     pod = "A" if study == "study-a" else "B"
-    nb_dir = "pod-a" if study == "study-a" else "pod-b"
+    nb_dir = f"pods/{study}/collection"
     others = [i for i in SETS if i != set_index]
 
     return f"""# {STUDY_TITLE[study]} — set {set_index}: your guide
@@ -1085,7 +1240,7 @@ set {set_index}, the others have sets {others[0]} and {others[1]}.
 Everything you need is in one notebook:
 
 ```
-notebooks/{nb_dir}/collect_set_{set_index}.ipynb
+{nb_dir}/collect_set_{set_index}.ipynb
 ```
 
 ## Before you start
@@ -1190,7 +1345,7 @@ because you are the only person who watched these runs happen.
 
 | What | Where |
 |---|---|
-| Your notebook | `notebooks/{nb_dir}/collect_set_{set_index}.ipynb` |
+| Your notebook | `{nb_dir}/collect_set_{set_index}.ipynb` |
 | The study design | `guide/studies/{study}.md` |
 | Row format | `src/si/data/schema.py` |
 | Your pod's workspace | `pods/{study}/` |
@@ -1203,7 +1358,11 @@ Pod {pod} channel for anything else.
 def main() -> None:
     written = []
     for study in STUDIES:
-        folder = REPO / "notebooks" / ("pod-a" if study == "study-a" else "pod-b")
+        # Collection notebooks live with the pod that runs them, not in notebooks/. A member
+        # opens pods/<their study>/collection/ and sees exactly three files, one per set --
+        # no guessing which of several notebooks is theirs. notebooks/ keeps the intro series
+        # and the pod-wide design notebooks (A9/B9), which are a different kind of work.
+        folder = REPO / "pods" / study / "collection"
         folder.mkdir(parents=True, exist_ok=True)
         guide_dir = REPO / "guide" / "collection"
         guide_dir.mkdir(parents=True, exist_ok=True)

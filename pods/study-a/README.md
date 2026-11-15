@@ -11,11 +11,14 @@
 
 The three of you each own one third of the tasks. Open the notebook for your set:
 
-| Set | Notebook | Guide |
-|---|---|---|
-| 1 | [`notebooks/pod-a/collect_set_1.ipynb`](../../notebooks/pod-a/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
-| 2 | [`notebooks/pod-a/collect_set_2.ipynb`](../../notebooks/pod-a/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
-| 3 | [`notebooks/pod-a/collect_set_3.ipynb`](../../notebooks/pod-a/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
+| Set | Owner | Notebook | Guide |
+|---|---|---|---|
+| 1 | _unassigned_ | [`collection/collect_set_1.ipynb`](collection/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
+| 2 | _unassigned_ | [`collection/collect_set_2.ipynb`](collection/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
+| 3 | _unassigned_ | [`collection/collect_set_3.ipynb`](collection/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
+
+**Put your name in the Owner column** at the first pod meeting, so nobody ends up doing a set
+twice and no set goes unrun.
 
 All three run the identical code on a different slice of tasks. The split is computed by
 `si.data.partition`, and the notebook checks that the three sets neither overlap nor leave a
