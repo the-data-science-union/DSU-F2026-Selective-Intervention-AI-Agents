@@ -173,15 +173,26 @@ def pilot(cfg: Any, ctx) -> dict:
 
     result = summarize(tier, budget, outcomes, steps_to_win=steps_to_win or None)
 
-    # A run whose replies the agent could not parse is not an observation of the agent: every
-    # failed step became a random command. Surface it here rather than letting it be read as a
-    # result about the model.
+    # The fallback rate counts steps where no admissible command could be found in the reply.
+    #
+    # Measured on Mistral-Small-24B, 2026-11-14: 94.9% of replies are well formed, and the
+    # fallbacks are almost never a formatting problem. They are the model proposing a sensible
+    # but currently-invalid command -- `open coffer` when the coffer is already open -- over and
+    # over. That is a genuine agent stall, which is the phenomenon this project studies, not a
+    # defect in the harness.
+    #
+    # So this is a NOTICE, not an error. It still matters, because every fallback step replaces
+    # the model's choice with a random command: the trajectory after one is no longer a clean
+    # observation of the agent. A high rate means stall-heavy tasks, which is informative for
+    # Study B's detector and a caveat for Study A's branches.
     parse_failure_rate = parse_failures / agent_steps if agent_steps else 0.0
     if parse_failure_rate > 0.05:
-        ctx.logger.error(
-            "The agent fell back to a random command on %.1f%% of steps. Above ~5%% this is "
-            "not a clean observation of a ReAct agent: check the model and the prompt before "
-            "reading anything into the success rate. Run `make check-llm`.",
+        ctx.logger.warning(
+            "The agent proposed a non-admissible command on %.1f%% of steps, and a random "
+            "command was substituted. Most of these are genuine stalls (the model repeating an "
+            "action the environment no longer accepts), not malformed replies -- but the steps "
+            "after a substitution are not the agent's own choices. Worth a look at the "
+            "trajectories before reading too much into the success rate.",
             parse_failure_rate * 100,
         )
 

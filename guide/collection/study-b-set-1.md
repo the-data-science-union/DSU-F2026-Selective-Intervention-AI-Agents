@@ -66,6 +66,25 @@ outputs/collections/study-b-set-1/
 
 Those two files are your deliverable. Do not delete them, and do not edit them by hand.
 
+## What normal looks like
+
+Measured on the real endpoint, November 2026, so you can tell normal from broken:
+
+| | Expect |
+|---|---|
+| Success rate | **40-70%**, around 58% on the calibration run |
+| Steps per task | ~35 when it wins; the 300 cap when it does not |
+| Invalid-action rate | **9-27%**, varying a lot by task |
+| Cost per task | under a cent |
+| Time per task | a few minutes |
+
+The invalid-action rate looks alarming and is not. The replies are well formed; the model keeps
+proposing a command the environment no longer accepts -- `open coffer` when the coffer is
+already open. That is a genuine stall, which is the thing this project studies. Q4 in the
+notebook asks you to go and find one.
+
+What would be abnormal: a success rate near 0% or near 100%, or an invalid rate above ~40%.
+
 ## Watch for
 
 - **No interventions firing at all.** Check `intervene_prob` and the decision-point spacing. A run with zero interventions contributes nothing.

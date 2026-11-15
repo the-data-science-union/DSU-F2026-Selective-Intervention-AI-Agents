@@ -48,15 +48,26 @@ STUDY_BLURB = {
     ),
 }
 
-Q4 = {
-    "study-a": """### Q4 — Did the interventions help?
+ROLLOUT_HINT = {
+    "study-a": (
+        "        # Study A sets `arm` and `branch_id` per branch; this baseline pass is arm 0.\n"
+        "        # The branching itself is your A7/A8 work."
+    ),
+    "study-b": (
+        "        # Study B randomizes: set `rand_prob` and `decision_every_n_steps` here once\n"
+        "        # your B7/B8 code is written. Leave them out for the baseline pass."
+    ),
+}
+
+Q5 = {
+    "study-a": """### Q5 — Did the interventions help?
 
 You have three arms per branch point, all starting from the identical state. Compare the
 success rate by `arm`. Remember 0=continue, 1=reflect, 2=rollback.
 
 Careful: a difference you can see is not the same as a difference that means something. With
 your number of branch points, how large would a gap have to be before you would believe it?""",
-    "study-b": """### Q4 — Did the timing of an intervention matter?
+    "study-b": """### Q5 — Did the timing of an intervention matter?
 
 Group by when the intervention happened — early in a run versus late — and compare outcomes.
 
@@ -198,10 +209,18 @@ print("mode :", os.environ.get("LLM_MODE", "(unset)"))
 print("model:", os.environ.get("LLM_MODEL", "(unset)"))
 
 reply = client.chat([
-    {"role": "user", "content": "Reply with exactly: Thought: ready\\nAction: look"}
+    {"role": "system",
+     "content": "Reply in exactly two lines: a Thought: line, then an Action: line."},
+    {"role": "user", "content": "You are in a kitchen. Available commands: look, inventory."},
 ])
 print("\\nthe model answered:")
-print(reply)"""
+print(reply)
+
+assert "Action:" in reply, (
+    "the model did not produce an Action line. The agent cannot run without it -- "
+    "check LLM_MODEL names a chat/instruct model, then ask in the pod channel."
+)
+print("\\nOK -- the endpoint works and the reply parses.")"""
         )
     )
     cells.append(
@@ -508,28 +527,47 @@ print(store.progress(partition.tasks))"""
     )
     cells.append(
         md(
-            """### Your turn
+            """### Playing one task
 
-Write the loop body: run one task, build its rows, write them.
+`si.studies.rollout` does the play-one-task loop. It is shared code rather than something you
+write, for one reason: six people's rows have to pool into one dataset, and six hand-written
+loops would differ in small ways — one computing `valid_action` before the step, another
+copying a per-run token total onto every row. Those differences do not surface until analysis,
+long after the collection is paid for.
 
-The order matters. Trace rows first, **outcome last** — the outcome row is what marks the task
-finished, so writing it first would mark a task done whose trace never landed."""
+It is worth reading (`src/si/studies/rollout.py`) — it is short, and three decisions in it are
+the kind you will have to defend later:
+
+- **success comes from the environment**, never the model's opinion
+- **tokens are per step**, taken as the change in the running total
+- **`valid_action`** is judged against the commands offered *before* the step
+
+What you write is what happens *around* it — the branching or the randomization. That is your
+pod's A7/A8 or B7/B8 work.
+
+When you write the collection loop below, the order matters: trace rows first, **outcome
+last**. The outcome row marks the task finished, so writing it first would mark a task done
+whose trace never landed."""
         )
     )
     cells.append(
         code(
-            '''def run_one_task(task_id, seed=0, max_steps=300):
-    """Play one task to the end. Return (trace_rows, outcome)."""
-    # TODO:
-    #   1. open the env, reset the agent
-    #   2. step until done or max_steps, building a TraceEvent per step
-    #   3. build the Outcome row -- success comes from the ENVIRONMENT, never from the model
-    #      and never from your own judgement
-    ...
+            f'''from si.studies.rollout import rollout
+
+def run_one_task(task_id, seed=0, max_steps=300):
+    """Play one task to the end. Returns (trace_rows, outcome)."""
+    result = rollout(
+        task_id,
+        study=STUDY,
+        seed=seed,
+        max_steps=max_steps,
+{ROLLOUT_HINT[study]}
+    )
+    return result.trace, result.outcome
 
 
 rows, outcome = run_one_task(partition.tasks[0], max_steps=30)
-print(f"{len(rows)} trace rows, success={outcome.success}")'''
+print(f"{{len(rows)}} trace rows, success={{outcome.success}}")'''
         )
     )
     cells.append(
@@ -681,7 +719,36 @@ suggest the agent is flailing rather than reasoning."""
 ..."""
         )
     )
-    cells.append(md(Q4[study]))
+    cells.append(
+        md(
+            """### Q4 — Find a stall
+
+This is the phenomenon the whole project exists for, and it is in your data.
+
+When the agent proposes a command the environment will not accept, the harness substitutes a
+random admissible one and records `valid_action=False`. On a calibration run in November 2026
+that happened on 9–27% of steps depending on the task — and the replies were **perfectly well
+formatted**. The model was proposing `open coffer` when the coffer was already open, over and
+over.
+
+That is a stall: the agent fixated on an action that no longer applies.
+
+Find one in your own data. Pick a run with a high invalid rate, print its actions in order, and
+look at what it was repeating. Then ask: at which step would you have intervened, and what
+would you have done — a nudge to reconsider (T1), or a rollback (T2)?
+
+Note where your answer is a judgement call. That judgement is what the project is trying to
+replace with a model."""
+        )
+    )
+    cells.append(
+        code(
+            """# TODO: find a run with a high invalid-action rate and print its actions in order.
+# What is it repeating? At which step would you have stepped in?
+..."""
+        )
+    )
+    cells.append(md(Q5[study]))
     cells.append(
         code(
             """# TODO.
@@ -690,7 +757,7 @@ suggest the agent is flailing rather than reasoning."""
     )
     cells.append(
         md(
-            """### Q5 — What did this cost?
+            """### Q6 — What did this cost?
 
 `tokens_in` and `tokens_out` are on every trace row. At DeepInfra's rate for our model
 ($0.05 per million in, $0.08 per million out), what did your set cost?
@@ -847,6 +914,25 @@ outputs/collections/{label}/
 ```
 
 Those two files are your deliverable. Do not delete them, and do not edit them by hand.
+
+## What normal looks like
+
+Measured on the real endpoint, November 2026, so you can tell normal from broken:
+
+| | Expect |
+|---|---|
+| Success rate | **40-70%**, around 58% on the calibration run |
+| Steps per task | ~35 when it wins; the 300 cap when it does not |
+| Invalid-action rate | **9-27%**, varying a lot by task |
+| Cost per task | under a cent |
+| Time per task | a few minutes |
+
+The invalid-action rate looks alarming and is not. The replies are well formed; the model keeps
+proposing a command the environment no longer accepts -- `open coffer` when the coffer is
+already open. That is a genuine stall, which is the thing this project studies. Q4 in the
+notebook asks you to go and find one.
+
+What would be abnormal: a success rate near 0% or near 100%, or an invalid rate above ~40%.
 
 ## Watch for
 
