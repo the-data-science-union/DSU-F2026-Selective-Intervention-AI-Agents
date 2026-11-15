@@ -81,39 +81,91 @@ is not the agent's own choice. Worth remembering when you read your own numbers.
 
 Both ask whether intervening helps. They differ in how they get a clean answer.
 
+### The three arms
+
+Both studies use the same three, stored in the data as the integer in `arm`:
+
+| `arm` | Name | What actually happens |
+|---|---|---|
+| `0` | `T0_CONTINUE` | Nothing. The control. |
+| `1` | `T1_REFLECT` | One fixed message is inserted: restate the goal, assess recent progress, continue. Same wording every time — it **is** the treatment, so it is frozen. `si/agent/prompts.py:REFLECT_MESSAGE` |
+| `2` | `T2_ROLLBACK` | The game is restored to **3 steps earlier** and the agent re-chooses from there. Its memory is truncated to match, or it would "remember" actions that no longer happened. |
+
+(`arm 3`, restart, exists in the code but is not part of this phase.)
+
 ### Study A — branching (Pod A)
 
-Play a task to some step, then **fork it three ways** from that identical state:
+Play a task until a chosen step, then **fork it three ways from that exact state**:
 
 ```
-        ┌─ T0 continue, untouched
-run ────┼─ T1 reflect prompt
-        └─ T2 roll back a few steps
+                    ┌─ T0  continue untouched   ─→ win / lose
+run ──── step 37 ───┼─ T1  reflect, then go on  ─→ win / lose
+                    └─ T2  back to step 34      ─→ win / lose
 ```
 
-All three start from the same past, so any difference in how they end was caused by the
-intervention. Two branch points per task, one early and one late.
+All three futures share one past, so any difference in how they end was caused by the
+intervention and nothing else. That is the cleanest causal comparison available.
 
-200 tasks × 2 points × 3 arms = **1,200 continuations**.
+The exact numbers, from `configs/study/study_a.yaml`:
 
-This works because TextWorld replay is *exact* — re-applying the same actions gives a
-byte-identical state. That was verified before any of this was designed.
+| Setting | Value |
+|---|---|
+| `n_tasks` | 200 |
+| `branch_points_per_task` | 2 — one in the first half, one in the second |
+| `arms` | T0, T1, T2 |
+| `seeds_per_branch` | 1 |
+
+**200 × 2 × 3 = 1,200 continuations**, 400 per arm.
+
+Why two branch points rather than one: H3 says interventions help more *after* the agent has
+started struggling. One early and one late is the cheapest way to see whether timing matters.
+
+This only works because TextWorld replay is **exact** — re-applying the same action prefix
+gives a byte-identical state, verified at prefix depths 7, 27, 57, 87 and 117 before any of
+this was designed. Without that, "the same past" would be a claim rather than a fact.
 
 ### Study B — micro-randomized (Pod B)
 
-Play each task once, straight through. Every few steps, roll a die: with probability `p`,
-intervene; otherwise carry on. One run yields many small comparisons instead of one big one.
+Play each task once, straight through. At regular points, roll a die.
 
-250 runs, roughly 500 interventions.
+```
+step:   1  2  3* 4  5  6* 7  8  9* 10 11 12* ...
+             ↓        ↓        ↓         ↓
+          roll     roll     roll      roll        * = decision point
+```
 
-**`rand_prob` is the whole study.** It records the probability each arm was drawn with. Without
-it you can only say interventions *correlate* with outcomes; with it you can say whether they
-*caused* them. Nothing errors if it is wrong — it just quietly makes every estimate meaningless.
+The exact numbers, from `configs/study/study_b.yaml`:
 
-### Why both
+| Setting | Value | Meaning |
+|---|---|---|
+| `n_runs` | 250 | one run per task, no branching |
+| `decision_every_n_steps` | 3 | a decision point every 3rd step — about 100 per 300-step run |
+| `intervene_prob` | 0.15 | at each one, a 15% chance of intervening |
+| `interventions` | T1, T2 | which arm, chosen at random when it fires |
+| `max_interventions_per_run` | 2 | a cap, so one run cannot be all treatment |
 
-Study A gives clean causal contrasts but costs 3× per task. Study B is cheap and gives many
-decision points but needs the randomization to be exactly right. Each is a check on the other.
+Roughly **500 interventions** across the study. One run yields many small comparisons instead
+of one big one, which is why it is far cheaper per unit of evidence than Study A.
+
+**`rand_prob` is the whole study.** Every row records the probability its arm was drawn with
+(0.15 here). Without it you can only say interventions *correlate* with outcomes. With it you
+can say whether they *caused* them, because you know what would have happened by chance.
+
+Nothing raises an error if it is missing or wrong. The analysis still runs and still produces
+numbers. They are just not causal estimates any more, and nothing in the pipeline will tell
+you. Of everything in this phase, this is the single thing most worth double-checking.
+
+### Why run both
+
+| | Study A | Study B |
+|---|---|---|
+| Comparison | three futures of one past | treated vs untreated decision points |
+| Cost per task | 3× (one run per arm) | 1× |
+| Evidence per task | 2 clean contrasts | ~100 decision points, ~2 treated |
+| Fails if… | replay is not exact | `rand_prob` is wrong |
+
+They fail in different ways, so agreeing answers are much stronger than either alone. That is
+the point of doing both rather than picking one.
 
 ---
 
@@ -121,14 +173,21 @@ decision points but needs the randomization to be exactly right. Each is a check
 
 Six people, two pods of three, one third of a study each.
 
-| Pod A → Study A | Pod B → Study B |
-|---|---|
-| set 1 — tasks 2000–2066 | set 1 — tasks 2000–2066 |
-| set 2 — tasks 2067–2133 | set 2 — tasks 2067–2133 |
-| set 3 — tasks 2134–2199 | set 3 — tasks 2134–2199 |
+| Set | Tasks | How many | Same for both pods? |
+|---|---|---|---|
+| 1 | `medium/task_2000` … `medium/task_2066` | 67 | yes |
+| 2 | `medium/task_2067` … `medium/task_2133` | 67 | yes |
+| 3 | `medium/task_2134` … `medium/task_2199` | 66 | yes |
+
+So Study A set 2 and Study B set 2 are the **identical 67 task ids**. The two studies differ
+only in what they do with them.
 
 **Everyone in a pod runs identical code.** The only difference is which tasks. Your notebook
-computes your partition — you never type a task id.
+computes your partition from your set number — you never type a task id, and there is no list
+to copy from anywhere.
+
+What that costs you in time: 67 tasks, a few minutes each, so **a few hours** — spread over as
+many sittings as you like. More on that in §6.
 
 Two rules behind this:
 
@@ -147,11 +206,32 @@ Two rules behind this:
 
 ```
 results/study-a/set-2/
-  trace.jsonl      one line per agent step
-  outcomes.jsonl   one line per finished run
+  trace.jsonl      one line per agent step     (~5,500 lines when you are done)
+  outcomes.jsonl   one line per finished run   (67 lines, or 402 for Study A with arms)
 ```
 
 Both follow `src/si/data/schema.py`, which is what lets six people's files concatenate.
+
+One `trace.jsonl` line, abridged:
+
+```json
+{"task_id": "medium/task_2067", "run_id": "medium-task_2067-1a0f2680", "study": "study-a",
+ "step": 37, "action": "unlock chest with key", "valid_action": true,
+ "arm": 1, "rand_prob": null, "decision_point": false,
+ "observation": "You unlock the chest.", "subgoal_progress": 3.0,
+ "tokens_in": 812, "tokens_out": 27, "seed": 0, "branch_id": "b2"}
+```
+
+And one `outcomes.jsonl` line:
+
+```json
+{"run_id": "medium-task_2067-1a0f2680", "task_id": "medium/task_2067", "branch_id": "b2",
+ "arm": 1, "seed": 0, "success": true, "steps_used": 54, "tokens_used": 24310}
+```
+
+`success` comes from the game itself — never from the model's opinion, never from anyone's
+judgement. That is non-negotiable: the thing being studied cannot also be the thing scoring
+the result.
 
 The flow:
 
@@ -164,10 +244,27 @@ your branch → collect → commit → pull request → main
 Nothing to upload. No artifact to chase. When all six branches merge, `main` holds every task
 result for both studies.
 
-**Collection is resumable.** Rows append one task at a time and flush. Close your laptop at task
-30 of 67, come back tomorrow, re-run the cell — it skips what is done. A task counts as finished
-only when its *outcome* row lands, so an interruption mid-task re-runs that task cleanly rather
-than leaving half a trajectory in the dataset.
+**Collection is resumable, and you will need that.** 67 tasks at a few minutes each is a few
+hours. Nobody sits through that in one go.
+
+Rows append one task at a time and flush to disk immediately. Close your laptop at task 30,
+come back tomorrow, re-run the same cell:
+
+```
+67 tasks in your set | 30 already done | 37 to go
+
+  [31/67] medium/task_2097  WON   steps=42  (118s)
+        so far: 61% success | $0.019 | ~74 min left
+```
+
+It picks up at 31. Nothing is re-run, nothing is re-paid for.
+
+A task counts as finished only when its **outcome** row lands — which is written *after* its
+trace rows. So a task interrupted halfway is re-run from the start next time, rather than
+sitting in the dataset as half a trajectory that nothing downstream could detect.
+
+Safe to do: stop mid-run, restart the kernel, run the cell twice, collect over four sittings.
+Not safe: editing the `.jsonl` files by hand.
 
 ### Why the schema has these columns
 
@@ -195,11 +292,23 @@ in `.env` locally, or in Colab's Secrets panel.
 A shared key is fine here and simpler than six: everyone runs under identical conditions by
 construction, so the six sets are poolable. It handles everyone collecting at once.
 
-**Why per-token and not a rented GPU:** a GPU bills by the hour whether or not you are using it.
-Per-token billing charges for work done. The whole project is estimated at about **$24 worst
-case** — a provider cap stops it going further. Development and testing so far: $0.23.
+**Why per-token and not a rented GPU:** a GPU bills by the hour whether or not anyone is using
+it — leave one running over a weekend by accident and that is the project's budget gone.
+Per-token billing charges only for work done, so an idle laptop costs nothing.
 
-**Cost per task is under a cent.** Do not worry about running something twice.
+The arithmetic, at the published rate of $0.05 per million input tokens and $0.08 per million
+output:
+
+| | Cost |
+|---|---|
+| One task | under $0.01 |
+| Your 67-task set | ~$0.30 |
+| Both studies, worst case (every run burns all 300 steps) | **~$24** |
+| Spent on building and testing all of this | $0.23 |
+
+There is a spending cap on the account as a hard stop. **Do not worry about running something
+twice** — a re-run costs less than a cent, and `LLM_MODE=record` caches every reply, so
+re-running a task you have already done costs nothing at all.
 
 ### Calibration
 
@@ -233,19 +342,36 @@ you still collect valid data — the notebook carries on and says so.
 
 ## 9. What you actually do
 
-1. Set up — install, keys, `make data`, make your branch (your guide has the commands)
-2. Open your notebook: `pods/<your study>/collection/collect_set_<n>.ipynb`
-3. Work top to bottom. There are `TODO` cells you fill in and checks that tell you if it is
-   wrong — same as the intro notebooks
-4. Collect your set, across as many sittings as you like
-5. Answer the analysis questions on your own data
-6. Write a short note, open a pull request
+Setup, once — about ten minutes:
 
-Parts 1–4 of the notebook take about twenty minutes. Part 5 is the long one. Part 6 is the
-interesting one.
+```bash
+make install                      # dependencies
+cp .env.example .env              # then paste in the four values from the pod channel
+make check-llm                    # five checks, all should pass
+make data                         # generates the 200 tasks, takes seconds
+git checkout -b study-a/yourname/set-2    # your own branch; use your study and set
+```
 
-**Runs on Colab too**, with the same "set runtime → Run all" protocol as the intro notebooks —
-keys go in the Secrets panel instead of `.env`.
+Then open `pods/<your study>/collection/collect_set_<n>.ipynb` and work top to bottom:
+
+| Part | What | Time |
+|---|---|---|
+| Setup | finds the repo, loads your keys, calls the model once | 2 min |
+| 1 | your task partition — and you write the check that proves the sets do not overlap | 5 min |
+| 2 | one task runs live, with the agent's thoughts printed beside its actions | 5 min |
+| 3 | the row format, and you build one | 5 min |
+| 3b | the design parameter your study depends on — all three of you check it and compare | 10 min |
+| 4 | the store, and a resume check | 5 min |
+| **5** | **collect your 67 tasks** | **a few hours, any number of sittings** |
+| 6 | six analysis questions on your own data | 30–60 min |
+| 7–8 | check what you are handing in, then commit and open a PR | 10 min |
+
+Ten `TODO` cells you fill in, three checks that tell you plainly if something is wrong — same
+shape as the intro notebooks.
+
+**Colab works too.** Same "set runtime → Run all" protocol as the intro notebooks. The
+difference: there is no `.env` on Colab, so the four keys plus `GH_TOKEN` go in the Secrets
+panel (the key icon in the left sidebar), each with its toggle switched on.
 
 ---
 
@@ -253,14 +379,28 @@ keys go in the Secrets panel instead of `.env`.
 
 Being straight about what is not finished, so nobody is surprised:
 
-- **Your pod's study code is not written.** A7/A8 (branching) and B7/B8 (randomization) raise
-  `NotImplementedError` with your task id. The 70 `xfail` tests are their specification — your
-  task is done when its xfails pass. Until then the notebook collects **baseline** trajectories,
-  which is real data and worth having.
-- **Nobody is assigned to a set yet.** Both pod READMEs have an Owner column. Fill it in at the
-  first meeting.
-- **The preregistration is unwritten.** The decisions are all made and measured; recording them
-  is the lead's job.
+**Your pod's study code is not written yet.** These four functions raise `NotImplementedError`
+naming the task that owns them:
+
+| Function | File | Task | What it does |
+|---|---|---|---|
+| `choose_branch_points` | `si/studies/study_a.py` | A7 | picks where to fork a run |
+| `assign_arms` | `si/studies/study_a.py` | A8 | assigns T0/T1/T2 at a branch point |
+| `is_decision_point` | `si/studies/study_b.py` | B7 | is this step one where the die is rolled? |
+| `sample_intervention` | `si/studies/study_b.py` | B8 | returns **(arm, probability)** — the probability is `rand_prob` |
+
+The 70 `xfail` tests in `tests/` are their specification: your task is done when its xfails
+pass. `pytest tests/test_study_a.py` shows you exactly what is expected.
+
+**Until those land, the notebook collects baseline trajectories** — real runs with no
+interventions. That is useful data (it is the T0 arm, and it tells you the success rate on your
+tasks), and it is also how you learn the loop before the study logic complicates it.
+
+**Nobody is assigned to a set yet.** Both pod READMEs have an Owner column with three blank
+rows. Fill it in at the first meeting, or two people will run set 1 and nobody will run set 3.
+
+**The preregistration is unwritten.** Every decision it needs is made and measured; recording
+them is the lead's job, not yours.
 
 ---
 
