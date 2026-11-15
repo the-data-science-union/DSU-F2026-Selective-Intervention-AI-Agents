@@ -105,38 +105,105 @@ DESIGN_PREDICT = {
 }
 
 DESIGN_TODO = {
-    "study-a": (
-        "import random\n"
-        "import pandas as pd\n\n"
-        "# TODO: collect branch points for 200 seeds at run_length = 300 (the calibrated budget).\n"
-        "#\n"
-        "#   rows = []\n"
-        "#   for seed in range(200):\n"
-        "#       early, late = choose_branch_points(300, 2, random.Random(seed))\n"
-        '#       rows.append({"seed": seed, "early": early, "late": late})\n'
-        "#\n"
-        "# Then build a DataFrame and call .describe() on the two columns.\n"
-        "...\n\n"
-        "# TODO: plot both as histograms on one axes. Does any early point reach the halfway\n"
-        "# mark? Do the two overlap anywhere they should not?\n"
-        "...\n\n"
-        "# TODO: the smallest run_length that still returns 2 valid points. Try range(2, 12)\n"
-        "# and see where it stops working. That number is the minimum task length for Study A.\n"
-        "..."
-    ),
-    "study-b": (
-        "import random\n"
-        "import pandas as pd\n\n"
-        "# TODO: count decision points for run lengths 20 to 320. Plot it.\n"
-        "...\n\n"
-        "# TODO: simulate 300 runs of length 300 at p = 0.10, 0.15 and 0.20. For each p report\n"
-        "# the mean interventions per run and the share of runs that hit the 2-per-run cap.\n"
-        "# A high share means the cap, not p, is setting your intervention rate.\n"
-        "...\n\n"
-        "# TODO: pool every intervention from your simulation and compare the OBSERVED rate to\n"
-        "# the p you asked for. They should agree closely; if they do not, say so loudly.\n"
-        "..."
-    ),
+    "study-a": """import random
+
+import pandas as pd
+
+# TODO 1: collect branch points for 200 seeds at run_length = 300.
+#
+#   rows = []
+#   for seed in range(200):
+#       early, late = choose_branch_points(300, 2, random.Random(seed))
+#       rows.append({"seed": seed, "early": early, "late": late})
+#   points = pd.DataFrame(rows)
+
+points = ...
+
+# TODO 2: does any early point reach the halfway mark (step 150)?
+# The rule promises one from each half, so this should be zero.
+
+early_past_half = ...
+
+# TODO 3: the smallest run_length that still returns 2 valid points.
+# Try range(2, 12) and see where it starts working.
+
+min_run_length = ...
+
+print(points.describe())
+print(f"early points at or past step 150: {early_past_half}")
+print(f"shortest run that still gives 2 points: {min_run_length}")
+
+# TODO 4: plot both columns as histograms on one axes, so you can see the separation.
+...""",
+    "study-b": """import random
+
+import pandas as pd
+
+# TODO 1: how many decision points does a 300-step run have?
+# A decision point every `decision_every_n_steps` steps, starting at that step.
+
+n_decision_points = ...
+
+# TODO 2: simulate 300 runs of length 300 at p = 0.10, 0.15 and 0.20.
+# For each p, record the mean interventions per run and the share of runs that hit the
+# 2-per-run cap. A high cap-hit share means the cap, not p, is setting your rate.
+#
+#   results = {}
+#   for p in (0.10, 0.15, 0.20):
+#       ...
+#   sim = pd.DataFrame(results).T
+
+sim = ...
+
+# TODO 3: pool every intervention from your simulation and compare the OBSERVED rate to
+# the p you asked for. They should agree closely.
+
+observed_rate = ...
+asked_for = 0.15
+
+print(f"decision points in a 300-step run: {n_decision_points}")
+print(sim)
+print(f"observed {observed_rate:.3f} vs asked for {asked_for:.3f}")""",
+}
+
+# A wrong design parameter is not visible in the collected data -- it just makes the study
+# measure something other than what it says. These checks catch that before collection.
+DESIGN_CHECK = {
+    "study-a": """# Check Part 3b ---------------------------------------------------------------
+assert points is not Ellipsis, "fill in points above"
+assert early_past_half is not Ellipsis, "fill in early_past_half above"
+assert min_run_length is not Ellipsis, "fill in min_run_length above"
+assert len(points) == 200, f"expected 200 seeds, got {len(points)}"
+assert (points["early"] < points["late"]).all(), (
+    "every early point should come before its late point -- the rule returns them sorted"
+)
+assert (points["early"] > 0).all(), "step 0 is not a valid branch point: nothing has happened"
+assert early_past_half == 0, (
+    f"{early_past_half} early point(s) landed at or past step 150. The rule promises one "
+    "from each half. If this fires, stop and tell the lead before collecting."
+)
+assert 2 <= min_run_length <= 12, (
+    f"min_run_length of {min_run_length} looks wrong -- try range(2, 12) and find where "
+    "the rule starts returning 2 points"
+)
+print("OK -- the branch-point rule behaves as promised.")
+print(f"   early: {points['early'].min()}-{points['early'].max()}   "
+      f"late: {points['late'].min()}-{points['late'].max()}")""",
+    "study-b": """# Check Part 3b ---------------------------------------------------------------
+assert n_decision_points is not Ellipsis, "fill in n_decision_points above"
+assert sim is not Ellipsis, "fill in sim above"
+assert observed_rate is not Ellipsis, "fill in observed_rate above"
+assert 50 <= n_decision_points <= 150, (
+    f"{n_decision_points} decision points in a 300-step run looks wrong. With one every "
+    "3 steps you should get roughly 100."
+)
+assert abs(observed_rate - asked_for) < 0.03, (
+    f"you asked for p={asked_for} but observed {observed_rate:.3f}. These should agree "
+    "closely. If they do not, the randomization is not doing what the config says -- that "
+    "would make every estimate non-causal, so stop and tell the lead."
+)
+print("OK -- the randomization matches what the config asks for.")
+print(f"   {n_decision_points} decision points per run, observed rate {observed_rate:.3f}")""",
 }
 
 DESIGN_WRAP = {
@@ -160,6 +227,179 @@ DESIGN_WRAP = {
         "Bring these to the pod meeting and compare."
     ),
 }
+
+# --- validation cells for the analysis questions -------------------------------------------
+#
+# Every TODO gets one of these. They are not marking: they catch the mistakes that make an
+# answer wrong in a way the member cannot see -- a rate computed over the wrong rows, a margin
+# of zero, a filter that silently matched nothing. The message says what is wrong and what to
+# look at, never just "failed".
+
+CHECK_Q1 = """# Check Q1 --------------------------------------------------------------------
+assert success_rate is not Ellipsis, "fill in success_rate above"
+assert n_runs is not Ellipsis, "fill in n_runs above"
+assert margin is not Ellipsis, "fill in margin above"
+assert 0.0 <= success_rate <= 1.0, (
+    f"success_rate should be a share between 0 and 1, got {success_rate}. "
+    "If you wrote a percentage like 58, divide by 100."
+)
+assert n_runs == len(outcomes), (
+    f"n_runs is {n_runs} but your outcomes table has {len(outcomes)} rows. "
+    "Count the runs you actually collected."
+)
+assert margin > 0, (
+    "margin should be greater than zero -- with a finite number of runs there is always "
+    "uncertainty. Check the formula: 1.96 * sqrt(p * (1 - p) / n)."
+)
+assert verdict != "inside 40-70% / a little outside / far outside", (
+    "replace the placeholder in verdict with your actual answer"
+)
+print("OK -- Q1 answered.")
+if not 0.40 <= success_rate <= 0.70:
+    print("   note: your rate is outside the 40-70% window. That is worth raising with")
+    print("   your pod before anyone pools data -- it may be normal variation on 67 tasks,")
+    print("   or it may mean something differs from the calibration run.")"""
+
+CHECK_Q2 = """# Check Q2 --------------------------------------------------------------------
+assert capped is not Ellipsis, "fill in capped above"
+assert ended_early is not Ellipsis, "fill in ended_early above"
+assert give_up_step is not Ellipsis, "fill in give_up_step above"
+
+n_fail = int((~outcomes["success"]).sum())
+assert capped + ended_early == n_fail, (
+    f"capped ({capped}) + ended_early ({ended_early}) should equal your number of "
+    f"failures ({n_fail}). Every failed run is one or the other."
+)
+assert isinstance(give_up_step, (int, float)) and give_up_step > 0, (
+    "give_up_step should be a step number -- past which a run is unlikely to still win"
+)
+print(f"OK -- Q2 answered. {capped} runs hit the cap, {ended_early} ended early.")
+print(f"   you would write off a run after step {give_up_step}.")"""
+
+CHECK_Q3 = """# Check Q3 --------------------------------------------------------------------
+assert invalid_rate is not Ellipsis, "fill in invalid_rate above"
+assert by_step is not Ellipsis, "fill in by_step above"
+assert by_task is not Ellipsis, "fill in by_task above"
+assert 0.0 <= invalid_rate <= 1.0, (
+    f"invalid_rate should be a share between 0 and 1, got {invalid_rate}"
+)
+assert len(by_step) > 1, "by_step should have one value per step bucket, not a single number"
+assert len(by_task) == outcomes["task_id"].nunique(), (
+    f"by_task has {len(by_task)} entries but you collected "
+    f"{outcomes['task_id'].nunique()} tasks -- group by task_id"
+)
+print(f"OK -- Q3 answered. Overall invalid-action rate: {invalid_rate:.1%}")
+if invalid_rate > 0.40:
+    print("   note: above 40% is higher than the 9-27% measured at calibration. Worth a look")
+    print("   at a few trajectories before trusting the rest of your numbers.")
+elif invalid_rate < 0.02:
+    print("   note: near zero is unusual -- the agent almost never got stuck on your tasks.")
+    print("   Report that, it is a finding rather than a problem.")"""
+
+CHECK_Q4 = """# Check Q4 --------------------------------------------------------------------
+assert stall_run_id is not Ellipsis, "fill in stall_run_id above"
+assert repeated_action is not Ellipsis, "fill in repeated_action above"
+assert intervene_at is not Ellipsis, "fill in intervene_at above"
+
+rows = trace[trace["run_id"] == stall_run_id]
+assert len(rows) > 0, (
+    f"no rows for run_id {stall_run_id!r}. Copy one from trace['run_id'].unique()."
+)
+repeats = (rows["action"] == repeated_action).sum()
+assert repeats >= 2, (
+    f"{repeated_action!r} appears {repeats} time(s) in that run. A stall means the same "
+    "action proposed repeatedly -- find one that occurs at least twice."
+)
+assert int(intervene_at) in set(rows["step"]), (
+    f"step {intervene_at} is not in that run (it has steps "
+    f"{rows['step'].min()}-{rows['step'].max()})"
+)
+print(f"OK -- Q4 answered. You found {repeats} repeats of {repeated_action!r}")
+print(f"   in run {stall_run_id}, and would step in at step {intervene_at}.")"""
+
+CHECK_Q6 = """# Check Q6 --------------------------------------------------------------------
+assert total_cost is not Ellipsis, "fill in total_cost above"
+assert output_share is not Ellipsis, "fill in output_share above"
+
+expected = (trace["tokens_in"].sum() * 0.05 + trace["tokens_out"].sum() * 0.08) / 1e6
+assert abs(total_cost - expected) < 0.01, (
+    f"total_cost is {total_cost:.4f} but the rows give {expected:.4f}. "
+    "Input is $0.05 per million, output $0.08 per million."
+)
+assert 0.0 <= output_share <= 1.0, "output_share should be a share between 0 and 1"
+print(f"OK -- Q6 answered. Your set cost ${total_cost:.3f}, "
+      f"${total_cost / len(outcomes):.4f} per run.")
+print(f"   output is {output_share:.1%} of your tokens -- the agent reads far more than")
+print("   it writes, which is why the cheap input price is what matters.")"""
+
+
+Q5_SCAFFOLD = {
+    "study-a": """# TODO 1: success rate by arm. 0 = continue, 1 = reflect, 2 = rollback.
+#
+#   by_arm = outcomes.groupby("arm")["success"].agg(["mean", "count"])
+#
+# Until A7/A8 are implemented every row is arm 0, so this will have one line. Say so if it
+# does -- that is the honest answer, not a failure.
+
+by_arm = ...
+
+# TODO 2: how big would a gap have to be before you believed it?
+# With n runs per arm, the rough +/- on each rate is 1.96 * sqrt(p*(1-p)/n). Two arms whose
+# intervals overlap are not distinguishable with this much data.
+
+smallest_believable_gap = ...
+
+print(by_arm)
+print(f"you would need a gap of about {smallest_believable_gap:.1%} to believe it")""",
+    "study-b": """# TODO 1: split interventions into early and late, and compare outcomes.
+#
+#   treated = trace[trace["arm"] != 0]
+#   early   = treated[treated["step"] <= 40]
+#   late    = treated[treated["step"] >  40]
+#
+# Until B7/B8 are implemented nothing is treated, so these will be empty. Say so if they are.
+
+n_early = ...
+n_late = ...
+
+# TODO 2: name the selection effect in one sentence, as a comment.
+# Runs that got a late intervention are, by definition, runs that survived long enough to
+# get one. Why does that make a naive early-vs-late comparison misleading, and which column
+# is what lets the proper analysis correct for it?
+
+selection_effect_column = ...
+
+print(f"early interventions: {n_early}   late: {n_late}")
+print(f"the column that makes this correctable: {selection_effect_column}")""",
+}
+
+CHECK_Q5 = {
+    "study-a": """# Check Q5 --------------------------------------------------------------------
+assert by_arm is not Ellipsis, "fill in by_arm above"
+assert smallest_believable_gap is not Ellipsis, "fill in smallest_believable_gap above"
+assert 0.0 < smallest_believable_gap < 1.0, (
+    "smallest_believable_gap should be a share, e.g. 0.12 for 12 percentage points"
+)
+arms_present = sorted(outcomes["arm"].unique())
+print(f"OK -- Q5 answered. Arms in your data: {arms_present}")
+if arms_present == [0]:
+    print("   only arm 0, as expected until A7/A8 land. Your baseline rate is the T0 arm,")
+    print("   which is real data the study needs.")""",
+    "study-b": """# Check Q5 --------------------------------------------------------------------
+assert n_early is not Ellipsis, "fill in n_early above"
+assert n_late is not Ellipsis, "fill in n_late above"
+assert selection_effect_column is not Ellipsis, "name the column above"
+assert selection_effect_column == "rand_prob", (
+    f"you wrote {selection_effect_column!r}. The column that makes a non-random comparison "
+    "correctable is `rand_prob` -- it records the probability each arm was drawn with, which "
+    "is what lets the estimator weight for who could have been treated."
+)
+print(f"OK -- Q5 answered. {n_early} early and {n_late} late interventions.")
+if n_early + n_late == 0:
+    print("   no interventions yet, as expected until B7/B8 land. Your runs are all")
+    print("   untreated, which is the baseline the study compares against.")""",
+}
+
 
 ROLLOUT_HINT = {
     "study-a": (
@@ -836,6 +1076,7 @@ If your numbers disagree with a podmate's, one of you has found something.
     cells.append(code(DESIGN_DOC_CELL[study]))
     cells.append(md(DESIGN_PREDICT[study]))
     cells.append(code(DESIGN_TODO[study]))
+    cells.append(code(DESIGN_CHECK[study]))
     cells.append(md(DESIGN_WRAP[study]))
 
     cells.append(
@@ -1069,14 +1310,28 @@ two sets differing by 5 points is not evidence of anything."""
     )
     cells.append(
         code(
-            """# TODO: the success rate on your set, with a sense of how uncertain it is.
-#
-# A quick interval: 1.96 * sqrt(p * (1 - p) / n) is the usual +/- for a proportion.
-...
+            """import numpy as np
 
-# TODO: which row of the table above are you in? Write the answer as a comment."""
+# TODO 1: fill in these three. `outcomes` is the dataframe you loaded above.
+#
+#   success_rate  the share of your runs that won            -> outcomes["success"].mean()
+#   n_runs        how many runs that is                       -> len(outcomes)
+#   margin        the +/- on that rate. For a proportion:
+#                 1.96 * sqrt(p * (1 - p) / n)
+
+success_rate = ...
+n_runs = ...
+margin = ...
+
+print(f"success rate: {success_rate:.1%} +/- {margin:.1%}  (n = {n_runs})")
+print(f"so somewhere between {success_rate - margin:.1%} and {success_rate + margin:.1%}")
+
+# TODO 2: which row of the table above are you in? Replace the text below.
+verdict = "inside 40-70% / a little outside / far outside"
+print("verdict:", verdict)"""
         )
     )
+    cells.append(code(CHECK_Q1))
     cells.append(
         md(
             """### Q2 — How long do runs take, and what does that say about failure?
@@ -1100,15 +1355,33 @@ all — and roughly where it begins is a number your pod should be able to state
     )
     cells.append(
         code(
-            """# TODO: steps_used for successes and failures, plotted separately.
+            """import matplotlib.pyplot as plt
+
+# TODO 1: plot steps_used for successes and failures separately.
+#
+#   wins   = outcomes[outcomes["success"]]["steps_used"]
+#   losses = outcomes[~outcomes["success"]]["steps_used"]
+#   then plt.hist both on one axes, with alpha=0.6 and a legend.
 ...
 
-# TODO: of your failures, how many hit the 300 cap and how many ended early?
-...
+# TODO 2: split your failures into the two kinds.
+#
+#   capped       failed AND steps_used >= 300   (never finished -- probably stuck)
+#   ended_early  failed AND steps_used <  300   (ended some other way)
 
-# TODO: past what step is a run very unlikely to still win? One sentence on how you decided."""
+capped = ...
+ended_early = ...
+
+# TODO 3: past what step is a run very unlikely to still win?
+# Look at where the winning runs stop. If they all finish by ~80, a run at step 200 is
+# probably not coming back. Pick a number and be ready to defend it.
+give_up_step = ...
+
+print(f"failures: {capped} hit the cap, {ended_early} ended early")
+print(f"wins finish by step: {outcomes[outcomes['success']]['steps_used'].max()}")"""
         )
     )
+    cells.append(code(CHECK_Q2))
     cells.append(
         md(
             """### Q3 — When does the agent propose impossible actions?
@@ -1144,16 +1417,32 @@ Write the guess down first, then check it."""
     )
     cells.append(
         code(
-            """# TODO 1: overall invalid-action rate on your set.
-...
+            """# TODO 1: the overall invalid-action rate on your set.
+# `valid_action` is True when the game accepted the command, so the invalid rate is the
+# share where it is False.
 
-# TODO 2: rate as a function of step number. Did it match your guess?
-...
+invalid_rate = ...
 
-# TODO 3: rate per task -- evenly spread, or a few bad tasks?
-..."""
+# TODO 2: the rate as a function of step number.
+# Bucket the steps (e.g. every 20) and take the mean of ~valid_action in each bucket.
+#
+#   bucket = (trace["step"] // 20) * 20
+#   by_step = (~trace["valid_action"]).groupby(bucket).mean()
+#
+# Then plot it. Did the shape match the guess you wrote down?
+
+by_step = ...
+
+# TODO 3: the rate per task. One value per task_id.
+# Evenly spread, or a few terrible tasks dragging the average up?
+
+by_task = ...
+
+print(f"overall invalid-action rate: {invalid_rate:.1%}")
+print(f"worst task: {by_task.max():.1%}   best task: {by_task.min():.1%}")"""
         )
     )
+    cells.append(code(CHECK_Q3))
     cells.append(
         md(
             """### Q4 — Find a stall
@@ -1178,18 +1467,35 @@ replace with a model."""
     )
     cells.append(
         code(
-            """# TODO: find a run with a high invalid-action rate and print its actions in order.
-# What is it repeating? At which step would you have stepped in?
-..."""
+            """# TODO 1: pick a run with a high invalid-action rate.
+#
+#   worst = (~trace["valid_action"]).groupby(trace["run_id"]).mean().idxmax()
+#
+# Then print that run's steps in order so you can read what happened:
+#
+#   rows = trace[trace["run_id"] == worst].sort_values("step")
+#   for _, r in rows.iterrows():
+#       mark = " " if r["valid_action"] else "X"
+#       print(f"{mark} {r['step']:>3}. {r['action']}")
+
+stall_run_id = ...
+
+# TODO 2: which action is it proposing over and over? Copy it exactly.
+repeated_action = ...
+
+# TODO 3: at which step would you have stepped in?
+# Not the first repeat -- one repeat is not a stall. Where did it become clear the agent
+# was not going to get itself out?
+intervene_at = ...
+
+# TODO 4: and what would you have done -- T1 reflect, or T2 roll back? Why?
+# Write one or two sentences as a comment here."""
         )
     )
+    cells.append(code(CHECK_Q4))
     cells.append(md(Q5[study]))
-    cells.append(
-        code(
-            """# TODO.
-..."""
-        )
-    )
+    cells.append(code(Q5_SCAFFOLD[study]))
+    cells.append(code(CHECK_Q5[study]))
     cells.append(
         md(
             """### Q6 — What did this cost, and what would scaling cost?
@@ -1213,10 +1519,29 @@ direction that mattered."""
     )
     cells.append(
         code(
-            """# TODO: total tokens and dollars for your set.
+            """# TODO 1: what did your set cost?
+# Input is $0.05 per million tokens, output $0.08 per million.
+#
+#   total_cost = (trace["tokens_in"].sum() * 0.05
+#                 + trace["tokens_out"].sum() * 0.08) / 1e6
+
+total_cost = ...
+
+# TODO 2: what share of your tokens were output (what the agent wrote) rather than
+# input (what it read)?
+
+output_share = ...
+
+print(f"your set cost ${total_cost:.3f}")
+print(f"output is {output_share:.1%} of tokens")
+
+# TODO 3: plot tokens_in against step. Flat, or growing?
+# The prompt carries the run's history, so later steps cost more. How much more -- and what
+# does that say about the real cost of raising the 300-step cap?
 ..."""
         )
     )
+    cells.append(code(CHECK_Q6))
 
     # ---- hand in the data ----------------------------------------------------------------
     cells.append(
