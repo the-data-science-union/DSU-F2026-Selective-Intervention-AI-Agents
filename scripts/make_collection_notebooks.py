@@ -478,18 +478,18 @@ Three people share this study and each runs one set. If two of you take set {set
 nobody takes another, the dataset ends up a third short — and nothing catches it until the pod
 tries to put the three sets together at the end.
 
-Your name is also what your runs are called on the dashboard, so `yourname` left unchanged
-makes three people's runs indistinguishable."""
+Your name is also what your runs are called on the dashboard, so leaving the placeholder in
+would make three people's runs indistinguishable."""
         )
     )
     cells.append(
         code(
-            f'''PERSON = "yourname"        # <-- your first name, lowercase
+            f'''PERSON = "your name here"        # <-- replace with your first name, lowercase
 
 STUDY = "{study}"
 SET_INDEX = {set_index}
 
-assert PERSON != "yourname", (
+assert PERSON != "your name here", (
     "Put your first name in PERSON above, then run this cell again."
 )
 assert PERSON.isalpha() and PERSON.islower(), (
@@ -769,8 +769,8 @@ So: open `si-collection`, group by **Group**, and the two studies separate into 
 three runs each. Filter by the `collection` tag to hide analysis runs. Every run carries the
 model id in its config, so "which model produced this" stays answerable later.
 
-The run is named `<study>-<yourname>-collection-set-{set_index}`, so put your real first name
-below — the cell refuses to continue with the placeholder."""
+The run is named `<study>-<your name>-collection-set-{set_index}`, using the name you put in
+the claim cell at the top of this notebook."""
         )
     )
     cells.append(
