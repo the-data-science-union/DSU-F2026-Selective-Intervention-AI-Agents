@@ -53,35 +53,48 @@ DESIGN_INTRO = {
         "Study A rewinds a run to an earlier step and tries each arm from there. **Which** steps "
         "you rewind to decides what the dataset can measure: if the rule never picks late steps, "
         '"intervening late" is unmeasurable, and no amount of collection fixes it afterwards.\n\n'
-        "`choose_branch_points` is that rule. Check it before you depend on it."
+        "`choose_branch_points` is that rule, and **you are writing it**. It is task A7."
     ),
     "study-b": (
         "Study B rolls a die every few steps to decide whether to intervene. Two numbers set "
         "everything: how often a decision point occurs, and the probability `p` of intervening "
         "at one. Together they decide how many intervened decision points the whole study ends "
         "up with -- and if that number is too small, the estimator has nothing to work with.\n\n"
-        "Check them before you depend on them."
+        "`is_decision_point` and `sample_intervention` decide both, and **you are writing "
+        "them**. They are tasks B7 and B8."
     ),
 }
 
 DESIGN_PROMISES = {
     "study-a": (
-        "Three promises the function makes, which the cells below test:\n\n"
+        "Three promises your implementation has to keep. The checker tests each one:\n\n"
         "- **Distinct** steps, sorted ascending.\n"
-        "- **One early, one late** -- one from the first half of the run, one from the second.\n"
+        "- **One early, one late** -- one from the first half of the run, one from the second. "
+        "The midpoint is `run_length // 2`.\n"
         "- **Never step 0 and never the final step.** Nothing has happened at step 0, and there "
-        "is no future left to change at the end."
+        "is no future left to change at the end.\n\n"
+        "Use the `rng` that is passed in -- not `random.choice`, not a fresh `Random()`. A "
+        "given seed has to give the same answer on every machine, or your podmates cannot "
+        "reproduce your runs."
     ),
     "study-b": (
-        "The detail that matters most: `sample_intervention` returns **(arm, probability)**, not "
-        "just an arm. That probability is `rand_prob` in your rows. It is what makes the whole "
-        "analysis causal, and it is silent when wrong."
+        "The detail that matters most: `sample_intervention` returns **(arm, probability)**, "
+        "and that probability is the **marginal** probability of the arm it returned -- not "
+        "the probability given that an intervention happened.\n\n"
+        "With `p = 0.15` over two arms:\n\n"
+        "| returned | probability |\n|---|---|\n"
+        "| `T0_CONTINUE` | 0.85 |\n| `T1_REFLECT` | 0.075 |\n| `T2_ROLLBACK` | 0.075 |\n\n"
+        "Returning 0.5 for T1 is the natural mistake and it is wrong: 0.5 is its share *of the "
+        "interventions*, not its probability at a decision point. Every treated row would be "
+        "reweighted by the wrong factor, every estimate biased, and nothing would error."
     ),
 }
 
 DESIGN_DOC_CELL = {
     "study-a": (
-        "from si.studies.study_a import choose_branch_points\n\nprint(choose_branch_points.__doc__)"
+        "from si.studies.study_a import DEFAULT_ARMS, choose_branch_points\n\n"
+        "# The contract you are implementing against.\n"
+        "print(choose_branch_points.__doc__)"
     ),
     "study-b": (
         "from si.studies.study_b import DEFAULT_CAP, DEFAULT_P, is_decision_point\n\n"
@@ -92,148 +105,125 @@ DESIGN_DOC_CELL = {
 
 DESIGN_PREDICT = {
     "study-a": (
-        "**Predict before you run the next cell.** Over 200 different seeds at a 300-step run, "
-        "what fraction of the *first* branch point do you expect to land in the early half? "
-        "Write your guess down, then check it. A guess you got wrong is more informative than "
-        "one you got right."
+        "### Write it\n\n"
+        "Fill in the function below. The full specification is `tests/test_study_a.py` -- "
+        "those tests are the acceptance criteria. Work in this cell first; the checker "
+        "underneath gives faster feedback than pytest does."
     ),
     "study-b": (
-        "**Predict before you run the next cell.** A 300-step run with a decision point every "
-        "3 steps has how many decision points? At p = 0.15 with a cap of 2 interventions per "
-        "run, how many actually fire? Guess both, then check."
+        "### Write them\n\n"
+        "Fill in both functions below. The full specification is `tests/test_study_b.py` -- "
+        "those tests are the acceptance criteria. Work in this cell first; the checkers "
+        "underneath give faster feedback than pytest does."
     ),
 }
 
 DESIGN_TODO = {
     "study-a": """import random
 
-import pandas as pd
 
-# TODO 1: collect branch points for 200 seeds at run_length = 300.
-#
-#   rows = []
-#   for seed in range(200):
-#       early, late = choose_branch_points(300, 2, random.Random(seed))
-#       rows.append({"seed": seed, "early": early, "late": late})
-#   points = pd.DataFrame(rows)
+def my_choose_branch_points(run_length, n_points, rng):
+    \"\"\"Pick the steps to branch from: one early, one late.\"\"\"
+    # TODO: implement this. A sketch, if you want one:
+    #
+    #   1. refuse a negative n_points (raise ValueError)
+    #   2. eligible steps are 1 .. run_length - 2   (never 0, never the last)
+    #   3. midpoint = run_length // 2
+    #   4. split eligible into steps below the midpoint and steps at or above it
+    #   5. take one from each half with rng.choice, return them sorted
+    #   6. if a half is empty (very short run), return fewer rather than raising
+    ...
 
-points = ...
 
-# TODO 2: does any early point reach the halfway mark (step 150)?
-# The rule promises one from each half, so this should be zero.
-
-early_past_half = ...
-
-# TODO 3: the smallest run_length that still returns 2 valid points.
-# Try range(2, 12) and see where it starts working.
-
-min_run_length = ...
-
-print(points.describe())
-print(f"early points at or past step 150: {early_past_half}")
-print(f"shortest run that still gives 2 points: {min_run_length}")
-
-# TODO 4: plot both columns as histograms on one axes, so you can see the separation.
-...""",
+for seed in range(3):
+    print(seed, my_choose_branch_points(40, 2, random.Random(seed)))""",
     "study-b": """import random
 
-import pandas as pd
+from si.agent.interventions import Intervention
 
-# TODO 1: how many decision points does a 300-step run have?
-# A decision point every `decision_every_n_steps` steps, starting at that step.
 
-n_decision_points = ...
+def my_is_decision_point(step, every=3, start=3):
+    \"\"\"Whether the supervisor may act at this step.\"\"\"
+    # TODO: True at start, start+every, start+2*every, ...  Never before start.
+    ...
 
-# TODO 2: simulate 300 runs of length 300 at p = 0.10, 0.15 and 0.20.
-# For each p, record the mean interventions per run and the share of runs that hit the
-# 2-per-run cap. A high cap-hit share means the cap, not p, is setting your rate.
-#
-#   results = {}
-#   for p in (0.10, 0.15, 0.20):
-#       ...
-#   sim = pd.DataFrame(results).T
 
-sim = ...
+def my_sample_intervention(rng, p=0.15, arms=None, n_so_far=0, cap=2):
+    \"\"\"Draw an arm, and return it with the probability it was drawn with.\"\"\"
+    arms = DEFAULT_ARMS if arms is None else arms
+    # TODO: implement this. A sketch:
+    #
+    #   1. refuse p outside [0, 1] and an empty arms (raise ValueError)
+    #   2. at or past the cap -> (Intervention.T0_CONTINUE, 1.0)
+    #      continuing is then certain, not a coin toss, and the probability must say so
+    #   3. draw rng.random(); if it is >= p -> (Intervention.T0_CONTINUE, 1.0 - p)
+    #   4. otherwise rng.choice an arm and return it with p / len(arms)
+    #
+    # Step 4 is the one to get right: that probability is MARGINAL, not conditional.
+    ...
 
-# TODO 3: pool every intervention from your simulation and compare the OBSERVED rate to
-# the p you asked for. They should agree closely.
 
-observed_rate = ...
-asked_for = 0.15
-
-print(f"decision points in a 300-step run: {n_decision_points}")
-print(sim)
-print(f"observed {observed_rate:.3f} vs asked for {asked_for:.3f}")""",
+print("decision points in 0..20:", [s for s in range(21) if my_is_decision_point(s)])
+print("a few draws:", [my_sample_intervention(random.Random(s))[0].name for s in range(6)])""",
 }
 
-# A wrong design parameter is not visible in the collected data -- it just makes the study
-# measure something other than what it says. These checks catch that before collection.
+# The checker runs the member's function against a known-correct one over many seeds. Property
+# assertions alone ("returns a list of length 2") pass plenty of wrong answers; the failures
+# that matter here are statistical and silent.
 DESIGN_CHECK = {
-    "study-a": """# Check Part 3b ---------------------------------------------------------------
-assert points is not Ellipsis, "fill in points above"
-assert early_past_half is not Ellipsis, "fill in early_past_half above"
-assert min_run_length is not Ellipsis, "fill in min_run_length above"
-assert len(points) == 200, f"expected 200 seeds, got {len(points)}"
-assert (points["early"] < points["late"]).all(), (
-    "every early point should come before its late point -- the rule returns them sorted"
-)
-assert (points["early"] > 0).all(), "step 0 is not a valid branch point: nothing has happened"
-assert early_past_half == 0, (
-    f"{early_past_half} early point(s) landed at or past step 150. The rule promises one "
-    "from each half. If this fires, stop and tell the lead before collecting."
-)
-assert 2 <= min_run_length <= 12, (
-    f"min_run_length of {min_run_length} looks wrong -- try range(2, 12) and find where "
-    "the rule starts returning 2 points"
-)
-print("OK -- the branch-point rule behaves as promised.")
-print(f"   early: {points['early'].min()}-{points['early'].max()}   "
-      f"late: {points['late'].min()}-{points['late'].max()}")""",
-    "study-b": """# Check Part 3b ---------------------------------------------------------------
-assert n_decision_points is not Ellipsis, "fill in n_decision_points above"
-assert sim is not Ellipsis, "fill in sim above"
-assert observed_rate is not Ellipsis, "fill in observed_rate above"
-assert 50 <= n_decision_points <= 150, (
-    f"{n_decision_points} decision points in a 300-step run looks wrong. With one every "
-    "3 steps you should get roughly 100."
-)
-assert abs(observed_rate - asked_for) < 0.03, (
-    f"you asked for p={asked_for} but observed {observed_rate:.3f}. These should agree "
-    "closely. If they do not, the randomization is not doing what the config says -- that "
-    "would make every estimate non-causal, so stop and tell the lead."
-)
-print("OK -- the randomization matches what the config asks for.")
-print(f"   {n_decision_points} decision points per run, observed rate {observed_rate:.3f}")""",
+    "study-a": """from si.studies.validate import check_choose_branch_points
+
+report = check_choose_branch_points(my_choose_branch_points)
+print(report)""",
+    "study-b": """from si.studies.validate import check_is_decision_point, check_sample_intervention
+
+print(check_is_decision_point(my_is_decision_point))
+print()
+print(check_sample_intervention(my_sample_intervention))""",
 }
 
 DESIGN_WRAP = {
     "study-a": (
-        "**Write down what you found**, in one or two sentences each:\n\n"
-        "1. Are the early and late halves cleanly separated? Quote the numbers.\n"
-        "2. What is the minimum run length for two branch points, and what happens below it?\n"
+        "When the checker passes, paste your function body into "
+        "`src/si/studies/study_a.py`, replacing the `raise NotImplementedError` line, then "
+        "run:\n\n"
+        "```bash\npytest tests/test_study_a.py -q\n```\n\n"
+        "Those tests are task A7's acceptance criteria. Delete the `xfail` marker at the top "
+        "of that file once they pass.\n\n"
+        "**Then write down**, a sentence each:\n\n"
+        "1. Are the early and late halves cleanly separated? Quote the checker's numbers.\n"
+        "2. What is the shortest run that still gives two branch points, and what happens "
+        "below it?\n"
         "3. Calibration settled on `medium` @ 300 steps. Given your answer to 2, is any real "
         "task at risk of being too short to branch?\n\n"
-        "Bring these to the pod meeting. If the three of you disagree, that is the first thing "
-        "to resolve -- before 200 tasks get collected on a rule nobody checked."
+        "Bring these to the pod meeting. If the three of you disagree, resolve it before 200 "
+        "tasks get collected on a rule nobody checked.\n\n"
+        "*Stuck after a real attempt? Ask in the pod channel -- there is a reference "
+        "implementation and the lead will point you to it. The hour spent getting there "
+        "yourself is the most useful hour in this notebook, so try first.*"
     ),
     "study-b": (
-        "**Write down what you found**, in one or two sentences each:\n\n"
-        "1. How many decision points does a 300-step run have, and how many interventions fire?\n"
-        "2. Which `p` would you recommend, and why? Use the cap-hit share in your argument.\n"
-        "3. At the study's planned number of runs, roughly how many intervened decision points "
-        "does the whole study get? Is that enough to estimate anything?\n\n"
-        "Write the answer to 3 down even if it is uncomfortable. A study that cannot answer its "
-        "own question is better found out now than after collection.\n\n"
-        "Bring these to the pod meeting and compare."
+        "When both checkers pass, paste your function bodies into "
+        "`src/si/studies/study_b.py`, replacing the `raise NotImplementedError` lines, then "
+        "run:\n\n"
+        "```bash\npytest tests/test_study_b.py -q\n```\n\n"
+        "Those are tasks B7 and B8's acceptance criteria. Delete the `xfail` marker once they "
+        "pass.\n\n"
+        "**Then write down**, a sentence each:\n\n"
+        "1. How many decision points does a 300-step run have, and how many interventions "
+        "actually fire at p = 0.15 with a cap of 2?\n"
+        "2. At 250 runs, roughly how many intervened decision points does the whole study "
+        "get? Is that enough to estimate anything?\n"
+        "3. In your own words: why must the probability be marginal rather than conditional? "
+        "If you can explain this one clearly, you understand the study.\n\n"
+        "Write down the answer to 2 even if it is uncomfortable. A study that cannot answer "
+        "its own question is better found out now than after collection.\n\n"
+        "*Stuck after a real attempt? Ask in the pod channel -- there is a reference "
+        "implementation and the lead will point you to it. The hour spent getting there "
+        "yourself is the most useful hour in this notebook, so try first.*"
     ),
 }
 
-# --- validation cells for the analysis questions -------------------------------------------
-#
-# Every TODO gets one of these. They are not marking: they catch the mistakes that make an
-# answer wrong in a way the member cannot see -- a rate computed over the wrong rows, a margin
-# of zero, a filter that silently matched nothing. The message says what is wrong and what to
-# look at, never just "failed".
 
 CHECK_Q1 = """# Check Q1 --------------------------------------------------------------------
 assert success_rate is not Ellipsis, "fill in success_rate above"
