@@ -9,6 +9,9 @@
 
 ## Collecting your set
 
+**Read [`../COLLECTION_PHASE.md`](../COLLECTION_PHASE.md) first** — it covers what
+this phase is, both studies, the agent, and where results go.
+
 The three of you each own one third of the tasks. Open the notebook for your set:
 
 | Set | Owner | Notebook | Guide |

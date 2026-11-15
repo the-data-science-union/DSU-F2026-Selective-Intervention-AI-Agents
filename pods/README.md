@@ -1,5 +1,10 @@
 # pods/
 
+> **New here? Start with [COLLECTION_PHASE.md](COLLECTION_PHASE.md)** — one read-first
+> document covering both pods: what the two studies are, how the ReAct agent works, how
+> the 200 tasks divide among six people, where results go, and which model everyone
+> shares.
+
 Each team's working space: experiment scripts and notes. Shared code lives in `src/si/`, not
 here — once something here is worth reusing, it moves into `src/si/` by PR with tests.
 

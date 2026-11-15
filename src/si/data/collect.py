@@ -34,14 +34,49 @@ from typing import Any
 from si.data.schema import OUTCOME_COLUMNS, TRACE_COLUMNS
 from si.paths import get_paths
 
-__all__ = ["CollectionStore", "collection_dir"]
+__all__ = ["CollectionStore", "collection_dir", "results_dir"]
 
 TRACE_FILE = "trace.jsonl"
 OUTCOME_FILE = "outcomes.jsonl"
 
+# Collected rows live in the repo, not in `outputs/`.
+#
+# `outputs/` is gitignored, which is right for run folders and scratch but wrong for the thing
+# the project exists to produce. A member works on their own branch, collects their third of a
+# study, and opens a pull request: the rows should ride along with it, so merging to `main`
+# accumulates the dataset instead of leaving it on six laptops.
+#
+# Size is why this is safe: a trace row is ~580 bytes, so a member's 67-task set is ~19 MB and
+# the whole project ~97 MB -- under GitHub's 100 MB per-file limit, and JSONL compresses well.
+RESULTS_ROOT = "results"
+
+
+def results_dir(study: str, set_index: int, root: Path | None = None) -> Path:
+    """Where a member's collected rows live **inside the repo**, so a PR carries them.
+
+    Args:
+        study: `"study-a"` or `"study-b"`.
+        set_index: 1-based set number.
+        root: repo root. Defaults to the project root.
+
+    Returns:
+        `results/<study>/set-<n>/`, created if missing.
+
+    Examples:
+        >>> results_dir("study-a", 2).name
+        'set-2'
+    """
+    base = Path(root) if root is not None else get_paths().repo_root
+    out = base / RESULTS_ROOT / study / f"set-{set_index}"
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
 
 def collection_dir(label: str, root: Path | None = None) -> Path:
-    """Where one member's collection lives.
+    """Where one member's collection lives, by set label.
+
+    Prefer `results_dir` for real collection: it puts rows inside the repo so a pull request
+    carries them. This stays for scratch and for tests that want a temporary directory.
 
     Args:
         label: the set label, e.g. `study-a-set-2`. Comes from `Partition.label`, so the
@@ -49,7 +84,7 @@ def collection_dir(label: str, root: Path | None = None) -> Path:
         root: parent directory. Defaults to the project's outputs dir.
 
     Returns:
-        `<outputs>/collections/<label>/`, created if missing.
+        `<root>/collections/<label>/`, created if missing.
     """
     base = root if root is not None else get_paths().outputs_dir
     out = Path(base) / "collections" / label
@@ -112,8 +147,30 @@ class CollectionStore:
 
     @classmethod
     def open(cls, label: str, root: Path | None = None) -> CollectionStore:
-        """Open (or create) the store for a set label such as `study-a-set-2`."""
+        """Open (or create) a scratch store for a set label such as `study-a-set-2`.
+
+        Writes under `outputs/`, which is gitignored. Use `for_member` for real collection.
+        """
         return cls(collection_dir(label, root=root))
+
+    @classmethod
+    def for_member(cls, study: str, set_index: int, root: Path | None = None) -> CollectionStore:
+        """Open the store a member collects into: `results/<study>/set-<n>/`.
+
+        This is the one members call. The directory is **tracked by git**, so the rows travel
+        with the pull request and merging to `main` builds up the dataset. Collection is still
+        resumable: re-opening the same store skips every task that already has an outcome row.
+
+        Args:
+            study: `"study-a"` or `"study-b"`.
+            set_index: which set, 1-based.
+            root: repo root. Defaults to the project root.
+
+        Examples:
+            >>> CollectionStore.for_member("study-a", 2).dir.name
+            'set-2'
+        """
+        return cls(results_dir(study, set_index, root=root))
 
     # --- resume ---------------------------------------------------------------------------
 

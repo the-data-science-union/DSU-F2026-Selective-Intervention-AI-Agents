@@ -12,15 +12,63 @@ pods/study-b/collection/collect_set_1.ipynb
 
 ## Before you start
 
-You need a `.env` with the model endpoint and your W&B key. The lead gives you these. Check it
-works:
+Four steps, about ten minutes. Do them in order.
+
+**1. Install the project.**
+
+```bash
+make install
+```
+
+**2. Put the keys in place.** Running the agent calls a model over the internet, which costs
+money and needs a key. The lead has one account and everyone shares it. The keys are not in the
+repo, because secrets never go into git — so you add them by hand, once.
+
+Ask the lead for these four values (they are in the pod channel), then:
+
+```bash
+cp .env.example .env
+open -e .env          # or: nano .env
+```
+
+Paste the values in, and set `LLM_MODE=record`:
+
+```
+LLM_BASE_URL=...
+LLM_API_KEY=...
+LLM_MODEL=...
+LLM_MODE=record
+WANDB_API_KEY=...
+```
+
+`record` means every reply gets saved locally, so re-running a task you have already run costs
+nothing.
+
+**3. Check it works.**
 
 ```bash
 make check-llm
 ```
 
-Five checks should pass, ending with `All checks passed`. If any fail, stop and ask — nothing
-below works without it.
+Five checks should pass, ending with `All checks passed`. If any fail, stop and ask in the pod
+channel — nothing below works without this.
+
+**4. Generate the tasks.**
+
+```bash
+make data
+```
+
+Takes a few seconds and skips anything already there, so running it twice is harmless.
+
+**5. Make your own branch.** A branch is your own copy of the project to work in, so your
+changes cannot overwrite a podmate's. Replace `yourname` with your first name:
+
+```bash
+git checkout -b study-b/yourname/set-1
+```
+
+Check it worked with `git branch --show-current`. It should print your branch, not `main`.
 
 ## What you are collecting, and why
 
@@ -99,17 +147,29 @@ resume; a fully-collected broken set has to be thrown away.
 
 ## When you finish
 
-Part 6 of the notebook is your own analysis — success rate, run lengths, invalid actions, what
+Part 6 of the notebook is your own analysis -- success rate, run lengths, invalid actions, what
 it cost. Work through it; the questions are real ones, not busywork.
 
-Then write up what you found:
+Then write a short note in `pods/study-b/notes/yourname-set-1.md` -- three or four
+paragraphs. The most valuable thing you can write is anything that looked wrong, because you
+are the only person who watched these runs happen.
 
-```
-pods/study-b/notes/<yourname>-set-1.md
+Then open a pull request. Replace `yourname` with your first name:
+
+```bash
+git add results/study-b/set-1/
+git add pods/study-b/collection/collect_set_1.ipynb
+git add pods/study-b/notes/yourname-set-1.md
+git commit -m "study-b: collect set 1"
+git push -u origin study-b/yourname/set-1
 ```
 
-Three or four paragraphs. The most valuable thing you can write is anything that looked wrong,
-because you are the only person who watched these runs happen.
+Then open the repo on GitHub and click **Compare & pull request**, and ask one podmate to
+review. Restart & Run All before you commit, so the notebook's outputs come from one clean pass.
+
+**Your rows are in the pull request too.** They live in `results/study-b/set-1/`,
+inside the repo, so they travel with your branch. When all six branches have merged, `main`
+holds the complete dataset for both studies -- nobody assembles it by hand.
 
 ## Reference
 

@@ -226,7 +226,6 @@ def code(text: str, n: int = 0) -> dict:
 
 
 def build(study: str, set_index: int) -> dict:
-    label = f"{study}-set-{set_index}"
     other_sets = [i for i in SETS if i != set_index]
     cells: list[dict] = []
 
@@ -268,15 +267,23 @@ LLM_MODEL=...
 WANDB_API_KEY=...
 ```
 
-**2.** In the repo root, make your own `.env` from the template and paste them in:
+**2.** Put them where the notebook can find them. Two ways, depending on where you run:
+
+**On your own laptop** — make a `.env` file in the repo root:
 
 ```bash
 cp .env.example .env
 open -e .env          # or: nano .env
 ```
 
-Set `LLM_MODE=record` as well. That tells the client to call the real server and cache every
-reply, so re-running a task you have already run costs nothing.
+Paste the four values in and add `LLM_MODE=record`. That tells the client to call the real
+server and cache every reply, so re-running a task you have already done costs nothing.
+
+**On Google Colab** — there is no `.env`. Use Colab's **Secrets** panel instead: click the key
+icon in the left sidebar, add each of the four names (`LLM_BASE_URL`, `LLM_API_KEY`,
+`LLM_MODEL`, `WANDB_API_KEY`) with its value, and turn on the toggle for each so this notebook
+can read them. You also need `GH_TOKEN` there, which is how Colab clones the private repo —
+step 3 of the member setup guide covers getting one.
 
 **3.** Check it worked:
 
@@ -296,7 +303,45 @@ spending the project's budget.
 make data
 ```
 
-Generates the 200 TextWorld tasks. Run it once; it skips any you already have."""
+Generates the 200 TextWorld tasks. Run it once; it skips any you already have.
+
+### Start on your own branch
+
+A **branch** is your own copy of the project to work in. Everyone has one, so your changes
+cannot overwrite a podmate's. `main` is the shared copy — nobody edits it directly.
+
+Run this in a terminal, in the repo folder, replacing `yourname` with your first name:
+
+```bash
+git checkout -b {study}/yourname/set-{set_index}
+```
+
+So if you are Maya, that is exactly:
+
+```bash
+git checkout -b {study}/maya/set-{set_index}
+```
+
+You only do this once. To check it worked, run `git branch --show-current` — it should print
+your branch name, not `main`.
+
+When you finish, you open a **pull request** (PR): a request to copy your branch's changes into
+`main`, which a podmate reads first. Part 8 at the bottom gives you those commands too.
+
+### Where your data ends up (read this now, it changes the last step)
+
+Your results are saved as files on your own laptop. **They do not travel with the pull
+request** — the project deliberately keeps data files out of git, because six people committing
+large result files would collide constantly.
+
+So there are two separate hand-ins at the end, and you need both:
+
+| What | How | Where it goes |
+|---|---|---|
+| Your **rows** (the data) | Part 7, one cell | W&B, as a versioned upload |
+| Your **notebook + note** | Part 8, a pull request | `main`, after review |
+
+If you only do the pull request, your data never reaches anyone."""
         )
     )
 
@@ -361,11 +406,23 @@ print("si imported from:", pathlib.Path(si.__file__).parent)"""
         code(
             """# Step 3 of 3: load your keys and call the model once.
 #
-# load_dotenv() reads the .env file you made and puts those values in the environment.
-# LLMClient.from_env() then builds a client from them -- it never takes a key as an argument,
-# so a key cannot end up written into a notebook cell by accident.
+# Locally: load_dotenv() reads the .env file you made.
+# On Colab: there is no .env, so the keys come from Colab's Secrets panel instead (the key icon
+# in the left sidebar). Add each one there with the same name, and switch its toggle on.
+#
+# Either way LLMClient.from_env() reads them from the environment and never takes a key as an
+# argument, so a key cannot end up written into a notebook cell by accident.
 from dotenv import load_dotenv
 load_dotenv()
+
+if IN_COLAB:
+    from google.colab import userdata
+    for key in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "WANDB_API_KEY"):
+        try:
+            os.environ[key] = userdata.get(key)
+        except Exception:
+            print(f"  missing Colab secret: {key}  (add it in the key icon, left sidebar)")
+    os.environ.setdefault("LLM_MODE", "record")
 
 from si.agent.llm_client import LLMClient
 
@@ -791,7 +848,7 @@ Your set is tens of tasks and a few hours. Laptops sleep, kernels restart, peopl
 So collection is **resumable**: rows are appended to disk one task at a time, and when you come
 back it picks up where it stopped.
 
-Two files under `outputs/collections/{label}/`:
+Two files under `results/{study}/set-{set_index}/`:
 
 | File | What |
 |---|---|
@@ -799,14 +856,21 @@ Two files under `outputs/collections/{label}/`:
 | `outcomes.jsonl` | one line per finished run |
 
 A task counts as done only once its **outcome** row is written. So a task interrupted halfway
-gets re-run from the start rather than left in the dataset as half a trajectory."""
+gets re-run from the start rather than left in the dataset as half a trajectory.
+
+**These two files are the project's actual output**, and they live inside the repo rather than
+in a scratch folder. That means they travel with your pull request: when your branch merges,
+your third of the study lands on `main` alongside everyone else's. Six branches merge, and the
+dataset assembles itself.
+
+Nothing to upload, nothing to email. Collect, commit, open a PR."""
         )
     )
     cells.append(
         code(
             """from si.data.collect import CollectionStore
 
-store = CollectionStore.open(partition.label)
+store = CollectionStore.for_member(STUDY, SET_INDEX)
 
 print("writing to:", store.dir)
 print(store.progress(partition.tasks))"""
@@ -1154,32 +1218,101 @@ direction that mattered."""
         )
     )
 
+    # ---- hand in the data ----------------------------------------------------------------
+    cells.append(
+        md(
+            """---
+
+## Part 7 — Check what you are handing in
+
+Your rows are already in the right place. This cell just shows you what is there, so you can
+see it before you commit it."""
+        )
+    )
+    cells.append(
+        code(
+            """counts = store.counts()
+
+print("your files, inside the repo so they travel with your pull request:")
+print(" ", store.trace_path, f"({counts['trace_rows']:,} rows)")
+print(" ", store.outcome_path, f"({counts['outcomes']:,} rows)")
+print()
+print(store.progress(partition.tasks))"""
+        )
+    )
+
     # ---- wrap up ------------------------------------------------------------------------
     cells.append(
         md(
             f"""---
 
-## Write up what you found
+## Part 8 — Write a short note and open a pull request
 
-Put a short note in `pods/{study}/notes/<yourname>-set-{set_index}.md`. Three or four
-paragraphs, not a report:
+### Step 1: write the note
+
+Create a file at `pods/{study}/notes/yourname-set-{set_index}.md` — replacing `yourname` with
+your first name. Three or four paragraphs, not a report:
 
 - your success rate, and whether it sits in the 40–70% window
-- anything surprising in the trajectories
+- anything surprising you saw in the runs
 - one thing you would check if you had more budget
 - anything you think is wrong with the data you produced
 
-That last one matters most. You are the only person who watched these runs happen; if something
-looked off, you are the only one who can say so.
+That last point matters most. You are the only person who watched these runs happen. If
+something looked off, you are the only one who can say so.
 
-When the pod meets, the three of you compare notes and put the sets together. That combined
-dataset is what the intervention model trains on."""
+### Step 2: re-run the notebook cleanly
+
+In Jupyter: **Kernel → Restart Kernel and Run All Cells**.
+
+Why: what you hand in includes the printed output under each cell. After a long session those
+outputs come from many separate runs, some from code you have since changed. One clean pass
+makes them all consistent.
+
+(If you have already collected your set, this is quick — the collection cell skips every task
+that is already done.)
+
+### Step 3: send it up
+
+Four commands in a terminal, in the repo folder. Replace `yourname` with your first name in the
+first and last ones:
+
+```bash
+git add results/{study}/set-{set_index}/
+git add pods/{study}/collection/collect_set_{set_index}.ipynb
+git add pods/{study}/notes/yourname-set-{set_index}.md
+git commit -m "{study}: collect set {set_index}"
+git push -u origin {study}/yourname/set-{set_index}
+```
+
+What each one does:
+1. the three `git add` lines — pick what to hand in: your **rows**, your notebook, your note
+2. `git commit` — save them as one labelled change
+3. `git push` — send your branch to GitHub
+
+If `git push` complains that the branch does not exist, you are still on `main`. Run
+`git checkout -b {study}/yourname/set-{set_index}` first; your work comes with you.
+
+### Step 4: open the pull request
+
+Go to the repo on GitHub. There will be a banner about your branch with a **Compare & pull
+request** button. Click it, write a sentence about what you did, and request a review from one
+podmate.
+
+**What is in the PR:** your rows, your notebook with its outputs, and your note — everything.
+
+Once all six branches have merged, `main` holds the complete dataset: every task result for
+both studies. That is what the intervention model trains on, and it assembles itself as people
+merge. Nothing to upload separately."""
         )
     )
     cells.append(
         code(
             """run.finish()
-print("run closed. Your data is in:", store.dir)"""
+print("run closed.")
+print("  your rows   :", store.dir)
+print("  uploaded as :", partition.label)
+print("  next        : commit this notebook on your own branch and open a PR")"""
         )
     )
 
@@ -1245,15 +1378,63 @@ Everything you need is in one notebook:
 
 ## Before you start
 
-You need a `.env` with the model endpoint and your W&B key. The lead gives you these. Check it
-works:
+Four steps, about ten minutes. Do them in order.
+
+**1. Install the project.**
+
+```bash
+make install
+```
+
+**2. Put the keys in place.** Running the agent calls a model over the internet, which costs
+money and needs a key. The lead has one account and everyone shares it. The keys are not in the
+repo, because secrets never go into git — so you add them by hand, once.
+
+Ask the lead for these four values (they are in the pod channel), then:
+
+```bash
+cp .env.example .env
+open -e .env          # or: nano .env
+```
+
+Paste the values in, and set `LLM_MODE=record`:
+
+```
+LLM_BASE_URL=...
+LLM_API_KEY=...
+LLM_MODEL=...
+LLM_MODE=record
+WANDB_API_KEY=...
+```
+
+`record` means every reply gets saved locally, so re-running a task you have already run costs
+nothing.
+
+**3. Check it works.**
 
 ```bash
 make check-llm
 ```
 
-Five checks should pass, ending with `All checks passed`. If any fail, stop and ask — nothing
-below works without it.
+Five checks should pass, ending with `All checks passed`. If any fail, stop and ask in the pod
+channel — nothing below works without this.
+
+**4. Generate the tasks.**
+
+```bash
+make data
+```
+
+Takes a few seconds and skips anything already there, so running it twice is harmless.
+
+**5. Make your own branch.** A branch is your own copy of the project to work in, so your
+changes cannot overwrite a podmate's. Replace `yourname` with your first name:
+
+```bash
+git checkout -b {study}/yourname/set-{set_index}
+```
+
+Check it worked with `git branch --show-current`. It should print your branch, not `main`.
 
 ## What you are collecting, and why
 
@@ -1329,17 +1510,29 @@ resume; a fully-collected broken set has to be thrown away.
 
 ## When you finish
 
-Part 6 of the notebook is your own analysis — success rate, run lengths, invalid actions, what
+Part 6 of the notebook is your own analysis -- success rate, run lengths, invalid actions, what
 it cost. Work through it; the questions are real ones, not busywork.
 
-Then write up what you found:
+Then write a short note in `pods/{study}/notes/yourname-set-{set_index}.md` -- three or four
+paragraphs. The most valuable thing you can write is anything that looked wrong, because you
+are the only person who watched these runs happen.
 
-```
-pods/{study}/notes/<yourname>-set-{set_index}.md
+Then open a pull request. Replace `yourname` with your first name:
+
+```bash
+git add results/{study}/set-{set_index}/
+git add {nb_dir}/collect_set_{set_index}.ipynb
+git add pods/{study}/notes/yourname-set-{set_index}.md
+git commit -m "{study}: collect set {set_index}"
+git push -u origin {study}/yourname/set-{set_index}
 ```
 
-Three or four paragraphs. The most valuable thing you can write is anything that looked wrong,
-because you are the only person who watched these runs happen.
+Then open the repo on GitHub and click **Compare & pull request**, and ask one podmate to
+review. Restart & Run All before you commit, so the notebook's outputs come from one clean pass.
+
+**Your rows are in the pull request too.** They live in `results/{study}/set-{set_index}/`,
+inside the repo, so they travel with your branch. When all six branches have merged, `main`
+holds the complete dataset for both studies -- nobody assembles it by hand.
 
 ## Reference
 
