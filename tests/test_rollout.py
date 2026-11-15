@@ -14,11 +14,20 @@ from si.studies.rollout import rollout
 
 
 @pytest.fixture
-def task(tmp_path):
-    """One real TextWorld task, generated once for this module."""
+def task():
+    """One real TextWorld task.
+
+    Game files are not committed, so CI and a fresh clone have none. `list_tasks` raises rather
+    than returning an empty list when the games directory is absent entirely, so both cases are
+    caught here -- the same guard `tests/test_executor.py` uses.
+    """
+    pytest.importorskip("textworld")
     from si.env import list_tasks
 
-    tasks = list_tasks("textworld", "medium")
+    try:
+        tasks = list_tasks("textworld", "medium")
+    except (ValueError, FileNotFoundError):
+        pytest.skip("no medium tasks generated; run `make data`")
     if not tasks:
         pytest.skip("no medium tasks generated; run `make data`")
     return tasks[0]
