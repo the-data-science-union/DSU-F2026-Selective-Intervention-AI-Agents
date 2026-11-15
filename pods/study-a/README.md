@@ -14,14 +14,14 @@ this phase is, both studies, the agent, and where results go.
 
 The three of you each own one third of the tasks. Open the notebook for your set:
 
-| Set | Owner | Notebook | Guide |
-|---|---|---|---|
-| 1 | _unassigned_ | [`collection/collect_set_1.ipynb`](collection/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
-| 2 | _unassigned_ | [`collection/collect_set_2.ipynb`](collection/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
-| 3 | _unassigned_ | [`collection/collect_set_3.ipynb`](collection/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
+| Set | Notebook | Guide |
+|---|---|---|
+| 1 | [`collection/collect_set_1.ipynb`](collection/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
+| 2 | [`collection/collect_set_2.ipynb`](collection/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
+| 3 | [`collection/collect_set_3.ipynb`](collection/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
 
-**Put your name in the Owner column** at the first pod meeting, so nobody ends up doing a set
-twice and no set goes unrun.
+**Claim your set in the notebook itself.** The first cell asks for your name and will not
+let you past it; tell the pod which set you took so nobody doubles up.
 
 All three run the identical code on a different slice of tasks. The split is computed by
 `si.data.partition`, and the notebook checks that the three sets neither overlap nor leave a

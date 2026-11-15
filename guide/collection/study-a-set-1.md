@@ -70,6 +70,10 @@ git checkout -b study-a/yourname/set-1
 
 Check it worked with `git branch --show-current`. It should print your branch, not `main`.
 
+**6. Claim the set.** Open the notebook and run its very first cell, with your first name in
+it. It will not let you past the placeholder. Then tell your pod which set you took — if two
+people take the same one, the dataset ends up a third short and nobody finds out until the end.
+
 ## What you are collecting, and why
 
 You play a task until a chosen moment, then fork the run into three copies: one continues untouched (T0), one gets a reflect prompt (T1), one is rolled back a few steps (T2). All three start from the identical state.

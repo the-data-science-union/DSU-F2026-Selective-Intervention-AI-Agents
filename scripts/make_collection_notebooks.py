@@ -459,10 +459,55 @@ def build(study: str, set_index: int) -> dict:
     other_sets = [i for i in SETS if i != set_index]
     cells: list[dict] = []
 
-    # ---- header -------------------------------------------------------------------------
+    # ---- claim ---------------------------------------------------------------------------
+    #
+    # First cell in the notebook, before anything else, because an unclaimed set is the one
+    # failure that wastes a whole collection: two people run set 1 and nobody runs set 3, and
+    # nothing reveals it until the pod tries to pool and finds a third of the tasks missing.
+    # Claiming here rather than in a README means the claim travels with the pull request.
     cells.append(
         md(
             f"""# {STUDY_TITLE[study]} — set {set_index} of 3
+
+## Claim this set first
+
+Run the cell below with your name in it. **Do this before anything else**, and tell your pod
+which set you took.
+
+Three people share this study and each runs one set. If two of you take set {set_index} and
+nobody takes another, the dataset ends up a third short — and nothing catches it until the pod
+tries to put the three sets together at the end.
+
+Your name is also what your runs are called on the dashboard, so `yourname` left unchanged
+makes three people's runs indistinguishable."""
+        )
+    )
+    cells.append(
+        code(
+            f'''PERSON = "yourname"        # <-- your first name, lowercase
+
+STUDY = "{study}"
+SET_INDEX = {set_index}
+
+assert PERSON != "yourname", (
+    "Put your first name in PERSON above, then run this cell again."
+)
+assert PERSON.isalpha() and PERSON.islower(), (
+    f"PERSON should be your first name only, lowercase, no spaces -- got {{PERSON!r}}. "
+    "It becomes part of your W&B run name."
+)
+
+print(f"{{PERSON}} has claimed {study} set {set_index}.")
+print(f"Your runs will be named: {study}-{{PERSON}}-collection-set-{set_index}")
+print()
+print("Tell your pod, so nobody doubles up.")'''
+        )
+    )
+
+    # ---- header -------------------------------------------------------------------------
+    cells.append(
+        md(
+            f"""## What this notebook is
 
 This is your collection notebook. You and the other two people in your pod run the identical
 code; the only difference is which tasks you were given. You have **set {set_index}**, they have
@@ -730,18 +775,9 @@ below — the cell refuses to continue with the placeholder."""
     )
     cells.append(
         code(
-            f'''from si.tracking import init_run
+            f"""from si.tracking import init_run
 
-PERSON = "yourname"        # <-- CHANGE THIS to your first name, lowercase
-STUDY = "{study}"
-SET_INDEX = {set_index}
-
-assert PERSON != "yourname", (
-    "Put your own first name in PERSON above. Every run is named "
-    "<study>-<person>-<desc>, so leaving the default would make your runs "
-    "indistinguishable from your podmates' on the dashboard."
-)
-
+# PERSON, STUDY and SET_INDEX come from the claim cell at the top of this notebook.
 run = init_run(
     person=PERSON,
     desc="collection-set-{set_index}",
@@ -767,7 +803,7 @@ run = init_run(
 )
 print("your run :", run.name)
 print("project  : si-collection  (group:", STUDY + ")")
-print("watch it here:", run.url)'''
+print("watch it here:", run.url)"""
         )
     )
 
@@ -1750,6 +1786,10 @@ git checkout -b {study}/yourname/set-{set_index}
 ```
 
 Check it worked with `git branch --show-current`. It should print your branch, not `main`.
+
+**6. Claim the set.** Open the notebook and run its very first cell, with your first name in
+it. It will not let you past the placeholder. Then tell your pod which set you took — if two
+people take the same one, the dataset ends up a third short and nobody finds out until the end.
 
 ## What you are collecting, and why
 

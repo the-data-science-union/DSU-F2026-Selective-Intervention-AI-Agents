@@ -396,8 +396,10 @@ pass. `pytest tests/test_study_a.py` shows you exactly what is expected.
 interventions. That is useful data (it is the T0 arm, and it tells you the success rate on your
 tasks), and it is also how you learn the loop before the study logic complicates it.
 
-**Nobody is assigned to a set yet.** Both pod READMEs have an Owner column with three blank
-rows. Fill it in at the first meeting, or two people will run set 1 and nobody will run set 3.
+**Sets are claimed, not assigned.** The first cell of every notebook asks for your name and
+refuses to go further without it. Run it, then tell your pod which set you took — two people on
+set 1 and nobody on set 3 is the one mistake that costs a third of the dataset, and it does not
+surface until the pod tries to pool at the end.
 
 **The preregistration is unwritten.** Every decision it needs is made and measured; recording
 them is the lead's job, not yours.

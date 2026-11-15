@@ -70,6 +70,10 @@ git checkout -b study-b/yourname/set-3
 
 Check it worked with `git branch --show-current`. It should print your branch, not `main`.
 
+**6. Claim the set.** Open the notebook and run its very first cell, with your first name in
+it. It will not let you past the placeholder. Then tell your pod which set you took — if two
+people take the same one, the dataset ends up a third short and nobody finds out until the end.
+
 ## What you are collecting, and why
 
 You play each task once, straight through. Every few steps you roll a die: with probability `intervene_prob` the agent gets an intervention, otherwise it carries on. One run yields many small comparisons instead of one big one.
