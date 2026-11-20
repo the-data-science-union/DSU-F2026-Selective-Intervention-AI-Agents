@@ -53,7 +53,11 @@ DESIGN_INTRO = {
         "Study A rewinds a run to an earlier step and tries each arm from there. **Which** steps "
         "you rewind to decides what the dataset can measure: if the rule never picks late steps, "
         '"intervening late" is unmeasurable, and no amount of collection fixes it afterwards.\n\n'
-        "`choose_branch_points` is that rule, and **you are writing it**. It is task A7."
+        "`choose_branch_points` is that rule, and **you are writing it**. It is task A7. The "
+        "second function in this part, `assign_arms`, is task A8.\n\n"
+        "> **Do this part before Part 5.** The collection loop calls both of these functions, "
+        "so collection cannot run until they are written. It stops immediately and tells you "
+        "so, rather than wasting a task's worth of model calls first."
     ),
     "study-b": (
         "Study B rolls a die every few steps to decide whether to intervene. Two numbers set "
@@ -61,7 +65,11 @@ DESIGN_INTRO = {
         "at one. Together they decide how many intervened decision points the whole study ends "
         "up with -- and if that number is too small, the estimator has nothing to work with.\n\n"
         "`is_decision_point` and `sample_intervention` decide both, and **you are writing "
-        "them**. They are tasks B7 and B8."
+        "them**. They are tasks B7 and B8.\n\n"
+        "> **Do this part before Part 5.** The collection loop calls both of these "
+        "functions, so collection cannot run until they are written. It stops "
+        "immediately and tells you so, rather than wasting a task's worth of model "
+        "calls first."
     ),
 }
 
@@ -135,8 +143,23 @@ def my_choose_branch_points(run_length, n_points, rng):
     ...
 
 
+def my_assign_arms(arms=None, n_seeds=1):
+    \"\"\"One (arm, seed) pair per continuation to run from a branch point.\"\"\"
+    arms = DEFAULT_ARMS if arms is None else arms
+    # TODO: implement this. A sketch:
+    #
+    #   1. refuse an empty arms, and n_seeds < 1 (raise ValueError)
+    #   2. return one (arm, seed) pair per continuation: every arm, with seeds 0..n_seeds-1
+    #
+    # Seeds are deliberately THE SAME across arms. Seed k of T0 and seed k of T1 then share the
+    # model's sampling randomness, so a difference between them is the intervention rather than
+    # a different dice roll. Independent seeds per arm would throw that away for nothing.
+    ...
+
+
 for seed in range(3):
-    print(seed, my_choose_branch_points(40, 2, random.Random(seed)))""",
+    print(seed, my_choose_branch_points(40, 2, random.Random(seed)))
+print("continuations per branch point:", my_assign_arms())""",
     "study-b": """import random
 
 from si.agent.interventions import Intervention
@@ -171,10 +194,11 @@ print("a few draws:", [my_sample_intervention(random.Random(s))[0].name for s in
 # assertions alone ("returns a list of length 2") pass plenty of wrong answers; the failures
 # that matter here are statistical and silent.
 DESIGN_CHECK = {
-    "study-a": """from si.studies.validate import check_choose_branch_points
+    "study-a": """from si.studies.validate import check_assign_arms, check_choose_branch_points
 
-report = check_choose_branch_points(my_choose_branch_points)
-print(report)""",
+print(check_choose_branch_points(my_choose_branch_points))
+print()
+print(check_assign_arms(my_assign_arms))""",
     "study-b": """from si.studies.validate import check_is_decision_point, check_sample_intervention
 
 print(check_is_decision_point(my_is_decision_point))
@@ -1266,6 +1290,10 @@ print("OK — resume works: that task will be skipped next time.")"""
             """---
 
 ## Part 5 — Collect your set
+
+**Finish Part 3b first.** The loop below calls the functions you wrote there. If they are still
+placeholders it stops right away and says which one to go back to — it will not quietly collect
+data with no interventions in it.
 
 This is the long part. **You do not have to finish it in one sitting.**
 
