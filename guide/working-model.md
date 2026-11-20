@@ -15,8 +15,8 @@ Branch names say who is doing what:
 
 | Pattern | Example |
 |---|---|
-| `<team>/<name>/<desc>` | `study-a/maya/branch-points` |
-| `indiv/<name>/<desc>` | `indiv/maya/trace-features` |
+| `<team>/<name>/<desc>` | `study-a/yourname/branch-points` |
+| `indiv/<name>/<desc>` | `indiv/yourname/trace-features` |
 | `chore/<desc>`, `docs/<desc>` | `chore/bump-ruff` |
 
 Keep branches short-lived: one task, a few days. Long branches drift from `main` and become
@@ -38,7 +38,7 @@ Code usually starts in `pods/<team>/`, and once the team relies on it, moves int
 ## An experiment is a config plus a run
 
 ```bash
-make new-exp TEAM=study-a PERSON=maya NAME=branch_points   # creates the config and the script
+make new-exp TEAM=study-a PERSON=yourname NAME=branch_points   # creates the config and the script
 make run EXP=study-a/branch_points                         # runs it
 make run EXP=study-a/branch_points ARGS='seed=2'           # override a setting for one run
 ```

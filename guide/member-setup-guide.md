@@ -363,7 +363,7 @@ to the repo root.
 | `make data` | Generate the 200 TextWorld tasks. Skips ones you have. Does not download ALFWorld. |
 | `make check-llm` | Check the model endpoint end to end. Run this before collecting. |
 | `make run EXP=lead/env_smoke` | Run a registered experiment. Add `ARGS='seed=2'` to override config values. |
-| `make new-exp TEAM=study-a PERSON=maya NAME=branch_points` | Scaffold a new experiment. Week 2 onward. |
+| `make new-exp TEAM=study-a PERSON=yourname NAME=branch_points` | Scaffold a new experiment. Week 2 onward. |
 
 ---
 
@@ -372,10 +372,10 @@ to the repo root.
 Branch name is your name, a slash, then your notebook:
 
 ```bash
-git checkout -b maya/01-environment
+git checkout -b yourname/01-environment
 git add notebooks/intro/01_environment.ipynb
 git commit -m "intro: environment walkthrough"
-git push -u origin maya/01-environment
+git push -u origin yourname/01-environment
 ```
 
 Then open a pull request on GitHub against `main`. The exact steps are also in

@@ -70,7 +70,8 @@ measurement is what P2 does.
 
 ## The procedure
 
-1. Get the model served (`guide/compute.md`). You need a working `LLM_BASE_URL`.
+1. Have your keys in place (`guide/compute.md`) -- the model is a per-token API, so there is
+   nothing to serve. `make check-llm` should print `All checks passed`.
 
 2. Run the pilot. 30 episodes per cell, the real agent, no interventions:
 

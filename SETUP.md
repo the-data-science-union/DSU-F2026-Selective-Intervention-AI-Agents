@@ -110,7 +110,7 @@ Nobody needs the live model server to start: `LLM_MODE=replay` re-runs recorded 
 
 Team: `selective-intervention`. Projects: `si-collection` (data collection), `si-models` (training runs), `si-eval` (eval harness and leaderboards), `si-sandbox` (your experiments and mini-studies).
 
-- **Run name:** `<team>-<person>-<desc>`, built for you by `init_run`, e.g. `study-a-maya-branch-points`. In intro week pass `team="lead"` unless you have been given a study team.
+- **Run name:** `<team>-<person>-<desc>`, built for you by `init_run`, e.g. `study-a-yourname-branch-points`. In intro week pass `team="lead"` unless you have been given a study team.
 - **Group:** the experiment, e.g. `estimator-comparison`.
 - **job_type:** `collect`, `train`, `eval` or `analysis`.
 - **Tags:** your team is added automatically. Add your own, e.g. week (`wk1`).

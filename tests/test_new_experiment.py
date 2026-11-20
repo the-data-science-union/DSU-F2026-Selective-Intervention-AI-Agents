@@ -28,7 +28,7 @@ def fake_repo(tmp_path, monkeypatch):
 
 
 def test_creates_config_and_script(fake_repo, capsys):
-    assert main(["--team", "study-a", "--person", "maya", "--name", "branch_points"]) == 0
+    assert main(["--team", "study-a", "--person", "tester", "--name", "branch_points"]) == 0
     config = fake_repo / "configs" / "experiment" / "study-a" / "branch_points.yaml"
     script = fake_repo / "pods" / "study-a" / "experiments" / "branch_points.py"
     assert config.is_file()
@@ -37,7 +37,7 @@ def test_creates_config_and_script(fake_repo, capsys):
     text = config.read_text()
     assert "name: branch_points" in text
     assert "team: study-a" in text
-    assert "person: maya" in text
+    assert "person: tester" in text
     assert "entrypoint: pods/study-a/experiments/branch_points.py:main" in text
     assert "FILL_ME" not in text
 
@@ -45,22 +45,22 @@ def test_creates_config_and_script(fake_repo, capsys):
 def test_deprecated_pod_code_maps_to_a_team(fake_repo):
     """`make new-exp POD=p3` keeps working, writing into the study-a team folder."""
     with pytest.warns(DeprecationWarning):
-        assert main(["--team", "p3", "--person", "maya", "--name", "legacy"]) == 0
+        assert main(["--team", "p3", "--person", "tester", "--name", "legacy"]) == 0
     assert (fake_repo / "configs" / "experiment" / "study-a" / "legacy.yaml").is_file()
 
 
 def test_unknown_team_is_rejected(fake_repo, capsys):
-    assert main(["--team", "study-z", "--person", "maya", "--name", "x"]) == 1
+    assert main(["--team", "study-z", "--person", "tester", "--name", "x"]) == 1
     assert "Unknown team" in capsys.readouterr().err
 
 
 def test_refuses_to_overwrite(fake_repo, capsys):
-    main(["--team", "study-a", "--person", "maya", "--name", "dup"])
+    main(["--team", "study-a", "--person", "tester", "--name", "dup"])
     capsys.readouterr()
-    assert main(["--team", "study-a", "--person", "maya", "--name", "dup"]) == 1
+    assert main(["--team", "study-a", "--person", "tester", "--name", "dup"]) == 1
     assert "Refusing to overwrite" in capsys.readouterr().err
 
 
 def test_rejects_bad_names(fake_repo):
-    assert main(["--team", "study-a", "--person", "maya", "--name", "Bad-Name"]) == 1
+    assert main(["--team", "study-a", "--person", "tester", "--name", "Bad-Name"]) == 1
     assert main(["--team", "study-a", "--person", "Maya", "--name", "ok_name"]) == 1

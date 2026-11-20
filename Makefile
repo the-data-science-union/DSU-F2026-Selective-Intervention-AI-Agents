@@ -57,7 +57,7 @@ help:
 	@echo "Experiments"
 	@echo "  make run EXP=lead/env_smoke               run an experiment"
 	@echo "  make run EXP=study-a/foo ARGS='seed=2'    ...with overrides"
-	@echo "  make new-exp TEAM=study-a PERSON=maya NAME=branch_points"
+	@echo "  make new-exp TEAM=study-a PERSON=yourname NAME=branch_points"
 	@echo "                                            scaffold a new experiment"
 
 install:
@@ -104,7 +104,7 @@ ifndef EXP
 endif
 	${PY} -m si.run experiment=$(EXP) $(ARGS)
 
-# Scaffold a new experiment:  make new-exp TEAM=study-a PERSON=maya NAME=branch_points
+# Scaffold a new experiment:  make new-exp TEAM=study-a PERSON=yourname NAME=branch_points
 # POD= still works as a deprecated alias for TEAM=.
 new-exp:
 ifdef POD

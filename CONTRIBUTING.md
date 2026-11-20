@@ -52,7 +52,7 @@ The lead keeps the decision records that explain why.
 ## Branches and pull requests
 
 Branch names:
-- `<your-name>/<short-desc>`, e.g. `maya/01-environment`
+- `<your-name>/<short-desc>`, e.g. `yourname/01-environment`
 - `chore/<desc>` and `guide/<desc>` for housekeeping
 
 Never commit directly to `main`. Open a PR; it needs one approval and passing CI.

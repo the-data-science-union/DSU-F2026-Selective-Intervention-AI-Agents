@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scaffold a new experiment: one config and one script, both ready to run.
 
-    make new-exp TEAM=study-a PERSON=maya NAME=branch_points
+    make new-exp TEAM=study-a PERSON=yourname NAME=branch_points
 
 Creates:
     configs/experiment/study-a/branch_points.yaml   (from configs/experiment/_template.yaml)
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     config = (root / "configs" / "experiment" / "_template.yaml").read_text()
     # Drop the template's own "how to use this template" header from the generated file.
     config = config.replace(
-        "# Template for a new experiment. `make new-exp TEAM=study-a PERSON=maya "
+        "# Template for a new experiment. `make new-exp TEAM=study-a PERSON=yourname "
         "NAME=branch_points`\n"
         "# copies this to configs/experiment/study-a/branch_points.yaml and fills in the "
         "FILL_ME fields.\n",

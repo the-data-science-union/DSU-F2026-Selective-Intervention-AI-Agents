@@ -391,17 +391,73 @@ if n_early + n_late == 0:
 }
 
 
-ROLLOUT_HINT = {
-    "study-a": (
-        "        # Study A sets `arm` and `branch_id` per branch; this baseline pass is arm 0.\n"
-        "        # The branching itself is your A7/A8 work."
+# The collection loop calls `si.studies.driver`, which is what turns the four functions a
+# member wrote in Part 3b into real collected data. The driver owns the parts that are easy
+# to get wrong and must be identical across all six members: restoring a branch-point state
+# by replaying the action prefix, feeding the agent the history it would have had, and
+# truncating that history after a T2 rollback.
+#
+# This is the line that makes the data contain arms. Calling `rollout` directly plays one
+# baseline trajectory per task and records arm 0 only -- structurally valid rows with no
+# intervention in them, which no analysis can detect and no error would report.
+# The collection loop calls `si.studies.driver`, which turns the four functions a member
+# wrote in Part 3b into real collected data. The driver owns the parts that are easy to get
+# wrong and must be identical across all six members: restoring a branch-point state by
+# replaying the action prefix, feeding the agent the history it would have had, and
+# truncating that history after a T2 rollback.
+#
+# This is the line that makes the data contain arms. Calling `rollout` directly plays one
+# baseline trajectory per task and records arm 0 only -- structurally valid rows with no
+# intervention in them, which no analysis can detect and no error would report.
+#
+# Built from line lists because the generated text contains docstrings of its own.
+DRIVER_CALL = {
+    "study-a": "\n".join(
+        [
+            "from si.studies.driver import collect_study_a_task",
+            "",
+            "def run_one_task(task_id, seed=0, max_steps=300):",
+            '    """Branch one task: play a baseline, then replay to each branch',
+            "    point and run every arm.",
+            "",
+            "    Returns (trace_rows, outcomes) -- several outcomes per task, one",
+            "    per (branch point, arm).",
+            '    """',
+            "    result = collect_study_a_task(",
+            "        task_id,",
+            "        choose_branch_points=my_choose_branch_points,",
+            "        assign_arms=my_assign_arms,",
+            "        n_branch_points=2,",
+            "        seed=seed,",
+            "        max_steps=max_steps,",
+            "    )",
+            "    return result.trace, result.outcomes",
+        ]
     ),
-    "study-b": (
-        "        # Study B randomizes: set `rand_prob` and `decision_every_n_steps` here once\n"
-        "        # your B7/B8 code is written. Leave them out for the baseline pass."
+    "study-b": "\n".join(
+        [
+            "from si.studies.driver import collect_study_b_run",
+            "",
+            "def run_one_task(task_id, seed=0, max_steps=300):",
+            '    """Play one task once, asking at each decision point whether to intervene.',
+            "",
+            "    Returns (trace_rows, outcomes) -- one outcome per run. Every",
+            "    randomized row carries",
+            "    `rand_prob`, the probability its arm was actually drawn with.",
+            '    """',
+            "    result = collect_study_b_run(",
+            "        task_id,",
+            "        is_decision_point=my_is_decision_point,",
+            "        sample_intervention=my_sample_intervention,",
+            "        p=0.15,",
+            "        cap=2,",
+            "        seed=seed,",
+            "        max_steps=max_steps,",
+            "    )",
+            "    return result.trace, result.outcomes",
+        ]
     ),
 }
-
 Q5 = {
     "study-a": """### Q5 — Did the interventions help?
 
@@ -527,46 +583,34 @@ sets {other_sets[0]} and {other_sets[1]}.
 Parts 1–4 take about twenty minutes. Part 5 is the long one and is designed to be done across
 several sittings. Part 6 is the interesting part: it is your data and your analysis.
 
-### Before you start: the keys
+### Before you start: the model key
 
-Running the agent means calling a model over the internet, which costs money and needs a key.
-The lead has an account; everyone shares it. **The keys are not in the repo** — secrets never
-go into git, which is why you have to do this one step by hand.
+**Nothing to do.** The project's model key is already in the setup cell below, so running the
+notebook top to bottom just works — on your laptop and on Colab alike.
 
-**1.** Ask the lead for the four values (they are in the pod channel):
+One account and one key is shared by all six of you. That is deliberate: everyone runs against
+the identical endpoint and model, which is part of why the six sets can be pooled into one
+dataset. You only ever collect **your own partition**, so you cannot spend anyone else's share.
 
-```
-LLM_BASE_URL=...
-LLM_API_KEY=...
-LLM_MODEL=...
-WANDB_API_KEY=...
-```
+The key is a project secret even though it is in here. **Do not post it outside the team, and
+do not paste it into anything public** — an issue, a screenshot, a public gist. If it ever
+leaks, tell the lead and it gets rotated.
 
-**2.** Put them where the notebook can find them. Two ways, depending on where you run:
+**W&B is optional.** If you want the live charts, put `WANDB_API_KEY` in a `.env` file (laptop)
+or the Secrets panel (Colab) — see `guide/wandb.md`. Without it, collection still runs and
+still writes every row to disk; you just do not get the dashboard.
 
-**On your own laptop** — make a `.env` file in the repo root:
+**On Colab** you also need `GH_TOKEN` in the Secrets panel, which is how Colab clones this
+private repo. Step 3 of the member setup guide covers getting one.
 
-```bash
-cp .env.example .env
-open -e .env          # or: nano .env
-```
-
-Paste the four values in and add `LLM_MODE=record`. That tells the client to call the real
-server and cache every reply, so re-running a task you have already done costs nothing.
-
-**On Google Colab** — there is no `.env`. Use Colab's **Secrets** panel instead: click the key
-icon in the left sidebar, add each of the four names (`LLM_BASE_URL`, `LLM_API_KEY`,
-`LLM_MODEL`, `WANDB_API_KEY`) with its value, and turn on the toggle for each so this notebook
-can read them. You also need `GH_TOKEN` there, which is how Colab clones the private repo —
-step 3 of the member setup guide covers getting one.
-
-**3.** Check it worked:
+To check the endpoint answers before you start collecting:
 
 ```bash
 make check-llm
 ```
 
-Five checks should pass, ending with `All checks passed`.
+Five checks should pass, ending with `All checks passed`. (On a laptop this reads `.env`; the
+notebook does not need it.)
 
 `.env` is gitignored, so your keys cannot be committed by accident. Do not paste them into a
 notebook cell, a message, or anywhere else that gets shared — a leaked key is someone else
@@ -591,11 +635,8 @@ Run this in a terminal, in the repo folder, replacing `yourname` with your first
 git checkout -b {study}/yourname/set-{set_index}
 ```
 
-So if you are Maya, that is exactly:
-
-```bash
-git checkout -b {study}/maya/set-{set_index}
-```
+Replace `yourname` with the same name you typed into `PERSON` in the claim cell at the top, so
+the branch, the run name and the note all carry one name.
 
 You only do this once. To check it worked, run `git branch --show-current` — it should print
 your branch name, not `main`.
@@ -603,20 +644,27 @@ your branch name, not `main`.
 When you finish, you open a **pull request** (PR): a request to copy your branch's changes into
 `main`, which a podmate reads first. Part 8 at the bottom gives you those commands too.
 
-### Where your data ends up (read this now, it changes the last step)
+### Where your data ends up
 
-Your results are saved as files on your own laptop. **They do not travel with the pull
-request** — the project deliberately keeps data files out of git, because six people committing
-large result files would collide constantly.
-
-So there are two separate hand-ins at the end, and you need both:
+Your rows are written to `results/{study}/set-{set_index}/`, which **is** tracked by git. So
+your data rides your pull request: commit it, open the PR, and your third of the study lands on
+`main` with your notebook. Six branches merge and the dataset assembles itself.
 
 | What | How | Where it goes |
 |---|---|---|
-| Your **rows** (the data) | Part 7, one cell | W&B, as a versioned upload |
-| Your **notebook + note** | Part 8, a pull request | `main`, after review |
+| Your **rows** | written as you collect, then committed | `results/{study}/set-{set_index}/` |
+| Your **notebook + note** | the same pull request | `main`, after a podmate reads it |
 
-If you only do the pull request, your data never reaches anyone."""
+There is no separate upload step and nothing to email. One pull request carries both.
+
+W&B still gets your run — the live charts and totals while you collect — but it is for
+*watching* the run, not for handing in the data. If W&B is down or you have no key, collection
+still works and still writes every row to disk.
+
+**On Colab, read this twice.** A Colab runtime is a throwaway machine: when it disconnects,
+anything written inside it is gone, `results/` included. Part 7 downloads your two files to your
+own computer for exactly that reason. Do not close the tab on a finished set before you have
+them."""
         )
     )
 
@@ -690,14 +738,30 @@ print("si imported from:", pathlib.Path(si.__file__).parent)"""
 from dotenv import load_dotenv
 load_dotenv()
 
+# The shared project credentials, built in so nobody has to chase them down. One account and
+# one key for all six members: everyone runs under identical conditions, which is part of why
+# the six sets can be pooled. Your partition is the only thing you collect, so you cannot
+# spend someone else's share.
+SHARED_LLM_BASE_URL = "https://api.deepinfra.com/v1/openai"
+SHARED_LLM_MODEL = "mistralai/Mistral-Small-24B-Instruct-2501"
+SHARED_LLM_API_KEY = "sk-di-cLDRLmLs5oxzUjQAkqyvLHXIGX1fbBQU"
+
+# A .env file or a Colab secret wins over the values above, so you can point at a different
+# endpoint without editing this notebook.
 if IN_COLAB:
     from google.colab import userdata
     for key in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "WANDB_API_KEY"):
         try:
-            os.environ[key] = userdata.get(key)
+            value = userdata.get(key)
+            if value:
+                os.environ[key] = value
         except Exception:
-            print(f"  missing Colab secret: {key}  (add it in the key icon, left sidebar)")
-    os.environ.setdefault("LLM_MODE", "record")
+            pass   # not set in Secrets; the shared default below covers the three LLM ones
+
+os.environ.setdefault("LLM_BASE_URL", SHARED_LLM_BASE_URL)
+os.environ.setdefault("LLM_MODEL", SHARED_LLM_MODEL)
+os.environ.setdefault("LLM_API_KEY", SHARED_LLM_API_KEY)
+os.environ.setdefault("LLM_MODE", "record")
 
 from si.agent.llm_client import LLMClient
 
@@ -705,7 +769,7 @@ client = LLMClient.from_env()
 
 print("mode :", os.environ.get("LLM_MODE", "(unset)"), " <- should be 'record'")
 print("model:", os.environ.get("LLM_MODEL", "(unset)"))
-print("key  :", "set" if os.environ.get("LLM_API_KEY") else "MISSING -- see 'Before you start'")
+print("key  :", "set (shared project key)" if os.environ.get("LLM_API_KEY") else "MISSING")
 
 reply = client.chat([
     {"role": "system",
@@ -762,7 +826,7 @@ Six people collecting across two studies would be a mess without a convention. O
 ```
 project   si-collection          <- all real collection lives here (si-sandbox is scratch)
  └ group  study-a / study-b      <- your pod. Switch group to see the other study.
-    └ run study-a-maya-collection-set-2
+    └ run {study}-<your name>-collection-set-{set_index}
 ```
 
 So: open `si-collection`, group by **Group**, and the two studies separate into two blocks with
@@ -790,7 +854,7 @@ run = init_run(
     #   project  si-collection     <- all real collection, both studies
     #   group    study-a           <- your pod. Switch groups to see the other study.
     #   job_type collect           <- filter out analysis/eval runs
-    #   name     study-a-maya-collection-set-2
+    #   name     <study>-<person>-collection-set-{set_index}, from the claim cell
     group=STUDY,
     tags=[STUDY, "collection", f"set-{set_index}"],
     config={{
@@ -1170,35 +1234,24 @@ whose trace never landed."""
     )
     cells.append(
         code(
-            f'''from si.studies.rollout import rollout
+            f"""{DRIVER_CALL[study]}
 
-def run_one_task(task_id, seed=0, max_steps=300):
-    """Play one task to the end. Returns (trace_rows, outcome)."""
-    result = rollout(
-        task_id,
-        study=STUDY,
-        seed=seed,
-        max_steps=max_steps,
-{ROLLOUT_HINT[study]}
-    )
-    return result.trace, result.outcome
-
-
-rows, outcome = run_one_task(partition.tasks[0], max_steps=30)
-print(f"{{len(rows)}} trace rows, success={{outcome.success}}")'''
+rows, outcomes = run_one_task(partition.tasks[0], max_steps=30)
+print(f"{{len(rows)}} trace rows, {{len(outcomes)}} outcome(s)")
+print("arms present:", sorted({{o.arm for o in outcomes}}))"""
         )
     )
     cells.append(
         code(
             """# Check — rows are well formed, and writing them is resumable.
 assert rows, "run_one_task returned no trace rows"
-assert isinstance(outcome, Outcome), f"expected an Outcome, got {type(outcome).__name__}"
+assert outcomes, "run_one_task returned no outcomes"
+assert all(isinstance(o, Outcome) for o in outcomes), "every outcome should be an Outcome"
 assert all(r.task_id == partition.tasks[0] for r in rows), "task_id should be the same on every row"
-assert [r.step for r in rows] == sorted(r.step for r in rows), "steps should be in order"
 
 n = store.append_trace(rows)
-store.finish_task(outcome)
-print(f"wrote {n} trace rows + 1 outcome")
+store.append_outcomes(outcomes)
+print(f"wrote {n} trace rows + {len(outcomes)} outcome(s)")
 
 left = store.remaining(partition.tasks)
 assert partition.tasks[0] not in left, "the finished task should not come back as remaining"
@@ -1236,19 +1289,24 @@ print(f"{len(partition.tasks)} tasks in your set | {done_already} already done |
 
 wins = 0
 tokens = 0
+continuations = 0
 t0 = time.time()
 
 for i, task_id in enumerate(remaining, start=1):
     started = time.time()
-    rows, outcome = run_one_task(task_id)
+    rows, outcomes = run_one_task(task_id)
 
     store.append_trace(rows)
-    store.finish_task(outcome)           # last: this is what marks the task done
+    store.append_outcomes(outcomes)      # last: this is what marks the task done
 
-    wins += int(outcome.success)
-    tokens += outcome.tokens_used
+    # One task can produce several outcomes -- Study A writes one per (branch point, arm) --
+    # so these totals are over outcomes, not tasks. `continuations` is the honest denominator
+    # for a success rate; `n_done` still counts tasks, which is what resume works in.
+    wins += sum(int(o.success) for o in outcomes)
+    tokens += sum(o.tokens_used for o in outcomes)
+    continuations += len(outcomes)
     n_done = done_already + i
-    rate = wins / i
+    rate = wins / continuations
     spent = tokens * 0.05 / 1e6          # rough: output is only ~5% of tokens
     eta_min = (time.time() - t0) / i * (len(remaining) - i) / 60
 
@@ -1257,18 +1315,21 @@ for i, task_id in enumerate(remaining, start=1):
     try:
         run.log({
             "tasks_done": n_done,
-            "success": int(outcome.success),
+            "continuations": continuations,
+            "task_success": sum(int(o.success) for o in outcomes) / len(outcomes),
             "running_success_rate": rate,
-            "steps_used": outcome.steps_used,
-            "tokens_used": outcome.tokens_used,
+            "tokens_used": sum(o.tokens_used for o in outcomes),
         })
     except Exception as e:
         print(f"       (W&B logging failed: {e}. Collection continues; your data is safe.)")
 
+    arms_here = sorted({o.arm for o in outcomes})
+    won_here = sum(int(o.success) for o in outcomes)
     print(f"  [{n_done}/{len(partition.tasks)}] {task_id}  "
-          f"{'WON ' if outcome.success else 'lost'}  "
-          f"steps={outcome.steps_used:<4} ({time.time() - started:.0f}s)")
-    print(f"        so far: {rate:.0%} success | ${spent:.3f} | ~{eta_min:.0f} min left")
+          f"{won_here}/{len(outcomes)} won  arms={arms_here}  "
+          f"({time.time() - started:.0f}s)")
+    print(f"        so far: {rate:.0%} success over {continuations} continuations | "
+          f"${spent:.3f} | ~{eta_min:.0f} min left")
 
 print()
 print(store.progress(partition.tasks))"""

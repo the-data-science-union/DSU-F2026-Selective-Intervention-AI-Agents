@@ -25,7 +25,7 @@ The experiment runner starts and finishes the W&B run for you. Write the config,
 # configs/experiment/study-a/my_thing.yaml
 name: my_thing
 team: study-a          # study-a | study-b | lead
-person: maya           # your first name, lowercase
+person: yourname           # your first name, lowercase
 wandb:
   project: si-sandbox  # si-collection | si-models | si-eval | si-sandbox
   job_type: analysis   # collect | train | eval | analysis | dataset | setup
@@ -37,7 +37,7 @@ tags: [wk5]            # your team is always added automatically
 make run EXP=study-a/my_thing
 ```
 
-The run appears as **`study-a-maya-my_thing`**, tagged `study-a`, with the whole config, the git commit, your platform and your seed attached. Inside your script, `ctx.wandb_run` is the live run, and whatever dict you return becomes its summary metrics.
+The run appears as **`study-a-yourname-my_thing`**, tagged `study-a`, with the whole config, the git commit, your platform and your seed attached. Inside your script, `ctx.wandb_run` is the live run, and whatever dict you return becomes its summary metrics.
 
 If W&B is unavailable or you set `WANDB_MODE=disabled`, the run still executes and still writes `outputs/<date>/<run>/` — tracking failure never costs you an experiment.
 
@@ -48,7 +48,7 @@ from si.tracking import init_run
 
 run = init_run(
     team="study-a",
-    person="maya",
+    person="yourname",
     desc="xlearner-embeddings",
     project="si-models",
     job_type="train",
@@ -63,7 +63,7 @@ run.finish()
 
 | Field | Rule | Example |
 |---|---|---|
-| Run name | `<team>-<person>-<desc>`, built for you from the config | `study-a-maya-branch_points` |
+| Run name | `<team>-<person>-<desc>`, built for you from the config | `study-a-yourname-branch_points` |
 | Team | `study-a`, `study-b` or `lead` — always added as a tag | `study-a` |
 | Project | One of the four above; default `si-sandbox` | `si-models` |
 | `job_type` | `collect` · `train` · `eval` · `analysis` · `dataset` · `setup` | `train` |
@@ -113,15 +113,15 @@ From a notebook, pass your pod's team code. Pod A is `study-a`, Pod B is `study-
 ```python
 from si.intro import start_run
 
-run, log = start_run("maya", "A9-branch-points", team="study-a")
+run, log = start_run("yourname", "A9-branch-points", team="study-a")
 ```
 
-That one argument does three things: it prefixes the run name (`study-a-maya-A9-branch-points`), adds `study-a` as a tag, and sets the group to `study-a-A9-branch-points`. So everyone in your pod working the same task lands in the same group automatically — nobody has to agree on a name first. Filter a project by the team tag to see just your pod's runs.
+That one argument does three things: it prefixes the run name (`study-a-yourname-A9-branch-points`), adds `study-a` as a tag, and sets the group to `study-a-A9-branch-points`. So everyone in your pod working the same task lands in the same group automatically — nobody has to agree on a name first. Filter a project by the team tag to see just your pod's runs.
 
 Pass `group=` yourself only when you want something different, e.g. comparing several tasks:
 
 ```python
-run, log = start_run("maya", "A9", team="study-a", group="estimator-comparison")
+run, log = start_run("yourname", "A9", team="study-a", group="estimator-comparison")
 ```
 
 Through `make run`, the same thing comes from the config instead — `team:` in the experiment file, and `wandb.group` when you want one.

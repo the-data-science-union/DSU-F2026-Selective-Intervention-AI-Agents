@@ -130,7 +130,7 @@ A typical task, start to finish:
    cd DSU-F2026-Selective-Intervention-AI-Agents && source .venv/bin/activate
    git checkout main
    git pull
-   git checkout -b study-a/maya/branch-points      # <team>/<your-name>/<short-description>
+   git checkout -b study-a/yourname/branch-points      # <team>/<your-name>/<short-description>
    ```
 3. **Write the code.** In `pods/<team>/` for exploration, or `src/si/...` if the issue says so. Write a test for anything in `src/si/` (in `tests/`).
 4. **Check it locally.**
@@ -151,14 +151,14 @@ A typical task, start to finish:
 9. **Merge.** The lead merges study and shared code; teams can merge sandbox-only PRs once approved. After merging:
    ```bash
    git checkout main && git pull
-   git branch -d study-a/maya/branch-points
+   git branch -d study-a/yourname/branch-points
    ```
 10. **Demo it** at the weekly sync: one or two minutes showing what merged.
 
 **Keep branches short-lived:** a few days, one task each. Long-running branches drift from `main` and become painful to merge. If `main` changed while you worked:
 ```bash
 git checkout main && git pull
-git checkout study-a/maya/branch-points
+git checkout study-a/yourname/branch-points
 git merge main          # fix any conflicts, then commit
 ```
 
@@ -171,7 +171,7 @@ Every experiment is described by one YAML file in `configs/experiment/<team>/`, 
 
 ### 5.2 Create one
 ```bash
-make new-exp TEAM=study-a PERSON=maya NAME=branch_points_check
+make new-exp TEAM=study-a PERSON=yourname NAME=branch_points_check
 ```
 This creates two files:
 - `configs/experiment/study-a/branch_points_check.yaml`: the settings.

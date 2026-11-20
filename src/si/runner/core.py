@@ -81,7 +81,7 @@ def _validate(cfg: Any) -> None:
             "`person` is not set in the experiment config.\n"
             "Add `person: <your first name, lowercase>` to your experiment YAML, or pass it on "
             "the command line:\n"
-            "  make run EXP=<team>/<name> ARGS='person=maya'\n"
+            "  make run EXP=<team>/<name> ARGS='person=yourname'\n"
             "It identifies who ran the experiment, which is how W&B runs are named."
         )
     if not _get(cfg, "entrypoint"):

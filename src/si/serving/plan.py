@@ -51,15 +51,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Per-step prompt sizes, measured from the real agent on 2026-11-11 by building actual messages
-# with `si.agent.prompts.build_messages` on a `medium` task and counting characters / 3.6.
-# A step-1 prompt (no history) is ~1,020 tokens; a mid-run prompt carrying 8 history entries and
-# the admissible list is ~1,200. 1,100 is the working average.
+# Per-step token sizes, MEASURED from the provider's own usage accounting over 6,063 cached
+# replies from `mistralai/Mistral-Small-24B-Instruct-2501` (2026-11-19). These are the real
+# numbers reported by the endpoint, not an estimate built by counting characters.
 #
-# The earlier value here was an assumed 700, which under-estimated every cost by about 60%.
-# Re-measure with a real tokenizer once a model is served and replace this.
-PROMPT_TOKENS_PER_STEP = 1100
-COMPLETION_TOKENS_PER_STEP = 60
+#   prompt_tokens      mean 600   median 579   p90 737   p99 881   max 1119
+#   completion_tokens  mean  23   median  21                       max  160
+#
+# History of this constant, because it has been wrong in both directions and the errors were
+# expensive to reason about:
+#   700   assumed, no measurement        -- under-estimated cost ~15%
+#   1100  built prompts by hand, chars/3.6 -- OVER-estimated cost ~83%
+#   600   measured from provider usage   -- current
+#
+# The hand-built 1,100 was too high because it assumed every step carries a full 8-entry history
+# and the whole admissible list; in a real run most prompts are shorter than that worst case.
+# Note 737 is the *p90*, not the mean -- an earlier note recorded it as "~740 average", which is
+# why some cost figures in older docs are ~23% high. Use the mean for expected spend and the p90
+# when sizing a context window or a worst case.
+PROMPT_TOKENS_PER_STEP = 600
+COMPLETION_TOKENS_PER_STEP = 23
 MEAN_ADMISSIBLE_COMMANDS = 8.1  # measured, intro notebook 01
 
 

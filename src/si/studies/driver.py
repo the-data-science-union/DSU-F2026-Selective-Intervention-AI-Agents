@@ -126,6 +126,47 @@ def _step_tokens(agent: ReactAgent, prev: tuple[int, int]) -> tuple[int, int, tu
     return d_in, d_out, now
 
 
+def _require_implemented(fns: dict[str, object], probe: dict[str, tuple] | None = None) -> None:
+    """Fail early, and in plain language, when a pod function is still a scaffold.
+
+    The notebook ships each of the four functions as a body of `...`, which **returns None
+    instead of raising**. Both drivers play a full run before they first call one, so without
+    this check an unwritten function costs a whole task of paid API calls and then dies on
+    `list(None)` or an unpacking error inside this file -- a traceback that points at the
+    driver, not at the cell the member has to go back and finish.
+
+    Args:
+        fns: label -> the function passed in, where the label names the owning task (A7, B8...).
+        probe: for functions that are cheap and safe to call with dummy arguments, the arguments
+            to call them with. A None return from a probe means the body is still `...`.
+
+    Raises:
+        NotImplementedError: naming the function, its task and what to do about it.
+    """
+    for label, fn in fns.items():
+        if fn is None or not callable(fn):
+            raise NotImplementedError(
+                f"{label} was not passed in. Define it in your notebook (Part 3b) first."
+            )
+
+    for label, args in (probe or {}).items():
+        try:
+            if fns[label](*args) is None:  # type: ignore[operator]
+                raise NotImplementedError(
+                    f"{label} returned None, so its body is still the `...` placeholder "
+                    f"(or is missing a `return`).\n"
+                    f"Go back to Part 3b, write the function, and run the checker cell until "
+                    f"it passes -- then come back here. Collection would otherwise spend a "
+                    f"task's worth of API calls before failing."
+                )
+        except NotImplementedError:
+            raise
+        except Exception:  # noqa: BLE001
+            # A real error in a written function is the member's own bug; let the driver run
+            # and surface it where it happens, with the actual arguments.
+            pass
+
+
 # --- Study A ---------------------------------------------------------------------------------
 
 
@@ -171,6 +212,17 @@ def collect_study_a_task(
         NotImplementedError: if the pod's functions are not written yet. The message names the
             task that owns them.
     """
+    # Check the pod's functions BEFORE playing anything. The baseline below is a real run of up
+    # to `max_steps` against a paid endpoint, and the first use of `choose_branch_points` comes
+    # after it -- so without this guard an unwritten function costs a full task of API calls and
+    # minutes of waiting, then fails on `list(None)` deep in this file with nothing pointing at
+    # the cause. A scaffold left as `...` returns None rather than raising, which is exactly the
+    # state the notebook ships in.
+    _require_implemented(
+        {"choose_branch_points (A7)": choose_branch_points, "assign_arms (A8)": assign_arms},
+        probe={"choose_branch_points (A7)": (40, 2, random.Random(0))},
+    )
+
     result = TaskResult(task_id=task_id)
 
     # --- 1. baseline -------------------------------------------------------------------
@@ -389,6 +441,17 @@ def collect_study_b_run(
     Raises:
         NotImplementedError: if the pod's functions are not written yet.
     """
+    # Same reason as Study A: check before spending. `is_decision_point` is consulted on step 1
+    # so it would fail quickly, but `sample_intervention` is not reached until the first
+    # decision point, by which time the run has already cost real calls.
+    _require_implemented(
+        {
+            "is_decision_point (B7)": is_decision_point,
+            "sample_intervention (B8)": sample_intervention,
+        },
+        probe={"is_decision_point (B7)": (start,)},
+    )
+
     result = TaskResult(task_id=task_id)
     run_id = f"{task_id.replace('/', '-')}-{uuid.uuid4().hex[:8]}"
 

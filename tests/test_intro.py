@@ -105,7 +105,7 @@ def test_group_defaults_to_team_and_task(offline, monkeypatch):
     monkeypatch.setattr("si.tracking.init_run", fake_init_run)
     monkeypatch.setattr("wandb.login", lambda **_: True)
 
-    start_run("maya", "A9-branch-points", team="study-a")
+    start_run("tester", "A9-branch-points", team="study-a")
     start_run("ved", "A9-branch-points", team="study-a")
     start_run("sam", "B9-decision-points", team="study-b")
 
@@ -131,5 +131,5 @@ def test_an_explicit_group_wins(offline, monkeypatch):
     monkeypatch.setattr("si.tracking.init_run", fake_init_run)
     monkeypatch.setattr("wandb.login", lambda **_: True)
 
-    start_run("maya", "A9", team="study-a", group="estimator-comparison")
+    start_run("tester", "A9", team="study-a", group="estimator-comparison")
     assert seen[0]["group"] == "estimator-comparison"

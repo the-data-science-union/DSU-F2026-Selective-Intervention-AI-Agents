@@ -1,5 +1,5 @@
 # @package _global_
-# Template for a new experiment. `make new-exp TEAM=study-a PERSON=maya NAME=branch_points`
+# Template for a new experiment. `make new-exp TEAM=study-a PERSON=yourname NAME=branch_points`
 # copies this to configs/experiment/study-a/branch_points.yaml and fills in the FILL_ME fields.
 #
 # Run it with:  make run EXP=study-a/branch_points

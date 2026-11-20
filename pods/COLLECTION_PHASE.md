@@ -286,8 +286,9 @@ turned out.
 
 **`mistralai/Mistral-Small-24B-Instruct-2501`**, served by DeepInfra, billed per token.
 
-One account, one key, shared by all six of you. It is in the pod channel — ask the lead. Put it
-in `.env` locally, or in Colab's Secrets panel.
+One account, one key, shared by all six of you — and it is **already in your collection
+notebook's setup cell**, so there is nothing to ask for and nothing to paste. It is still a
+project secret: do not post it anywhere outside the team.
 
 A shared key is fine here and simpler than six: everyone runs under identical conditions by
 construction, so the six sets are poolable. It handles everyone collecting at once.
@@ -330,7 +331,7 @@ Where you watch your collection run: tasks done, success rate, cost, live, from 
 ```
 project  si-collection
  └ group study-a / study-b
-    └ run study-a-maya-collection-set-2
+    └ run study-a-<your name>-collection-set-2
 ```
 
 Open `si-collection`, group by **Group**, and the two studies separate into two blocks of three.

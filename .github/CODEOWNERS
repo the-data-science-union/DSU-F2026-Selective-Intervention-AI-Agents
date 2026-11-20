@@ -1,0 +1,24 @@
+# Review routing for pull requests.
+#
+# This repo is private on a free GitHub plan, so branch protection is NOT available
+# (the API returns 403: "Upgrade to GitHub Pro or make this repository public").
+# CODEOWNERS therefore AUTO-REQUESTS a review; it cannot block a merge.
+#
+# What actually guards main:
+#   - CI runs on every pull request (.github/workflows/ci.yml): tests, ruff, format check.
+#   - The convention: do not merge your own PR into main without one approval.
+#
+# Members: collect on your own branch, open a PR, let CI go green, get one approval.
+
+# Everything defaults to the lead.
+*                       @Op-2005
+
+# Shared core -- both studies depend on this, so it always needs the lead's eyes.
+/src/si/                @Op-2005
+/configs/               @Op-2005
+/tests/                 @Op-2005
+/.github/               @Op-2005
+
+# Collected results ride the PR. These are data, not code: a pod member reviewing a
+# teammate's numbers is more useful here than the lead reviewing a JSONL diff.
+/results/               @Op-2005

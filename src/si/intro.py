@@ -3,7 +3,7 @@
 `start_run` hides the W&B plumbing so a notebook needs two lines rather than forty:
 
     from si.intro import start_run
-    run, log = start_run("maya", "01-environment")
+    run, log = start_run("yourname", "01-environment")
     ...
     log({"win_rate": 0.0})
     run.finish()

@@ -76,12 +76,22 @@ def check_choose_branch_points(fn, n_seeds: int = 200) -> Report:
     r = Report("choose_branch_points (A7)")
 
     try:
-        fn(40, 2, random.Random(0))
+        probe = fn(40, 2, random.Random(0))
     except NotImplementedError:
         r.failed.append("not implemented yet -- write the function body first")
         return r
     except Exception as exc:  # noqa: BLE001 - surfacing the member's error is the point
         r.failed.append(f"raised {type(exc).__name__}: {exc}")
+        return r
+
+    # A body left as `...` or with no `return` yields None rather than raising, which is the
+    # state the scaffold ships in. Without this the first check below does len(None) and the
+    # member gets a TypeError from inside this file instead of being told what to do.
+    if probe is None:
+        r.failed.append(
+            "returned None -- the body is still the `...` placeholder, or it is missing a "
+            "`return`. It should return a list of step numbers."
+        )
         return r
 
     runs = [(40, 2), (20, 2), (80, 2), (300, 2)]
