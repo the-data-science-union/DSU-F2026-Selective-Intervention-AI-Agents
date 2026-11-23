@@ -156,7 +156,12 @@ def rollout(
                 seed=seed,
                 action=action,
                 observation=obs.text,
+                # `action` is what ran; the harness substitutes an admissible command when the
+                # model's proposal is rejected, so this is True on nearly every row. The two
+                # `proposed_*` fields below are the invalid-action signal.
                 valid_action=action in offered,
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
                 subgoal_progress=float(obs.score),
                 tokens_in=step_in,
                 tokens_out=step_out,

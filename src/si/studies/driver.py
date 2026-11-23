@@ -88,6 +88,8 @@ def _row(
     decision_point: bool,
     tokens_in: int,
     tokens_out: int,
+    proposed_action: str | None = None,
+    proposed_valid: bool = True,
 ) -> TraceEvent:
     """Build one trace row. Centralised so every study fills the schema identically."""
     return TraceEvent(
@@ -104,7 +106,13 @@ def _row(
         observation=obs.text,
         # Judged against what was offered BEFORE the step: the question is whether the agent
         # named something from the list it was choosing from.
+        #
+        # `action` is what the agent EXECUTED, and the harness substitutes a random admissible
+        # command when the model's proposal is rejected -- so this is True on nearly every row.
+        # `proposed_valid` is the one that carries the invalid-action signal S4 needs.
         valid_action=action in offered,
+        proposed_action=proposed_action,
+        proposed_valid=proposed_valid,
         subgoal_progress=float(obs.score),
         tokens_in=tokens_in,
         tokens_out=tokens_out,
@@ -257,6 +265,9 @@ def collect_study_a_task(
                 decision_point=False,
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
         if obs.done:
@@ -379,6 +390,9 @@ def _run_branch(
                 decision_point=(step == branch_step + 1),
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
 
@@ -503,6 +517,9 @@ def collect_study_b_run(
                 decision_point=at_decision,
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
         if obs.done:

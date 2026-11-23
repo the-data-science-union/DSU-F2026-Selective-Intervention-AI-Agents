@@ -149,7 +149,7 @@ def main() -> int:
     # 5. The agent can use it
     print()
     print("5. The ReAct agent can parse the reply")
-    thought, action, how = parse_reply(reply, DEMO_COMMANDS)
+    thought, action, how, _proposed = parse_reply(reply, DEMO_COMMANDS)
     if how == "exact":
         print(f"  OK  parsed exactly -> {action!r}")
     elif how == "recovered":

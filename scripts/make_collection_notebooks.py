@@ -306,6 +306,12 @@ print(f"OK -- Q3 answered. Overall invalid-action rate: {invalid_rate:.1%}")
 if invalid_rate > 0.40:
     print("   note: above 40% is higher than the 9-27% measured at calibration. Worth a look")
     print("   at a few trajectories before trusting the rest of your numbers.")
+elif invalid_rate == 0.0:
+    print("   WARNING: exactly 0% almost always means this was computed from `valid_action`.")
+    print("   That column describes the command that RAN, and the harness substitutes an")
+    print("   admissible one whenever the model's proposal is rejected -- so it is True on")
+    print("   every row by construction. Use `proposed_valid` instead, which records whether")
+    print("   the environment would have accepted what the model actually asked for.")
 elif invalid_rate < 0.02:
     print("   note: near zero is unusual -- the agent almost never got stuck on your tasks.")
     print("   Report that, it is a finding rather than a problem.")"""
@@ -1501,9 +1507,14 @@ print(f"wins finish by step: {outcomes[outcomes['success']]['steps_used'].max()}
         md(
             """### Q3 — When does the agent propose impossible actions?
 
-`valid_action` is False when the agent named a command the environment would not accept. When
-that happens the harness substitutes a random admissible command, so **the step after is not
-the agent's own choice**.
+**Use `proposed_valid`, not `valid_action`.** `proposed_valid` is False when the model asked for
+a command the environment would not accept, and `proposed_action` is what it asked for.
+
+`valid_action` describes the `action` column, which is the command that actually *ran* -- and
+when the model's proposal is rejected the harness substitutes a random admissible one. So
+`valid_action` is True on essentially every row by construction, and the step after a
+substitution **is not the agent's own choice**. If you compute this from `valid_action` you will
+get 0% and conclude the agent never fails, which is not what happened.
 
 It is tempting to read a high rate as "the model cannot follow the output format". On this
 project that turned out to be wrong, and the distinction matters:
@@ -1533,16 +1544,16 @@ Write the guess down first, then check it."""
     cells.append(
         code(
             """# TODO 1: the overall invalid-action rate on your set.
-# `valid_action` is True when the game accepted the command, so the invalid rate is the
-# share where it is False.
+# `proposed_valid` is True when the environment would have accepted what the model asked for,
+# so the invalid rate is the share where it is False. (Not `valid_action` -- see above.)
 
 invalid_rate = ...
 
 # TODO 2: the rate as a function of step number.
-# Bucket the steps (e.g. every 20) and take the mean of ~valid_action in each bucket.
+# Bucket the steps (e.g. every 20) and take the mean of ~proposed_valid in each bucket.
 #
 #   bucket = (trace["step"] // 20) * 20
-#   by_step = (~trace["valid_action"]).groupby(bucket).mean()
+#   by_step = (~trace["proposed_valid"]).groupby(bucket).mean()
 #
 # Then plot it. Did the shape match the guess you wrote down?
 
@@ -1565,7 +1576,8 @@ print(f"worst task: {by_task.max():.1%}   best task: {by_task.min():.1%}")"""
 This is the phenomenon the whole project exists for, and it is in your data.
 
 When the agent proposes a command the environment will not accept, the harness substitutes a
-random admissible one and records `valid_action=False`. On a calibration run in November 2026
+random admissible one and records `proposed_valid=False` -- keeping what the model asked for in
+`proposed_action`, so the stall is still visible. On a calibration run in November 2026
 that happened on 9–27% of steps depending on the task — and the replies were **perfectly well
 formatted**. The model was proposing `open coffer` when the coffer was already open, over and
 over.
@@ -1584,14 +1596,16 @@ replace with a model."""
         code(
             """# TODO 1: pick a run with a high invalid-action rate.
 #
-#   worst = (~trace["valid_action"]).groupby(trace["run_id"]).mean().idxmax()
+#   worst = (~trace["proposed_valid"]).groupby(trace["run_id"]).mean().idxmax()
 #
-# Then print that run's steps in order so you can read what happened:
+# Then print that run's steps in order so you can read what happened. Print the PROPOSED
+# action: `action` is the substitute the harness ran, so it hides the repetition you are
+# looking for.
 #
 #   rows = trace[trace["run_id"] == worst].sort_values("step")
 #   for _, r in rows.iterrows():
-#       mark = " " if r["valid_action"] else "X"
-#       print(f"{mark} {r['step']:>3}. {r['action']}")
+#       mark = " " if r["proposed_valid"] else "X"
+#       print(f"{mark} {r['step']:>3}. {r['proposed_action']}   (ran: {r['action']})")
 
 stall_run_id = ...
 

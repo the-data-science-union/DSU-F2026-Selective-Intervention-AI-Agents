@@ -101,7 +101,9 @@ class ReactStats:
         return self.recovered / self.steps if self.steps else 0.0
 
 
-def parse_reply(reply: str, admissible: list[str]) -> tuple[str | None, str | None, str]:
+def parse_reply(
+    reply: str, admissible: list[str]
+) -> tuple[str | None, str | None, str, str | None]:
     """Pull the thought and action out of a model reply.
 
     Args:
@@ -109,34 +111,52 @@ def parse_reply(reply: str, admissible: list[str]) -> tuple[str | None, str | No
         admissible: the commands the environment will accept right now.
 
     Returns:
-        `(thought, action, how)` where `how` is one of `"exact"`, `"recovered"` or `"failed"`.
-        `action` is `None` only when `how` is `"failed"`.
+        `(thought, action, how, proposed)` where `how` is one of `"exact"`, `"recovered"` or
+        `"failed"`. `action` is `None` only when `how` is `"failed"`.
+
+        `proposed` is **what the model actually asked for** -- the text of its `Action:` line,
+        before any admissibility check. It is the only record of the model's own choice, and it
+        is kept even when that choice is not admissible, because *that* case is the phenomenon
+        the project studies: the agent proposing `open coffer` when the coffer is already open
+        is a stall, not a parser defect. Measured at 9-27% of steps on real runs.
+
+        Without this the action column holds a substituted command on exactly the steps where
+        the agent was stuck, `valid_action` is `True` by construction, and
+        `invalid_action_rate` -- one of the six stall signals S4 needs -- carries no
+        information at all. None when the reply had no `Action:` line.
 
     Example:
-        >>> parse_reply("Thought: try it.\\nAction: go east", ["go east", "look"])[1:]
+        >>> parse_reply("Thought: try it.\\nAction: go east", ["go east", "look"])[1:3]
         ('go east', 'exact')
+        >>> parse_reply("Action: open coffer", ["look"])[2:]
+        ('failed', 'open coffer')
     """
     thought_match = _THOUGHT_RE.search(reply)
     thought = thought_match.group(1).strip() if thought_match else None
 
     lookup = {c.lower().strip(): c for c in admissible}
 
+    # The first Action line is what the model asked for, admissible or not. Captured before
+    # the admissibility loops below so a rejected proposal still reaches the trace.
+    first = _ACTION_RE.search(reply)
+    proposed = first.group(1).strip().strip(_STRIP_CHARS) if first else None
+
     # 1. The Action line, taken literally.
     for match in _ACTION_RE.finditer(reply):
         candidate = match.group(1).strip().strip(_STRIP_CHARS)
         hit = lookup.get(candidate.lower())
         if hit is not None:
-            return thought, hit, "exact"
+            return thought, hit, "exact", proposed
 
     # 2. Looser: an admissible command appearing anywhere in the reply. Longest first, so
     #    "unlock box with key" wins over "look" when both appear.
     lowered = reply.lower()
     for command in sorted(admissible, key=len, reverse=True):
         if command.lower() in lowered:
-            return thought, command, "recovered"
+            return thought, command, "recovered", proposed
 
     # 3. Nothing usable.
-    return thought, None, "failed"
+    return thought, None, "failed", proposed
 
 
 class ReactAgent(Agent):
@@ -187,6 +207,10 @@ class ReactAgent(Agent):
         # reflect affects exactly one step.
         self.reflect_next = False
         self.last_parse_failed = False
+        # The model's own last proposal, and whether the environment would have taken it.
+        # Read by the study drivers so a substituted action does not erase what was asked for.
+        self.last_proposed_action: str | None = None
+        self.last_proposed_valid = False
 
     def reset(self) -> None:
         """Clear per-episode state so the next episode repeats exactly."""
@@ -195,6 +219,8 @@ class ReactAgent(Agent):
         self.stats = ReactStats()
         self.reflect_next = False
         self.last_parse_failed = False
+        self.last_proposed_action = None
+        self.last_proposed_valid = False
 
     @property
     def turns(self) -> list[tuple[str, str]]:
@@ -250,7 +276,15 @@ class ReactAgent(Agent):
             max_tokens=self.max_tokens,
         )
 
-        thought, action, how = parse_reply(reply, admissible)
+        thought, action, how, proposed = parse_reply(reply, admissible)
+
+        # What the model asked for, and whether the environment would have accepted it. Both
+        # are read by the study drivers for the trace: `action` below may be a substitute, so
+        # these two are the only record of the agent's own choice.
+        self.last_proposed_action = proposed
+        self.last_proposed_valid = proposed is not None and proposed.lower() in {
+            c.lower().strip() for c in admissible
+        }
 
         self.stats.steps += 1
         if reflect:

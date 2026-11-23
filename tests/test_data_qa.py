@@ -33,6 +33,8 @@ def _trace_row(**overrides):
         "action": "look",
         "observation": "You are in a kitchen.",
         "valid_action": True,
+        "proposed_action": "look",
+        "proposed_valid": True,
         "subgoal_progress": 0.0,
         "tokens_in": 10,
         "tokens_out": 5,
