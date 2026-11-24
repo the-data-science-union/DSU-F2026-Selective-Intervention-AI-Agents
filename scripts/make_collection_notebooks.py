@@ -460,6 +460,17 @@ if n_early + n_late == 0:
 # intervention in them, which no analysis can detect and no error would report.
 #
 # Built from line lists because the generated text contains docstrings of its own.
+# Measured on the real endpoint at max_steps=300 (2026-11-23), averaged over real tasks.
+# Study A runs 7 continuations per task (a baseline plus 2 branch points x 3 arms), which
+# is why it is ~24x slower per task than Study B. "A few hours" was the old guess and was
+# wrong by about 4x for Study A -- a member who budgets an afternoon needs to know.
+PER_TASK_TIME = {"study-a": "about 10 minutes", "study-b": "about 25 seconds"}
+PER_SET_TIME = {"study-a": "roughly 11 hours", "study-b": "under an hour"}
+# Measured the same way. Study A pays for 7 continuations per task, so it is ~3 cents a
+# task rather than the "under a cent" a single run costs.
+PER_TASK_COST = {"study-a": "about 3 cents (7 continuations)", "study-b": "under a cent"}
+PER_SET_COST = {"study-a": "about $2.20", "study-b": "about $0.10"}
+
 DRIVER_CALL = {
     "study-a": "\n".join(
         [
@@ -770,11 +781,34 @@ REPO = "DSU-F2026-Selective-Intervention-AI-Agents"
 
 if IN_COLAB:
     from google.colab import userdata
-    token = userdata.get("GH_TOKEN")
+
+    # This repo is private, so Colab needs a GitHub token to clone it. Without the guard below
+    # a missing secret raises Colab's own SecretNotFoundError, which does not mention GH_TOKEN
+    # at all -- and this is the first cell you run, so that is a bad place to be stuck.
+    try:
+        token = userdata.get("GH_TOKEN")
+    except Exception:
+        token = None
+    if not token:
+        raise RuntimeError(
+            "No GH_TOKEN secret found.\\n"
+            "Colab needs a GitHub token to clone this private repo:\\n"
+            "  1. github.com/settings/tokens -> Fine-grained tokens -> Generate new\\n"
+            "  2. Repository access: this repo. Permissions: Contents = Read.\\n"
+            "  3. In Colab, click the key icon (left sidebar), add GH_TOKEN, paste it,\\n"
+            "     and switch its toggle ON.\\n"
+            "Then run this cell again. Ask in the pod channel if it still fails."
+        )
     root = pathlib.Path("/content") / REPO
     if not root.exists():
         url = f"https://{token}@github.com/the-data-science-union/{REPO}.git"
-        subprocess.run(["git", "clone", "--quiet", url, str(root)], check=True)
+        done = subprocess.run(["git", "clone", "--quiet", url, str(root)])
+        if done.returncode != 0:
+            raise RuntimeError(
+                "git clone failed. Almost always the token: check it has not expired, that it "
+                "grants Contents=Read on THIS repo, and that you pasted the whole thing. "
+                "The token is never printed, so re-paste rather than trying to read it back."
+            )
 else:
     root = pathlib.Path.cwd()
     while not (root / "pyproject.toml").exists() and root != root.parent:
@@ -1253,7 +1287,8 @@ If your numbers disagree with a podmate's, one of you has found something.
 
 ## Part 4 — Where your results go, and how to stop halfway
 
-Your set is tens of tasks and a few hours. Laptops sleep, kernels restart, people have class.
+Your set is tens of tasks and {PER_SET_TIME[study]}. Laptops sleep, kernels restart,
+people have class.
 So collection is **resumable**: rows are appended to disk one task at a time, and when you come
 back it picks up where it stopped.
 
@@ -1341,7 +1376,7 @@ print("OK — resume works: that task will be skipped next time.")"""
     # ---- Part 5: collection -------------------------------------------------------------
     cells.append(
         md(
-            """---
+            f"""---
 
 ## Part 5 — Collect your set
 
@@ -1354,7 +1389,8 @@ This is the long part. **You do not have to finish it in one sitting.**
 Run the cell below. Stop it whenever you like — close the laptop, interrupt the kernel, go to
 class. When you come back, run the same cell again and it continues from where it stopped.
 
-Expect roughly a few minutes per task. Watch the W&B page while it runs.
+Expect {PER_TASK_TIME[study]} per task -- {PER_SET_TIME[study]} for the whole set.
+Measured on the real endpoint, not estimated. Watch the W&B page while it runs.
 
 If something looks wrong — every task failing, the same action repeating forever — stop and ask
 in the pod channel before burning through the whole set."""
@@ -1966,7 +2002,7 @@ deliberate: the two studies then differ only in design, so they can be compared 
 
 ## You can stop whenever you like
 
-Part 5 is the long one — expect a few hours across the whole set. It is built to be
+Part 5 is the long one — expect {PER_SET_TIME[study]} across the whole set. It is built to be
 interrupted.
 
 Rows are written to disk one task at a time. A task counts as done only when its outcome row
@@ -1993,8 +2029,9 @@ Measured on the real endpoint, November 2026, so you can tell normal from broken
 | Success rate | **40-70%**, around 58% on the calibration run |
 | Steps per task | ~35 when it wins; the 300 cap when it does not |
 | Invalid-action rate | **9-27%**, varying a lot by task |
-| Cost per task | under a cent |
-| Time per task | a few minutes |
+| Cost per task | {PER_TASK_COST[study]} |
+| Cost for your whole set | {PER_SET_COST[study]} |
+| Time per task | {PER_TASK_TIME[study]} (measured) |
 
 The invalid-action rate looks alarming and is not. The replies are well formed; the model keeps
 proposing a command the environment no longer accepts -- `open coffer` when the coffer is
