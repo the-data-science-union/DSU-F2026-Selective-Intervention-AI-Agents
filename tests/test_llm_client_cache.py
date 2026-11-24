@@ -46,7 +46,7 @@ def test_mock_mode_cycles_its_script():
 
 def test_mock_mode_needs_no_network_or_cache():
     client = LLMClient(mode="mock")
-    assert client.chat(MESSAGES) == "ok"
+    assert "Action: look" in client.chat(MESSAGES)
 
 
 def test_an_unknown_mode_raises():

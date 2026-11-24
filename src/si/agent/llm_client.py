@@ -50,6 +50,12 @@ from si.settings import get_settings
 
 MODES = ("record", "replay", "mock")
 
+# The default mock reply. It must be a reply the ReAct parser accepts, or `LLM_MODE=mock`
+# cannot run the agent at all -- the mode every pod task that is not gated on compute relies
+# on. `look` is used because TextWorld offers it in essentially every state, so tier 1 of the
+# parser (the exact Action line) hits rather than falling through to the random substitute.
+DEFAULT_MOCK_REPLY = "Thought: I should get my bearings first.\nAction: look"
+
 # Sampling parameters that are part of the cache key. Anything that changes the reply must be
 # here, or a cache hit could return a response generated under different settings.
 KEYED_PARAMS = ("temperature", "max_tokens", "top_p", "stop", "presence_penalty",
@@ -74,7 +80,7 @@ class LLMClient:
         self,
         mode: str = "mock",
         model: str = "mock",
-        script: Sequence[str] = ("ok",),
+        script: Sequence[str] = (DEFAULT_MOCK_REPLY,),
         base_url: str | None = None,
         api_key: str | None = None,
         cache_dir: Path | None = None,
@@ -87,6 +93,11 @@ class LLMClient:
             mode: one of "record", "replay", "mock".
             model: model name sent to the server in record mode (unused in mock mode).
             script: mock mode only. Responses returned in order, cycling when exhausted.
+                Defaults to a well-formed ReAct reply, because a mock whose output the agent
+                cannot parse makes mock mode useless for the thing it exists for -- running
+                the pipeline with no server. A bare "ok" used to be the default, and the
+                collection notebook's own setup check (which asserts the reply contains an
+                `Action:` line) rejected it.
             base_url: server address, e.g. `http://localhost:8000/v1`. Record mode only.
             api_key: server key. Record mode only. Never logged or printed.
             cache_dir: where record writes and replay reads. Defaults to `llm_cache/`.

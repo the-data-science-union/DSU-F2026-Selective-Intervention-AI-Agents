@@ -20,12 +20,23 @@ class TraceEvent:
     arm: int  # intervention code, see si.agent.interventions.Intervention
     rand_prob: float | None  # probability the arm was assigned with; None when not randomized
     seed: int
-    action: str
+    action: str  # the command actually executed; a substitute when the proposal was rejected
     observation: str
+    # Whether `action` was in the admissible list. NOTE: `action` is what the agent executed,
+    # and the harness substitutes a random admissible command when the model's proposal is not
+    # accepted -- so this is True on essentially every row and is NOT the invalid-action
+    # signal. Use `proposed_valid` for that. Kept because it is still the right check for a
+    # study whose actions are not substituted.
     valid_action: bool
-    subgoal_progress: float
-    tokens_in: int
-    tokens_out: int
+    # What the model ASKED for, before any admissibility check, and whether the environment
+    # would have taken it. These two carry the stall signal: the agent proposing `open coffer`
+    # when the coffer is already open is the phenomenon this project studies (9-27% of steps),
+    # and `action` alone erases it. `proposed_action` is None when the reply had no Action line.
+    proposed_action: str | None = None
+    proposed_valid: bool = True
+    subgoal_progress: float = 0.0
+    tokens_in: int = 0
+    tokens_out: int = 0
 
 
 @dataclass(frozen=True)

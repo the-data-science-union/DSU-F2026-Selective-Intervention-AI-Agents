@@ -14,7 +14,7 @@ def test_mock_is_deterministic():
 
 def test_from_env_mock(monkeypatch):
     monkeypatch.setenv("LLM_MODE", "mock")
-    assert LLMClient.from_env().chat(MESSAGES) == "ok"
+    assert "Action: look" in LLMClient.from_env().chat(MESSAGES)
 
 
 def test_replay_raises_a_cache_miss_rather_than_not_implemented(tmp_path):

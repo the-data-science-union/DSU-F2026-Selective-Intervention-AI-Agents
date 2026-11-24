@@ -88,6 +88,8 @@ def _row(
     decision_point: bool,
     tokens_in: int,
     tokens_out: int,
+    proposed_action: str | None = None,
+    proposed_valid: bool = True,
 ) -> TraceEvent:
     """Build one trace row. Centralised so every study fills the schema identically."""
     return TraceEvent(
@@ -104,7 +106,13 @@ def _row(
         observation=obs.text,
         # Judged against what was offered BEFORE the step: the question is whether the agent
         # named something from the list it was choosing from.
+        #
+        # `action` is what the agent EXECUTED, and the harness substitutes a random admissible
+        # command when the model's proposal is rejected -- so this is True on nearly every row.
+        # `proposed_valid` is the one that carries the invalid-action signal S4 needs.
         valid_action=action in offered,
+        proposed_action=proposed_action,
+        proposed_valid=proposed_valid,
         subgoal_progress=float(obs.score),
         tokens_in=tokens_in,
         tokens_out=tokens_out,
@@ -167,6 +175,22 @@ def _require_implemented(fns: dict[str, object], probe: dict[str, tuple] | None 
             pass
 
 
+def _make_agent(seed: int, agent_kwargs: dict | None) -> ReactAgent:
+    """Build the agent for one run.
+
+    `agent_kwargs` carries the ReAct settings that belong to the *experiment*, not to this
+    module: `show_admissible` (a preregistered decision), `max_history`, `temperature`,
+    `max_tokens`, and `client` for tests. Hard-coding them here would make
+    `configs/config.yaml`'s `react:` block decorative -- the same failure that got
+    `configs/llm/` deleted, where a preset nobody read could silently disagree with what was
+    actually served.
+
+    Omitting a key leaves `ReactAgent`'s own default, so callers that pass nothing behave
+    exactly as before.
+    """
+    return ReactAgent(seed=seed, **(agent_kwargs or {}))
+
+
 # --- Study A ---------------------------------------------------------------------------------
 
 
@@ -180,6 +204,7 @@ def collect_study_a_task(
     max_steps: int = DEFAULT_MAX_STEPS,
     env_name: str = "textworld",
     rollback_steps: int = 3,
+    agent_kwargs: dict | None = None,
 ) -> TaskResult:
     """Run one task's full Study A design: a baseline, then every arm from every branch point.
 
@@ -204,6 +229,10 @@ def collect_study_a_task(
         max_steps: step budget for every run.
         env_name: `"textworld"` or `"alfworld"`.
         rollback_steps: how far T2 rewinds.
+        agent_kwargs: ReAct settings for the agent -- `show_admissible` (preregistered),
+            `max_history`, `temperature`, `max_tokens`, or `client` in tests. Read from
+            `configs/config.yaml`'s `react:` block by the caller, so the preregistered
+            decision travels with the run instead of being hard-coded here.
 
     Returns:
         A `TaskResult` holding the baseline rows plus every continuation's rows.
@@ -228,7 +257,7 @@ def collect_study_a_task(
     # --- 1. baseline -------------------------------------------------------------------
     baseline_run_id = f"{task_id.replace('/', '-')}-base-{uuid.uuid4().hex[:8]}"
     env = make_env(env_name, task_id)
-    agent = ReactAgent(seed=seed)
+    agent = _make_agent(seed, agent_kwargs)
     obs = env.reset()
 
     prefix: list[str] = []
@@ -257,6 +286,9 @@ def collect_study_a_task(
                 decision_point=False,
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
         if obs.done:
@@ -299,6 +331,11 @@ def collect_study_a_task(
                 max_steps=max_steps,
                 env_name=env_name,
                 rollback_steps=rollback_steps,
+                # The branches MUST use the same agent settings as the baseline they branch
+                # from. A different `show_admissible` or temperature between the two would
+                # make the continuation a different agent, and the paired comparison would be
+                # measuring that difference rather than the intervention.
+                agent_kwargs=agent_kwargs,
             )
             result.trace.extend(branch.trace)
             if branch.outcome is not None:
@@ -318,10 +355,11 @@ def _run_branch(
     max_steps: int,
     env_name: str,
     rollback_steps: int,
+    agent_kwargs: dict | None = None,
 ) -> BranchResult:
     """Restore one branch point and run a single arm from it to the end."""
     env = make_env(env_name, task_id)
-    agent = ReactAgent(seed=seed)
+    agent = _make_agent(seed, agent_kwargs)
     obs = env.reset()
 
     # Replay the baseline's own actions up to the branch point. Re-applying the identical
@@ -379,6 +417,9 @@ def _run_branch(
                 decision_point=(step == branch_step + 1),
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
 
@@ -411,6 +452,7 @@ def collect_study_b_run(
     max_steps: int = DEFAULT_MAX_STEPS,
     env_name: str = "textworld",
     rollback_steps: int = 3,
+    agent_kwargs: dict | None = None,
 ) -> TaskResult:
     """Play one task once, rolling for an intervention at each decision point.
 
@@ -434,6 +476,10 @@ def collect_study_b_run(
         max_steps: step budget.
         env_name: `"textworld"` or `"alfworld"`.
         rollback_steps: how far T2 rewinds.
+        agent_kwargs: ReAct settings for the agent -- `show_admissible` (preregistered),
+            `max_history`, `temperature`, `max_tokens`, or `client` in tests. Read from
+            `configs/config.yaml`'s `react:` block by the caller, so the preregistered
+            decision travels with the run instead of being hard-coded here.
 
     Returns:
         A `TaskResult` with one run's rows and its outcome.
@@ -456,7 +502,7 @@ def collect_study_b_run(
     run_id = f"{task_id.replace('/', '-')}-{uuid.uuid4().hex[:8]}"
 
     env = make_env(env_name, task_id)
-    agent = ReactAgent(seed=seed)
+    agent = _make_agent(seed, agent_kwargs)
     rng = random.Random(seed)
     obs = env.reset()
 
@@ -503,6 +549,9 @@ def collect_study_b_run(
                 decision_point=at_decision,
                 tokens_in=t_in,
                 tokens_out=t_out,
+                # The model's own choice, kept even when the harness substituted for it.
+                proposed_action=agent.last_proposed_action,
+                proposed_valid=agent.last_proposed_valid,
             )
         )
         if obs.done:

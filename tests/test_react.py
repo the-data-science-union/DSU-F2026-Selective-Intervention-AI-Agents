@@ -38,7 +38,9 @@ def _agent(script, **kw):
 
 
 def test_a_clean_reply_parses_exactly():
-    thought, action, how = parse_reply("Thought: go that way.\nAction: go east", ADMISSIBLE)
+    thought, action, how, _proposed = parse_reply(
+        "Thought: go that way.\nAction: go east", ADMISSIBLE
+    )
     assert (thought, action, how) == ("go that way.", "go east", "exact")
 
 
@@ -56,19 +58,19 @@ def test_a_clean_reply_parses_exactly():
 )
 def test_realistic_formatting_variations_all_parse(reply):
     """Models add emphasis, change case and append punctuation. All of it must work."""
-    _, action, how = parse_reply(reply, ADMISSIBLE)
+    _, action, how, _proposed = parse_reply(reply, ADMISSIBLE)
     assert action == "go east"
     assert how == "exact"
 
 
 def test_a_long_multiword_command_parses():
     reply = "Thought: unlock it.\nAction: unlock Canadian box with Canadian key"
-    _, action, _ = parse_reply(reply, ADMISSIBLE)
+    _, action, _, _proposed = parse_reply(reply, ADMISSIBLE)
     assert action == "unlock Canadian box with Canadian key"
 
 
 def test_the_first_action_line_wins_when_there_are_two():
-    _, action, _ = parse_reply("Action: look\nAction: go east", ADMISSIBLE)
+    _, action, _, _proposed = parse_reply("Action: look\nAction: go east", ADMISSIBLE)
     assert action == "look"
 
 
@@ -78,7 +80,7 @@ def test_the_first_action_line_wins_when_there_are_two():
 
 
 def test_a_command_mentioned_without_an_action_line_is_recovered():
-    _, action, how = parse_reply("I think I should go east now.", ADMISSIBLE)
+    _, action, how, _proposed = parse_reply("I think I should go east now.", ADMISSIBLE)
     assert action == "go east"
     assert how == "recovered"
 
@@ -86,26 +88,26 @@ def test_a_command_mentioned_without_an_action_line_is_recovered():
 def test_recovery_prefers_the_longest_matching_command():
     """ "unlock ... key" must beat "look" when both appear, or the agent dawdles."""
     reply = "I could look around, or unlock Canadian box with Canadian key."
-    _, action, how = parse_reply(reply, ADMISSIBLE)
+    _, action, how, _proposed = parse_reply(reply, ADMISSIBLE)
     assert action == "unlock Canadian box with Canadian key"
     assert how == "recovered"
 
 
 def test_an_invalid_command_fails_rather_than_being_passed_through():
     """Passing an invalid action to the env would waste a step and corrupt the trace."""
-    _, action, how = parse_reply("Action: fly to the moon", ADMISSIBLE)
+    _, action, how, _proposed = parse_reply("Action: fly to the moon", ADMISSIBLE)
     assert action is None
     assert how == "failed"
 
 
 def test_gibberish_fails_cleanly():
-    _, action, how = parse_reply("zzz qqq", ADMISSIBLE)
+    _, action, how, _proposed = parse_reply("zzz qqq", ADMISSIBLE)
     assert action is None
     assert how == "failed"
 
 
 def test_a_thought_is_optional():
-    _, action, how = parse_reply("Action: go east", ADMISSIBLE)
+    _, action, how, _proposed = parse_reply("Action: go east", ADMISSIBLE)
     assert action == "go east"
     assert how == "exact"
 
@@ -273,3 +275,80 @@ def test_agent_llm_now_builds_instead_of_raising():
 def test_an_unknown_agent_still_raises():
     with pytest.raises(ValueError, match="unknown agent"):
         make_agent("telepathy")
+
+
+# --- the model's own proposal survives substitution -----------------------------------------
+#
+# Regression: a member found `valid_action` True on all 55k rows of a collected set. The cause
+# was structural, not a bad run -- `act()` only ever returns an admissible command (parsed, or
+# a random substitute), so `action in offered` is True by construction and the invalid-action
+# rate, one of the six stall signals S4 needs, was identically zero. The proposal itself was
+# discarded inside `parse_reply` and never reached the trace.
+
+
+def test_parse_reply_keeps_a_rejected_proposal():
+    """The model's Action line is returned even when the environment would refuse it.
+
+    `open coffer` when the coffer is already open is the stall this project studies, so it has
+    to survive parsing. Losing it is what made the invalid-action rate unmeasurable.
+    """
+    _, action, how, proposed = parse_reply(
+        "Thought: it should open.\nAction: open coffer", ["look"]
+    )
+    assert action is None
+    assert how == "failed"
+    assert proposed == "open coffer"
+
+
+def test_parse_reply_reports_no_proposal_when_there_is_no_action_line():
+    _, _, how, proposed = parse_reply("zzz qqq", ["look"])
+    assert how == "failed"
+    assert proposed is None
+
+
+def test_the_agent_exposes_the_proposal_it_could_not_use():
+    """After a substituted step the agent still reports what the model asked for."""
+
+    class _Stalling(LLMClient):
+        def __init__(self):
+            pass
+
+        mode = "mock"
+        model = "stub"
+        tokens_in = 0
+        tokens_out = 0
+
+        def chat(self, messages, seed=None, **params):
+            return "Thought: it should open.\nAction: open coffer"
+
+    agent = ReactAgent(seed=0, client=_Stalling())
+    offered = ["look", "go east"]
+    executed = agent.act(_obs(commands=offered), offered)
+
+    # The substitute is admissible -- that is the point of the fallback.
+    assert executed in offered
+    assert agent.last_parse_failed is True
+    # ...but the agent's real choice is still on record, and marked inadmissible.
+    assert agent.last_proposed_action == "open coffer"
+    assert agent.last_proposed_valid is False
+
+
+def test_a_valid_proposal_is_marked_valid():
+    class _Fine(LLMClient):
+        def __init__(self):
+            pass
+
+        mode = "mock"
+        model = "stub"
+        tokens_in = 0
+        tokens_out = 0
+
+        def chat(self, messages, seed=None, **params):
+            return "Thought: go.\nAction: go east"
+
+    agent = ReactAgent(seed=0, client=_Fine())
+    offered = ["look", "go east"]
+    assert agent.act(_obs(commands=offered), offered) == "go east"
+    assert agent.last_proposed_action == "go east"
+    assert agent.last_proposed_valid is True
+    assert agent.last_parse_failed is False

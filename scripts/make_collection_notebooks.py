@@ -261,10 +261,18 @@ assert n_runs == len(outcomes), (
     f"n_runs is {n_runs} but your outcomes table has {len(outcomes)} rows. "
     "Count the runs you actually collected."
 )
-assert margin > 0, (
-    "margin should be greater than zero -- with a finite number of runs there is always "
-    "uncertainty. Check the formula: 1.96 * sqrt(p * (1 - p) / n)."
-)
+if success_rate in (0.0, 1.0):
+    # The formula gives exactly 0 here, which is arithmetic rather than a mistake: the normal
+    # approximation has no width when every run went the same way. Saying "check the formula"
+    # would send you after a bug that is not there.
+    print(f"   note: every run {'succeeded' if success_rate else 'failed'}, so the usual")
+    print("   +/- formula collapses to zero. That is a finding about the operating point,")
+    print("   not an error -- raise it with your pod before anyone pools data.")
+else:
+    assert margin > 0, (
+        "margin should be greater than zero -- with a finite number of runs there is always "
+        "uncertainty. Check the formula: 1.96 * sqrt(p * (1 - p) / n)."
+    )
 assert verdict != "inside 40-70% / a little outside / far outside", (
     "replace the placeholder in verdict with your actual answer"
 )
@@ -306,6 +314,20 @@ print(f"OK -- Q3 answered. Overall invalid-action rate: {invalid_rate:.1%}")
 if invalid_rate > 0.40:
     print("   note: above 40% is higher than the 9-27% measured at calibration. Worth a look")
     print("   at a few trajectories before trusting the rest of your numbers.")
+elif invalid_rate == 0.0:
+    # Distinguish the two reasons a 0% can appear, instead of guessing. If the data really
+    # does contain rejected proposals, the member computed this from the wrong column; if it
+    # does not, 0% is the honest answer and saying otherwise sends them after nothing.
+    _really_zero = bool(trace["proposed_valid"].all())
+    if _really_zero:
+        print("   note: no proposal was ever rejected on your set. Unusual but possible --")
+        print("   report it as a finding, and mention it to your pod so they can compare.")
+    else:
+        print("   WARNING: your data DOES contain rejected proposals, so a 0% rate means this")
+        print("   was computed from `valid_action`. That column describes the command that")
+        print("   RAN, and the harness substitutes an admissible one whenever the model's")
+        print("   proposal is rejected -- so it is True on every row by construction.")
+        print("   Use `proposed_valid` instead.")
 elif invalid_rate < 0.02:
     print("   note: near zero is unusual -- the agent almost never got stuck on your tasks.")
     print("   Report that, it is a finding rather than a problem.")"""
@@ -352,8 +374,9 @@ Q5_SCAFFOLD = {
 #
 #   by_arm = outcomes.groupby("arm")["success"].agg(["mean", "count"])
 #
-# Until A7/A8 are implemented every row is arm 0, so this will have one line. Say so if it
-# does -- that is the honest answer, not a failure.
+# You should see all three arms, because the collection loop runs your A7/A8 functions. If
+# only arm 0 appears, your set was collected before those were written -- say so rather than
+# reading a one-line table as a result.
 
 by_arm = ...
 
@@ -371,7 +394,9 @@ print(f"you would need a gap of about {smallest_believable_gap:.1%} to believe i
 #   early   = treated[treated["step"] <= 40]
 #   late    = treated[treated["step"] >  40]
 #
-# Until B7/B8 are implemented nothing is treated, so these will be empty. Say so if they are.
+# The collection loop runs your B7/B8 functions, so you should see treated rows. If both
+# counts are zero, your set was collected before those were written -- say so rather
+# than reporting an empty comparison as a result.
 
 n_early = ...
 n_late = ...
@@ -410,8 +435,8 @@ assert selection_effect_column == "rand_prob", (
 )
 print(f"OK -- Q5 answered. {n_early} early and {n_late} late interventions.")
 if n_early + n_late == 0:
-    print("   no interventions yet, as expected until B7/B8 land. Your runs are all")
-    print("   untreated, which is the baseline the study compares against.")""",
+    print("   no treated rows at all. With p=0.15 and a 300-step budget that is unlikely,")
+    print("   so check your set was collected after B7/B8 were written before reporting it.")""",
 }
 
 
@@ -435,10 +460,32 @@ if n_early + n_late == 0:
 # intervention in them, which no analysis can detect and no error would report.
 #
 # Built from line lists because the generated text contains docstrings of its own.
+# Measured on the real endpoint at max_steps=300 (2026-11-23), averaged over real tasks.
+# Study A runs 7 continuations per task (a baseline plus 2 branch points x 3 arms), which
+# is why it is ~24x slower per task than Study B. "A few hours" was the old guess and was
+# wrong by about 4x for Study A -- a member who budgets an afternoon needs to know.
+PER_TASK_TIME = {"study-a": "about 10 minutes", "study-b": "about 25 seconds"}
+PER_SET_TIME = {"study-a": "roughly 11 hours", "study-b": "under an hour"}
+# Measured the same way. Study A pays for 7 continuations per task, so it is ~3 cents a
+# task rather than the "under a cent" a single run costs.
+PER_TASK_COST = {"study-a": "about 3 cents (7 continuations)", "study-b": "under a cent"}
+PER_SET_COST = {"study-a": "about $2.20", "study-b": "about $0.10"}
+
 DRIVER_CALL = {
     "study-a": "\n".join(
         [
             "from si.studies.driver import collect_study_a_task",
+            "",
+            "# The preregistered ReAct settings, read from configs/config.yaml so the",
+            "# settings you collect under match what the pilot measured 58% under.",
+            "# show_admissible is a PREREGISTERED decision: it must not change",
+            "# mid-collection, and it is recorded with your W&B run.",
+            "import yaml",
+            "",
+            'with open("configs/config.yaml") as fh:',
+            '    REACT_SETTINGS = yaml.safe_load(fh)["react"]',
+            "",
+            'print("ReAct settings for this run:", REACT_SETTINGS)',
             "",
             "def run_one_task(task_id, seed=0, max_steps=300):",
             '    """Branch one task: play a baseline, then replay to each branch',
@@ -454,6 +501,7 @@ DRIVER_CALL = {
             "        n_branch_points=2,",
             "        seed=seed,",
             "        max_steps=max_steps,",
+            "        agent_kwargs=REACT_SETTINGS,",
             "    )",
             "    return result.trace, result.outcomes",
         ]
@@ -461,6 +509,17 @@ DRIVER_CALL = {
     "study-b": "\n".join(
         [
             "from si.studies.driver import collect_study_b_run",
+            "",
+            "# The preregistered ReAct settings, read from configs/config.yaml so the",
+            "# settings you collect under match what the pilot measured 58% under.",
+            "# show_admissible is a PREREGISTERED decision: it must not change",
+            "# mid-collection, and it is recorded with your W&B run.",
+            "import yaml",
+            "",
+            'with open("configs/config.yaml") as fh:',
+            '    REACT_SETTINGS = yaml.safe_load(fh)["react"]',
+            "",
+            'print("ReAct settings for this run:", REACT_SETTINGS)',
             "",
             "def run_one_task(task_id, seed=0, max_steps=300):",
             '    """Play one task once, asking at each decision point whether to intervene.',
@@ -477,6 +536,7 @@ DRIVER_CALL = {
             "        cap=2,",
             "        seed=seed,",
             "        max_steps=max_steps,",
+            "        agent_kwargs=REACT_SETTINGS,",
             "    )",
             "    return result.trace, result.outcomes",
         ]
@@ -721,11 +781,34 @@ REPO = "DSU-F2026-Selective-Intervention-AI-Agents"
 
 if IN_COLAB:
     from google.colab import userdata
-    token = userdata.get("GH_TOKEN")
+
+    # This repo is private, so Colab needs a GitHub token to clone it. Without the guard below
+    # a missing secret raises Colab's own SecretNotFoundError, which does not mention GH_TOKEN
+    # at all -- and this is the first cell you run, so that is a bad place to be stuck.
+    try:
+        token = userdata.get("GH_TOKEN")
+    except Exception:
+        token = None
+    if not token:
+        raise RuntimeError(
+            "No GH_TOKEN secret found.\\n"
+            "Colab needs a GitHub token to clone this private repo:\\n"
+            "  1. github.com/settings/tokens -> Fine-grained tokens -> Generate new\\n"
+            "  2. Repository access: this repo. Permissions: Contents = Read.\\n"
+            "  3. In Colab, click the key icon (left sidebar), add GH_TOKEN, paste it,\\n"
+            "     and switch its toggle ON.\\n"
+            "Then run this cell again. Ask in the pod channel if it still fails."
+        )
     root = pathlib.Path("/content") / REPO
     if not root.exists():
         url = f"https://{token}@github.com/the-data-science-union/{REPO}.git"
-        subprocess.run(["git", "clone", "--quiet", url, str(root)], check=True)
+        done = subprocess.run(["git", "clone", "--quiet", url, str(root)])
+        if done.returncode != 0:
+            raise RuntimeError(
+                "git clone failed. Almost always the token: check it has not expired, that it "
+                "grants Contents=Read on THIS repo, and that you pasted the whole thing. "
+                "The token is never printed, so re-paste rather than trying to read it back."
+            )
 else:
     root = pathlib.Path.cwd()
     while not (root / "pyproject.toml").exists() and root != root.parent:
@@ -1139,6 +1222,11 @@ def build_trace_row(task_id, run_id, step, action, observation, arm, seed,
     # `observation` is the Observation object the env returned -- it carries .text and
     # .admissible_commands, and `action in observation.admissible_commands` tells you
     # whether the action was valid.
+    #
+    # Two columns you can leave at their defaults here, because only the agent knows them:
+    # `proposed_action` (what the model asked for) and `proposed_valid` (whether the
+    # environment would have taken it). The real collection loop fills them from the agent --
+    # see Q3 for why they matter more than `valid_action` does.
     ...
 
 
@@ -1199,7 +1287,8 @@ If your numbers disagree with a podmate's, one of you has found something.
 
 ## Part 4 — Where your results go, and how to stop halfway
 
-Your set is tens of tasks and a few hours. Laptops sleep, kernels restart, people have class.
+Your set is tens of tasks and {PER_SET_TIME[study]}. Laptops sleep, kernels restart,
+people have class.
 So collection is **resumable**: rows are appended to disk one task at a time, and when you come
 back it picks up where it stopped.
 
@@ -1287,7 +1376,7 @@ print("OK — resume works: that task will be skipped next time.")"""
     # ---- Part 5: collection -------------------------------------------------------------
     cells.append(
         md(
-            """---
+            f"""---
 
 ## Part 5 — Collect your set
 
@@ -1300,7 +1389,8 @@ This is the long part. **You do not have to finish it in one sitting.**
 Run the cell below. Stop it whenever you like — close the laptop, interrupt the kernel, go to
 class. When you come back, run the same cell again and it continues from where it stopped.
 
-Expect roughly a few minutes per task. Watch the W&B page while it runs.
+Expect {PER_TASK_TIME[study]} per task -- {PER_SET_TIME[study]} for the whole set.
+Measured on the real endpoint, not estimated. Watch the W&B page while it runs.
 
 If something looks wrong — every task failing, the same action repeating forever — stop and ask
 in the pod channel before burning through the whole set."""
@@ -1501,9 +1591,14 @@ print(f"wins finish by step: {outcomes[outcomes['success']]['steps_used'].max()}
         md(
             """### Q3 — When does the agent propose impossible actions?
 
-`valid_action` is False when the agent named a command the environment would not accept. When
-that happens the harness substitutes a random admissible command, so **the step after is not
-the agent's own choice**.
+**Use `proposed_valid`, not `valid_action`.** `proposed_valid` is False when the model asked for
+a command the environment would not accept, and `proposed_action` is what it asked for.
+
+`valid_action` describes the `action` column, which is the command that actually *ran* -- and
+when the model's proposal is rejected the harness substitutes a random admissible one. So
+`valid_action` is True on essentially every row by construction, and the step after a
+substitution **is not the agent's own choice**. If you compute this from `valid_action` you will
+get 0% and conclude the agent never fails, which is not what happened.
 
 It is tempting to read a high rate as "the model cannot follow the output format". On this
 project that turned out to be wrong, and the distinction matters:
@@ -1533,16 +1628,16 @@ Write the guess down first, then check it."""
     cells.append(
         code(
             """# TODO 1: the overall invalid-action rate on your set.
-# `valid_action` is True when the game accepted the command, so the invalid rate is the
-# share where it is False.
+# `proposed_valid` is True when the environment would have accepted what the model asked for,
+# so the invalid rate is the share where it is False. (Not `valid_action` -- see above.)
 
 invalid_rate = ...
 
 # TODO 2: the rate as a function of step number.
-# Bucket the steps (e.g. every 20) and take the mean of ~valid_action in each bucket.
+# Bucket the steps (e.g. every 20) and take the mean of ~proposed_valid in each bucket.
 #
 #   bucket = (trace["step"] // 20) * 20
-#   by_step = (~trace["valid_action"]).groupby(bucket).mean()
+#   by_step = (~trace["proposed_valid"]).groupby(bucket).mean()
 #
 # Then plot it. Did the shape match the guess you wrote down?
 
@@ -1565,7 +1660,8 @@ print(f"worst task: {by_task.max():.1%}   best task: {by_task.min():.1%}")"""
 This is the phenomenon the whole project exists for, and it is in your data.
 
 When the agent proposes a command the environment will not accept, the harness substitutes a
-random admissible one and records `valid_action=False`. On a calibration run in November 2026
+random admissible one and records `proposed_valid=False` -- keeping what the model asked for in
+`proposed_action`, so the stall is still visible. On a calibration run in November 2026
 that happened on 9–27% of steps depending on the task — and the replies were **perfectly well
 formatted**. The model was proposing `open coffer` when the coffer was already open, over and
 over.
@@ -1584,14 +1680,16 @@ replace with a model."""
         code(
             """# TODO 1: pick a run with a high invalid-action rate.
 #
-#   worst = (~trace["valid_action"]).groupby(trace["run_id"]).mean().idxmax()
+#   worst = (~trace["proposed_valid"]).groupby(trace["run_id"]).mean().idxmax()
 #
-# Then print that run's steps in order so you can read what happened:
+# Then print that run's steps in order so you can read what happened. Print the PROPOSED
+# action: `action` is the substitute the harness ran, so it hides the repetition you are
+# looking for.
 #
 #   rows = trace[trace["run_id"] == worst].sort_values("step")
 #   for _, r in rows.iterrows():
-#       mark = " " if r["valid_action"] else "X"
-#       print(f"{mark} {r['step']:>3}. {r['action']}")
+#       mark = " " if r["proposed_valid"] else "X"
+#       print(f"{mark} {r['step']:>3}. {r['proposed_action']}   (ran: {r['action']})")
 
 stall_run_id = ...
 
@@ -1904,7 +2002,7 @@ deliberate: the two studies then differ only in design, so they can be compared 
 
 ## You can stop whenever you like
 
-Part 5 is the long one — expect a few hours across the whole set. It is built to be
+Part 5 is the long one — expect {PER_SET_TIME[study]} across the whole set. It is built to be
 interrupted.
 
 Rows are written to disk one task at a time. A task counts as done only when its outcome row
@@ -1931,8 +2029,9 @@ Measured on the real endpoint, November 2026, so you can tell normal from broken
 | Success rate | **40-70%**, around 58% on the calibration run |
 | Steps per task | ~35 when it wins; the 300 cap when it does not |
 | Invalid-action rate | **9-27%**, varying a lot by task |
-| Cost per task | under a cent |
-| Time per task | a few minutes |
+| Cost per task | {PER_TASK_COST[study]} |
+| Cost for your whole set | {PER_SET_COST[study]} |
+| Time per task | {PER_TASK_TIME[study]} (measured) |
 
 The invalid-action rate looks alarming and is not. The replies are well formed; the model keeps
 proposing a command the environment no longer accepts -- `open coffer` when the coffer is
