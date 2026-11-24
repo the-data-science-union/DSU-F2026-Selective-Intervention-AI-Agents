@@ -174,3 +174,73 @@ def test_per_step_tokens_are_a_delta_not_a_running_total(monkeypatch, medium_tas
     assert last < first * len(baseline), (
         f"tokens_in looks cumulative: step 1 = {first}, step {len(baseline)} = {last}"
     )
+
+
+# --- steps_used is an absolute step count ----------------------------------------------------
+#
+# Reported by a member after his first full set: `steps_used >= 300` matched no capped
+# continuation, so "did this run give up?" was unanswerable. `_run_branch` recorded
+# `len(branch.trace)` -- the rows the continuation itself wrote -- while the loop stops at
+# `step < max_steps` on the ABSOLUTE step number. A continuation branching at step 250 and
+# running to the 300 cap wrote 50 rows and reported `steps_used = 50`.
+#
+# These tests assert the VALUE, not that the call returns. Every earlier test here checked
+# only that collection ran, which all three of that member's findings passed.
+
+
+def test_a_capped_continuation_reports_the_cap(monkeypatch, medium_task):
+    """A continuation that never finishes reports max_steps, so capping is detectable."""
+    from si.studies import _reference as ref
+
+    cap = 25
+    result = drv.collect_study_a_task(
+        medium_task,
+        choose_branch_points=ref.ref_choose_branch_points,
+        assign_arms=ref.ref_assign_arms,
+        n_branch_points=2,
+        seed=0,
+        max_steps=cap,
+        agent_kwargs={},
+    )
+    conts = [o for o in result.outcomes if o.branch_id is not None]
+    assert conts, "no continuations produced"
+    lost = [o for o in conts if not o.success]
+    if not lost:
+        return  # every arm won inside the cap; nothing to assert about capping
+    assert any(o.steps_used >= cap for o in lost), (
+        "no losing continuation reports reaching the cap, so a capped run cannot be "
+        f"identified: steps_used = {sorted(o.steps_used for o in lost)}, cap = {cap}"
+    )
+    assert all(o.steps_used <= cap for o in conts), (
+        f"steps_used exceeds the cap: {[o.steps_used for o in conts if o.steps_used > cap]}"
+    )
+
+
+def test_baselines_are_distinguishable_from_t0_continuations(monkeypatch, medium_task):
+    """`branch_id` separates the two, so an arm-only groupby can be corrected.
+
+    A baseline is a whole run from step 0; a T0 continuation resumes from a branch point. Both
+    carry arm 0, so without this column they pool into one number and bias the headline
+    comparison.
+    """
+    from si.studies import _reference as ref
+
+    result = drv.collect_study_a_task(
+        medium_task,
+        choose_branch_points=ref.ref_choose_branch_points,
+        assign_arms=ref.ref_assign_arms,
+        n_branch_points=2,
+        seed=0,
+        max_steps=20,
+        agent_kwargs={},
+    )
+    baselines = [o for o in result.outcomes if o.branch_id is None]
+    conts = [o for o in result.outcomes if o.branch_id is not None]
+    assert len(baselines) == 1, f"expected exactly one baseline, got {len(baselines)}"
+    assert baselines[0].arm == 0, "the baseline is recorded as arm 0, which is why this matters"
+    assert conts, "no continuations produced"
+    # The counts a member sees: arms must be balanced ONCE baselines are dropped.
+    counts = {a: sum(1 for o in conts if o.arm == a) for a in {o.arm for o in conts}}
+    assert len(set(counts.values())) == 1, (
+        f"continuation arms are unbalanced {counts} -- a baseline is probably counted as T0"
+    )

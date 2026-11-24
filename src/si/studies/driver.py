@@ -447,7 +447,13 @@ def _run_branch(
         seed=seed,
         success=bool(obs.won),  # the environment decides, never the model
         tokens_used=sum(r.tokens_in + r.tokens_out for r in branch.trace),
-        steps_used=len(branch.trace),
+        # TOTAL steps the run reached, counting the replayed prefix -- not just the steps after
+        # the branch point. The loop above stops at `step < max_steps`, where `step` is the
+        # absolute step number, so a continuation that branches late and runs to the cap has
+        # few rows of its own. Recording the row count made `steps_used >= max_steps` miss
+        # every capped continuation, which is the obvious way to ask "did this run give up?"
+        # Reported by a member whose capped continuations all looked short.
+        steps_used=step,
     )
     return branch
 

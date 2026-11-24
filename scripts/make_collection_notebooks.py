@@ -372,7 +372,17 @@ print("   it writes, which is why the cheap input price is what matters.")"""
 Q5_SCAFFOLD = {
     "study-a": """# TODO 1: success rate by arm. 0 = continue, 1 = reflect, 2 = rollback.
 #
-#   by_arm = outcomes.groupby("arm")["success"].agg(["mean", "count"])
+# FIRST drop the baselines. Each task writes one baseline row AND up to six continuations, and
+# the baseline is stored with arm 0 -- the same code as T0 continue. Grouping by `arm` alone
+# therefore averages baselines together with real T0 continuations, which are different
+# things: a baseline is a whole run from step 0, a T0 continuation resumes from a branch point.
+# The discriminator is `branch_id`, which is null on a baseline and set on a continuation.
+#
+#   conts = outcomes[outcomes["branch_id"].notna()]     # continuations only
+#   by_arm = conts.groupby("arm")["success"].agg(["mean", "count"])
+#
+# A member reported this one after his first set: the counts gave it away -- arm 0 had more
+# rows than arms 1 and 2.
 #
 # You should see all three arms, because the collection loop runs your A7/A8 functions. If
 # only arm 0 appears, your set was collected before those were written -- say so rather than
@@ -680,9 +690,16 @@ The key is a project secret even though it is in here. **Do not post it outside 
 do not paste it into anything public** — an issue, a screenshot, a public gist. If it ever
 leaks, tell the lead and it gets rotated.
 
-**W&B is optional.** If you want the live charts, put `WANDB_API_KEY` in a `.env` file (laptop)
-or the Secrets panel (Colab) — see `guide/wandb.md`. Without it, collection still runs and
-still writes every row to disk; you just do not get the dashboard.
+**W&B is optional, and it is the one key that is not shipped here.** The model key above is
+shared; W&B keys are per person. If you want the live charts, copy yours from
+[the W&B user menu → API keys](https://forge.coreweave.com/wandb/selective-intervention) and
+put `WANDB_API_KEY` in a `.env` file (laptop) or the Secrets panel (Colab) — see
+`guide/wandb.md`.
+
+Being on the team is not the same as being able to write to the `si-collection` project. If
+your run fails to start, or logging errors out partway, **that costs you nothing**: every row
+is already on disk and the pull request is the hand-in. Tell the lead so they can grant write
+access, and keep collecting. One member hit exactly this on set 1 and lost only the dashboard.
 
 **On Colab** you also need `GH_TOKEN` in the Secrets panel, which is how Colab clones this
 private repo. Step 3 of the member setup guide covers getting one.
@@ -1357,19 +1374,31 @@ print("arms present:", sorted({{o.arm for o in outcomes}}))"""
     cells.append(
         code(
             """# Check — rows are well formed, and writing them is resumable.
+#
+# This writes to a THROWAWAY store, not to `store`. The run above used a short step budget to
+# keep the demo quick, and resume treats any task with an outcome row as finished -- so
+# writing it into your real set would permanently leave your first task collected at a
+# fraction of the real budget, with nothing reporting it. Reported by a member who hit exactly
+# that on set 1.
+import tempfile
+from pathlib import Path
+
 assert rows, "run_one_task returned no trace rows"
 assert outcomes, "run_one_task returned no outcomes"
 assert all(isinstance(o, Outcome) for o in outcomes), "every outcome should be an Outcome"
 assert all(r.task_id == partition.tasks[0] for r in rows), "task_id should be the same on every row"
 
-n = store.append_trace(rows)
-store.append_outcomes(outcomes)
-print(f"wrote {n} trace rows + {len(outcomes)} outcome(s)")
+demo = CollectionStore(Path(tempfile.mkdtemp()) / "demo")
+n = demo.append_trace(rows)
+demo.append_outcomes(outcomes)
+print(f"wrote {n} trace rows + {len(outcomes)} outcome(s) to a scratch folder")
 
-left = store.remaining(partition.tasks)
+left = demo.remaining(partition.tasks)
 assert partition.tasks[0] not in left, "the finished task should not come back as remaining"
-print(store.progress(partition.tasks))
-print("OK — resume works: that task will be skipped next time.")"""
+print(demo.progress(partition.tasks))
+print("OK — resume works: a task with an outcome row is skipped next time.")
+print()
+print("Your real set is untouched:", store.progress(partition.tasks))"""
         )
     )
 
