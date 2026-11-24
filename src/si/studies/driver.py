@@ -122,16 +122,32 @@ def _row(
 def _step_tokens(agent: ReactAgent, prev: tuple[int, int]) -> tuple[int, int, tuple[int, int]]:
     """Tokens used by the step just taken, as a delta.
 
-    Two sources: the client's totals, which come from the server's own usage and are exact; and
-    the agent's chars/4 estimate, used when the server reports nothing (mock mode, replay). A
-    running total copied onto every row would overstate per-step cost by the run length.
+    Two sources, and they must never be mixed. The client's totals come from the server's own
+    usage accounting and are exact; `agent.stats` is a chars/4 estimate used when the server
+    reports nothing (mock mode). A running total copied onto every row would overstate
+    per-step cost by the run length, which is why this is a delta.
+
+    `prev` is whichever counter produced the last reading, so the subtraction stays within one
+    source. Reading the client and subtracting a previous *estimate* (or the reverse) produced
+    negative token counts, and rows whose `tokens_used` summed to zero -- structurally valid
+    data with the cost column silently wrong. Mock mode hit it on every step after the first,
+    because the client stays at 0 there while the estimate climbs.
     """
-    now = (agent.client.tokens_in, agent.client.tokens_out)
-    d_in, d_out = now[0] - prev[0], now[1] - prev[1]
-    if d_in == 0 and d_out == 0:
-        est = (agent.stats.tokens_in, agent.stats.tokens_out)
-        return est[0] - prev[0], est[1] - prev[1], est
-    return d_in, d_out, now
+    live = (agent.client.tokens_in, agent.client.tokens_out)
+    d_in, d_out = live[0] - prev[0], live[1] - prev[1]
+    if d_in > 0 or d_out > 0:
+        return d_in, d_out, live
+
+    # The server reported nothing this step, so fall back to the agent's own estimate --
+    # subtracting the previous estimate, not the previous client reading.
+    est = (agent.stats.tokens_in, agent.stats.tokens_out)
+    e_in, e_out = est[0] - prev[0], est[1] - prev[1]
+    if e_in < 0 or e_out < 0:
+        # `prev` came from the other counter (or from a previous agent, since each branch
+        # builds a fresh one). The delta is meaningless; report this step's estimate whole
+        # rather than a negative number.
+        return max(est[0], 0), max(est[1], 0), est
+    return e_in, e_out, est
 
 
 def _require_implemented(fns: dict[str, object], probe: dict[str, tuple] | None = None) -> None:

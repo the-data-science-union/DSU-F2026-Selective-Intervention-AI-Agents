@@ -111,3 +111,66 @@ def test_omitting_settings_keeps_the_agent_defaults(monkeypatch, medium_task):
         "temperature": 0.7,
         "max_tokens": 160,
     }
+
+
+# --- per-step token accounting ---------------------------------------------------------------
+#
+# Regression: `_step_tokens` read the client's server-reported totals but subtracted a previous
+# reading that could have come from `agent.stats` (the chars/4 estimate), or from a previous
+# agent entirely -- each Study A branch builds a fresh one. The result was NEGATIVE per-step
+# token counts and outcomes whose `tokens_used` summed to zero: structurally perfect rows with
+# the cost column silently wrong, which is the failure mode this project keeps guarding against.
+# Mock mode hit it on every step after the first, because the client stays at 0 there while the
+# estimate climbs. H4 is defined at a matched token budget, so this column has to be right.
+
+
+def test_tokens_are_never_negative_and_never_all_zero(monkeypatch, medium_task):
+    """Every row carries a positive token count, in the mode that exposed the bug."""
+    from si.studies import _reference as ref
+
+    result = drv.collect_study_a_task(
+        medium_task,
+        choose_branch_points=ref.ref_choose_branch_points,
+        assign_arms=ref.ref_assign_arms,
+        n_branch_points=2,
+        seed=0,
+        max_steps=20,
+    )
+
+    per_step = [(r.tokens_in, r.tokens_out) for r in result.trace]
+    assert per_step, "no trace rows"
+    assert all(i >= 0 and o >= 0 for i, o in per_step), (
+        f"negative token counts: {[x for x in per_step if x[0] < 0 or x[1] < 0][:3]}"
+    )
+    assert any(i > 0 for i, _ in per_step), "every row reported zero input tokens"
+
+    # A continuation that ran steps must have cost something. Zero here is what made the
+    # per-task cost figures wrong without anything raising.
+    ran = [o for o in result.outcomes if o.steps_used > 0]
+    assert ran, "no outcome ran any steps"
+    assert all(o.tokens_used > 0 for o in ran), (
+        f"{sum(1 for o in ran if o.tokens_used == 0)}/{len(ran)} outcomes used zero tokens"
+    )
+
+
+def test_per_step_tokens_are_a_delta_not_a_running_total(monkeypatch, medium_task):
+    """A running total copied onto every row would grow with the step number."""
+    from si.studies import _reference as ref
+
+    result = drv.collect_study_a_task(
+        medium_task,
+        choose_branch_points=ref.ref_choose_branch_points,
+        assign_arms=ref.ref_assign_arms,
+        n_branch_points=1,
+        seed=0,
+        max_steps=20,
+    )
+    baseline = [r for r in result.trace if r.branch_id is None]
+    if len(baseline) < 4:
+        return  # too short to say anything
+    first, last = baseline[0].tokens_in, baseline[-1].tokens_in
+    # A prompt grows slowly with history, so the last step is larger -- but nowhere near the
+    # multiple a running total would give.
+    assert last < first * len(baseline), (
+        f"tokens_in looks cumulative: step 1 = {first}, step {len(baseline)} = {last}"
+    )
