@@ -261,10 +261,18 @@ assert n_runs == len(outcomes), (
     f"n_runs is {n_runs} but your outcomes table has {len(outcomes)} rows. "
     "Count the runs you actually collected."
 )
-assert margin > 0, (
-    "margin should be greater than zero -- with a finite number of runs there is always "
-    "uncertainty. Check the formula: 1.96 * sqrt(p * (1 - p) / n)."
-)
+if success_rate in (0.0, 1.0):
+    # The formula gives exactly 0 here, which is arithmetic rather than a mistake: the normal
+    # approximation has no width when every run went the same way. Saying "check the formula"
+    # would send you after a bug that is not there.
+    print(f"   note: every run {'succeeded' if success_rate else 'failed'}, so the usual")
+    print("   +/- formula collapses to zero. That is a finding about the operating point,")
+    print("   not an error -- raise it with your pod before anyone pools data.")
+else:
+    assert margin > 0, (
+        "margin should be greater than zero -- with a finite number of runs there is always "
+        "uncertainty. Check the formula: 1.96 * sqrt(p * (1 - p) / n)."
+    )
 assert verdict != "inside 40-70% / a little outside / far outside", (
     "replace the placeholder in verdict with your actual answer"
 )
@@ -307,11 +315,19 @@ if invalid_rate > 0.40:
     print("   note: above 40% is higher than the 9-27% measured at calibration. Worth a look")
     print("   at a few trajectories before trusting the rest of your numbers.")
 elif invalid_rate == 0.0:
-    print("   WARNING: exactly 0% almost always means this was computed from `valid_action`.")
-    print("   That column describes the command that RAN, and the harness substitutes an")
-    print("   admissible one whenever the model's proposal is rejected -- so it is True on")
-    print("   every row by construction. Use `proposed_valid` instead, which records whether")
-    print("   the environment would have accepted what the model actually asked for.")
+    # Distinguish the two reasons a 0% can appear, instead of guessing. If the data really
+    # does contain rejected proposals, the member computed this from the wrong column; if it
+    # does not, 0% is the honest answer and saying otherwise sends them after nothing.
+    _really_zero = bool(trace["proposed_valid"].all())
+    if _really_zero:
+        print("   note: no proposal was ever rejected on your set. Unusual but possible --")
+        print("   report it as a finding, and mention it to your pod so they can compare.")
+    else:
+        print("   WARNING: your data DOES contain rejected proposals, so a 0% rate means this")
+        print("   was computed from `valid_action`. That column describes the command that")
+        print("   RAN, and the harness substitutes an admissible one whenever the model's")
+        print("   proposal is rejected -- so it is True on every row by construction.")
+        print("   Use `proposed_valid` instead.")
 elif invalid_rate < 0.02:
     print("   note: near zero is unusual -- the agent almost never got stuck on your tasks.")
     print("   Report that, it is a finding rather than a problem.")"""
@@ -358,8 +374,9 @@ Q5_SCAFFOLD = {
 #
 #   by_arm = outcomes.groupby("arm")["success"].agg(["mean", "count"])
 #
-# Until A7/A8 are implemented every row is arm 0, so this will have one line. Say so if it
-# does -- that is the honest answer, not a failure.
+# You should see all three arms, because the collection loop runs your A7/A8 functions. If
+# only arm 0 appears, your set was collected before those were written -- say so rather than
+# reading a one-line table as a result.
 
 by_arm = ...
 
@@ -377,7 +394,9 @@ print(f"you would need a gap of about {smallest_believable_gap:.1%} to believe i
 #   early   = treated[treated["step"] <= 40]
 #   late    = treated[treated["step"] >  40]
 #
-# Until B7/B8 are implemented nothing is treated, so these will be empty. Say so if they are.
+# The collection loop runs your B7/B8 functions, so you should see treated rows. If both
+# counts are zero, your set was collected before those were written -- say so rather
+# than reporting an empty comparison as a result.
 
 n_early = ...
 n_late = ...
@@ -416,8 +435,8 @@ assert selection_effect_column == "rand_prob", (
 )
 print(f"OK -- Q5 answered. {n_early} early and {n_late} late interventions.")
 if n_early + n_late == 0:
-    print("   no interventions yet, as expected until B7/B8 land. Your runs are all")
-    print("   untreated, which is the baseline the study compares against.")""",
+    print("   no treated rows at all. With p=0.15 and a 300-step budget that is unlikely,")
+    print("   so check your set was collected after B7/B8 were written before reporting it.")""",
 }
 
 
@@ -1169,6 +1188,11 @@ def build_trace_row(task_id, run_id, step, action, observation, arm, seed,
     # `observation` is the Observation object the env returned -- it carries .text and
     # .admissible_commands, and `action in observation.admissible_commands` tells you
     # whether the action was valid.
+    #
+    # Two columns you can leave at their defaults here, because only the agent knows them:
+    # `proposed_action` (what the model asked for) and `proposed_valid` (whether the
+    # environment would have taken it). The real collection loop fills them from the agent --
+    # see Q3 for why they matter more than `valid_action` does.
     ...
 
 
