@@ -129,6 +129,8 @@ DESIGN_PREDICT = {
 DESIGN_TODO = {
     "study-a": """import random
 
+from si.studies.study_a import DEFAULT_ARMS
+
 
 def my_choose_branch_points(run_length, n_points, rng):
     \"\"\"Pick the steps to branch from: one early, one late.\"\"\"
