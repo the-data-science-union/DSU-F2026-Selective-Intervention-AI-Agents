@@ -473,16 +473,18 @@ if n_early + n_late == 0:
 # intervention in them, which no analysis can detect and no error would report.
 #
 # Built from line lists because the generated text contains docstrings of its own.
-# Measured on the real endpoint at max_steps=300 (2026-11-23), averaged over real tasks.
-# Study A runs 7 continuations per task (a baseline plus 2 branch points x 3 arms), which
-# is why it is ~24x slower per task than Study B. "A few hours" was the old guess and was
-# wrong by about 4x for Study A -- a member who budgets an afternoon needs to know.
-PER_TASK_TIME = {"study-a": "about 10 minutes", "study-b": "about 25 seconds"}
-PER_SET_TIME = {"study-a": "roughly 11 hours", "study-b": "under an hour"}
-# Measured the same way. Study A pays for 7 continuations per task, so it is ~3 cents a
-# task rather than the "under a cent" a single run costs.
+# Study B measured over a full 66-task set on the real endpoint (2026-11-28): 116 s and
+# ~182 steps per task, so ~2 h per set. The earlier "25 seconds / under an hour" came from
+# extrapolating one unusually short 39-step run and was wrong by ~5x -- a member who
+# budgeted an hour would have had the run truncated under them.
+# Study A measured at max_steps=300 (2026-11-23); it runs 7 continuations per task
+# (a baseline plus 2 branch points x 3 arms), so ~5x the per-task time of Study B.
+PER_TASK_TIME = {"study-a": "about 10 minutes", "study-b": "about 2 minutes"}
+PER_SET_TIME = {"study-a": "roughly 11 hours", "study-b": "roughly 2 hours"}
+# Study B: $0.37 of API spend over 62 tasks measured 2026-11-28, i.e. ~0.6 cents a task
+# and ~$0.40 a set. Study A pays for 7 continuations per task.
 PER_TASK_COST = {"study-a": "about 3 cents (7 continuations)", "study-b": "under a cent"}
-PER_SET_COST = {"study-a": "about $2.20", "study-b": "about $0.10"}
+PER_SET_COST = {"study-a": "about $2.20", "study-b": "about $0.40"}
 
 DRIVER_CALL = {
     "study-a": "\n".join(
@@ -1431,6 +1433,7 @@ in the pod channel before burning through the whole set."""
     cells.append(
         code(
             """import time
+import zlib
 
 remaining = store.remaining(partition.tasks)
 done_already = len(partition.tasks) - len(remaining)
@@ -1444,7 +1447,16 @@ t0 = time.time()
 
 for i, task_id in enumerate(remaining, start=1):
     started = time.time()
-    rows, outcomes = run_one_task(task_id)
+    # A DISTINCT seed per task. `run_one_task` defaults to seed=0, and the driver does
+    # `random.Random(seed)` -- so calling it bare gives all 66 tasks the identical draw
+    # sequence. Study B then intervenes at the SAME steps in every run (observed: steps 78
+    # and 99, in all 43 runs that got that far), which silently turns micro-randomization
+    # into a fixed rule. Nothing errors; `rand_prob` still reads 0.075/0.85/1.0; only the
+    # timing variation the design needs is gone, and the untreated group becomes "runs that
+    # ended early" -- i.e. the fast wins. Derived from the task_id so it is stable across
+    # resumes: a task re-run after a crash must replay identically.
+    task_seed = zlib.crc32(task_id.encode()) % (2**31)
+    rows, outcomes = run_one_task(task_id, seed=task_seed)
 
     store.append_trace(rows)
     store.append_outcomes(outcomes)      # last: this is what marks the task done
@@ -2059,7 +2071,7 @@ Measured on the real endpoint, November 2026, so you can tell normal from broken
 | | Expect |
 |---|---|
 | Success rate | **40-70%**, around 58% on the calibration run |
-| Steps per task | ~35 when it wins; the 300 cap when it does not |
+| Steps per task | ~39 median when it wins (long tail to ~290); the 300 cap when it does not |
 | Invalid-action rate | **9-27%**, varying a lot by task |
 | Cost per task | {PER_TASK_COST[study]} |
 | Cost for your whole set | {PER_SET_COST[study]} |

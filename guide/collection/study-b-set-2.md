@@ -100,7 +100,7 @@ deliberate: the two studies then differ only in design, so they can be compared 
 
 ## You can stop whenever you like
 
-Part 5 is the long one — expect under an hour across the whole set. It is built to be
+Part 5 is the long one — expect roughly 2 hours across the whole set. It is built to be
 interrupted.
 
 Rows are written to disk one task at a time. A task counts as done only when its outcome row
@@ -125,11 +125,11 @@ Measured on the real endpoint, November 2026, so you can tell normal from broken
 | | Expect |
 |---|---|
 | Success rate | **40-70%**, around 58% on the calibration run |
-| Steps per task | ~35 when it wins; the 300 cap when it does not |
+| Steps per task | ~39 median when it wins (long tail to ~290); the 300 cap when it does not |
 | Invalid-action rate | **9-27%**, varying a lot by task |
 | Cost per task | under a cent |
-| Cost for your whole set | about $0.10 |
-| Time per task | about 25 seconds (measured) |
+| Cost for your whole set | about $0.40 |
+| Time per task | about 2 minutes (measured) |
 
 The invalid-action rate looks alarming and is not. The replies are well formed; the model keeps
 proposing a command the environment no longer accepts -- `open coffer` when the coffer is

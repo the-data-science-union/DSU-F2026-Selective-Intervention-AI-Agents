@@ -94,6 +94,11 @@ notebooks:
 	  echo "regenerating would overwrite them. Commit or stash first."; \
 	  exit 1; }
 	@${PY} scripts/make_collection_notebooks.py
+	@# A committed notebook that carries a member's executed outputs is NOT protected by the
+	@# dirty check above -- regenerating replaces it with a blank scaffold and `git status`
+	@# then shows a legitimate-looking modification. This happened twice to a merged set.
+	@# So: after generating, restore any notebook that HAD outputs in git but now has none.
+	@${PY} scripts/protect_executed_notebooks.py
 
 smoke:
 	bash scripts/smoke.sh
