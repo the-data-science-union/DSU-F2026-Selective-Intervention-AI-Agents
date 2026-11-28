@@ -82,7 +82,17 @@ format:
 # Regenerate the six per-member collection notebooks from scripts/make_collection_notebooks.py.
 # They are generated, not hand-written, so the three sets in a pod cannot drift apart. Edit the
 # script, run this, commit the result.
+#
+# CAUTION: this overwrites ALL SIX notebooks. Once a member has worked in theirs -- their
+# answers, their A7/A8 code, the stall run they found -- regenerating destroys that with no
+# warning and no error. It silently reverted a merged set once. The guard below refuses to run
+# while any collection notebook has uncommitted changes, so the damage is at worst recoverable
+# with `git checkout -- pods/<study>/collection/collect_set_<n>.ipynb`.
 notebooks:
+	@git diff --quiet -- 'pods/*/collection/*.ipynb' || { \
+	  echo "refusing: a collection notebook has uncommitted changes."; \
+	  echo "regenerating would overwrite them. Commit or stash first."; \
+	  exit 1; }
 	@${PY} scripts/make_collection_notebooks.py
 
 smoke:

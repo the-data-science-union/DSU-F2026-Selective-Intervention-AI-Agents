@@ -163,6 +163,7 @@ print("continuations per branch point:", my_assign_arms())""",
     "study-b": """import random
 
 from si.agent.interventions import Intervention
+from si.studies.study_b import DEFAULT_ARMS
 
 
 def my_is_decision_point(step, every=3, start=3):
