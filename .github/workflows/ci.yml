@@ -24,7 +24,7 @@ jobs:
 
       - name: Install test dependencies
         # Only what the tests need. No GPU packages, no vLLM, no ALFWorld download.
-        run: uv pip install -e ".[data]" textworld wandb hydra-core python-dotenv pytest ruff
+        run: uv pip install -e ".[data,notebooks]" textworld wandb hydra-core python-dotenv pytest ruff
 
       - name: Lint and format
         run: |

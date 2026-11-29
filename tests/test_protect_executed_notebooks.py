@@ -20,8 +20,15 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 
-import nbformat
 import pytest
+
+# A missing dependency must not take the whole suite down with it. Imported at module scope,
+# an absent `nbformat` is a collection ERROR -- pytest never runs any test in the file, and CI
+# reports a failure that looks nothing like "an extra is not installed". That is exactly what
+# happened: `nbformat` arrives implicitly via `jupyter` in the `dev` extra, so this file passed
+# locally and broke CI, which installs a hand-listed set. It is declared in the `notebooks`
+# extra now; this skip keeps the failure legible if that ever regresses.
+nbformat = pytest.importorskip("nbformat", reason="needs the `notebooks` extra (nbformat)")
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "protect_executed_notebooks.py"

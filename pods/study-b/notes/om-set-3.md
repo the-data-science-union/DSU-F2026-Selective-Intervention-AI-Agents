@@ -35,7 +35,7 @@ I removed that check and replaced it with the one that actually tests the design
 
 1. **Only `medium` tasks.** Set 3's partition is all `medium`, so no tier comparison is possible from this set alone.
 2. **The late-intervention cell is thin.** Nothing fires after step 171 (see above). H3 on this set can speak to early-vs-middle, not early-vs-late. Testing a late excursion needs a higher cap or decision points that start later.
-3. **`steps_used` is absolute here**, unlike Study A continuations — no branch-point offset to add. The `>= 300` test correctly identifies capped runs.
+3. **`steps_used` is absolute** — no branch-point offset to add, and the `>= 300` test correctly identifies capped runs. This is now true of Study A continuations as well: `driver.py:456` records `steps_used=step`, the absolute step number. Ved's set-1 note describes the old relative convention, which was fixed in `e4b64f4` and his set re-collected; I verified all 469 of his outcomes now satisfy `steps_used == max(step)` with 0 mismatches. **Adding a branch-step offset today would introduce the bug his note warns about**, so read that point as history, not as current guidance.
 4. **21 rows (0.18%) have `proposed_action = None`.** That is the unparseable-reply tier: no `Action:` line in the model's output. `proposed_valid` is `False` on all of them, which is correct — do not treat these as invalid *actions*, they are missing ones.
 5. **This set was collected across three process restarts** (the store is append-only and resume is keyed on outcome rows, so the data is intact — 66 distinct tasks, no duplicates, trace and outcomes in exact agreement). Two restarts were infrastructure, one was my own harness; both are fixed in the repo now. The collected rows are unaffected.
 
