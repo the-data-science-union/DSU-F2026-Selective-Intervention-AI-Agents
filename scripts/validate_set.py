@@ -128,17 +128,54 @@ def design_study_b(tr, out) -> None:
     print(f"         treated arm counts: {dict(arms)}")
     chk(len([a for a in arms if a != 0]) >= 2, "both treatment arms present")
 
-    # A control group that wins 100% of the time is not a control group: it is the set of
-    # runs that finished before any intervention could fire.
-    treated_runs = {r["run_id"] for r in treated}
-    o_u = [r for r in out if r["run_id"] not in treated_runs]
-    if o_u:
-        su = sum(r["success"] for r in o_u) / len(o_u)
-        print(f"         untreated runs n={len(o_u)} success {su:.1%}")
-        chk(
-            su < 0.95,
-            f"untreated success {su:.1%} < 95% (100% means selection on run length, not control)",
+    # --- the randomization itself, checked where a coin was ACTUALLY flipped ---------------
+    # `rand_prob == 1.0` is not a coin toss. Once a run reaches the intervention `cap`,
+    # `sample_intervention` must return `(T0_CONTINUE, 1.0)` by contract (study_b.py:77):
+    # continuing is then certain. Those rows are correct data and must be EXCLUDED before
+    # measuring the treatment rate -- including them diluted the observed rate to 2.9% on a
+    # set whose real rate was 15.02%, and made correct data look broken.
+    coin = [r for r in tr if r.get("decision_point") and (r["rand_prob"] or 0) < 1.0]
+    if coin:
+        n = len(coin)
+        a = collections.Counter(r["arm"] for r in coin)
+        treat_rate = sum(v for k, v in a.items() if k != 0) / n
+        # Binomial SE around the preregistered p=0.15. A |z| over 3 means the coin is not the
+        # coin the design specifies -- a real randomization fault, not sampling noise.
+        se = (0.15 * 0.85 / n) ** 0.5
+        z = (treat_rate - 0.15) / se if se else 0.0
+        print(f"         genuine coin flips {n} | treated {treat_rate:.2%} | z={z:+.2f}")
+        chk(abs(z) < 3.0, f"treatment rate {treat_rate:.2%} consistent with p=0.15 (z={z:+.2f})")
+
+    # Every row must carry the probability of the arm it actually drew -- that is the IPW
+    # weight. 0.85/0.075 when a coin was flipped, exactly 1.0 when the cap made T0 certain.
+    wrong = [
+        (r["arm"], r["rand_prob"])
+        for r in tr
+        if r.get("decision_point")
+        and not (
+            (r["arm"] == 0 and r["rand_prob"] in (0.85, 1.0))
+            or (r["arm"] != 0 and abs(r["rand_prob"] - 0.075) < 1e-9)
         )
+    ]
+    chk(not wrong, f"every decision row carries its arm's marginal probability ({len(wrong)} bad)")
+
+    # The schema invariant the analysis depends on, both directions.
+    nulls = sum(1 for r in tr if r.get("decision_point") and r["rand_prob"] is None)
+    extras = sum(1 for r in tr if not r.get("decision_point") and r["rand_prob"] is not None)
+    chk(
+        nulls == 0 and extras == 0,
+        f"rand_prob set iff decision_point ({nulls} null, {extras} extra)",
+    )
+
+    # NOT CHECKED, deliberately: "untreated runs should not win 100%".
+    # An earlier version of this script FAILED a valid set on that. It is the wrong contrast
+    # for an MRT. With ~55 decision points per run at p=0.15, P(never treated) = 0.85**55
+    # ~ 1e-4, so the only runs that escape treatment are ones that FINISH in a few steps --
+    # measured on set 3: untreated median run length 10 steps and 100% success, versus treated
+    # median 271. "Ever-treated vs never-treated" is length-biased by construction and no
+    # sample size repairs it. An MRT is identified WITHIN a run at the decision point,
+    # comparing arms drawn under known probabilities, which is what the checks above verify.
+    # Flagging the between-run split as a defect tells a member to re-collect good data.
 
 
 def design_study_a(tr, out) -> None:
