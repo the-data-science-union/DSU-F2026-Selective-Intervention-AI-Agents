@@ -152,3 +152,17 @@ settings:
 .PHONY: check-llm
 check-llm:
 	@${PY} scripts/check_llm.py
+
+# Prove a collection run can collect, before leaving it alone for hours. `check-llm` tests the
+# endpoint only; this tests every layer a run depends on together -- the notebook's per-task
+# seed, seed distinctness and stability, the endpoint and its 429 handling, the games on disk,
+# and the driver/member-function contract.
+#
+# Six separate failures this session each came from trusting a layer nobody had executed:
+# fixing one surfaced the next. The worst cost 2.5 h of idle time on a run that died two
+# seconds after launch while a PID sat there looking healthy. Run this first, every time.
+#
+#   make preflight STUDY=study-a NB=pods/study-a/collection/collect_set_3.ipynb
+.PHONY: preflight
+preflight:
+	@${PY} scripts/preflight.py $(or ${STUDY},study-b) ${NB} ${ARGS}
