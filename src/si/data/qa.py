@@ -79,6 +79,47 @@ def check_outcomes(df: pd.DataFrame) -> None:
     raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
 
 
+def check_randomization_varied(df: pd.DataFrame, min_distinct: int = 20) -> None:
+    """Assert the randomization actually varied across runs, not just within one.
+
+    Every other check in this module can pass on a dataset whose design has collapsed. On
+    2026-11-28 a full Study B set did exactly that: schema exact on all 12,091 rows, no
+    duplicates, `rand_prob` correctly marginal at 0.075/0.85/1.0, both treatment arms present,
+    9.3% invalid-action rate -- and completely unusable. The collection loop had called its
+    runner without a seed, so all 66 tasks reused `seed=0`, the driver's `random.Random(seed)`
+    drew the identical sequence every time, and **every run intervened at steps 78 and 99 and
+    nowhere else**: 2 distinct intervention steps across the set instead of ~42.
+
+    Note that `check_arms_balanced` passes on that data. Arm shares matched their logged
+    probabilities exactly; what was missing was variation in *when* the draws landed. So this
+    is a separate check, not a stronger version of that one.
+
+    Checks:
+
+    1. The randomized quantity takes at least `min_distinct` distinct values across the set --
+       intervention `step` for Study B, branch step for Study A. A value of 1 or 2 means one
+       shared RNG sequence.
+    2. No single value holds more than ~25% of the draws.
+    3. Both early (step <= 40) and late (step > 40) interventions occur. H3 is a timing
+       hypothesis; it is unanswerable without both.
+    4. The observed number of interventions is within ~2x of the analytic prediction,
+       `n_decision_points * n_runs * p`.
+    5. The untreated group is not ~100% successful. If it is, it is not a control group but the
+       set of runs that finished before any intervention could fire -- selection on run length.
+       The collapsed set showed 100% untreated against 27.9% treated this way.
+
+    Args:
+        df: trace rows for one collected set.
+        min_distinct: how many distinct values of the randomized quantity to require.
+
+    Raises:
+        QAError: naming the collapsed quantity and how many distinct values it took.
+
+    Owner: task S2.
+    """
+    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+
+
 def check_arms_balanced(df: pd.DataFrame, tolerance: float = 0.15) -> None:
     """Assert the arms were assigned about as often as their probabilities claim.
 

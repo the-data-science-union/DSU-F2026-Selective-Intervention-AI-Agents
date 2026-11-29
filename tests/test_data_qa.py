@@ -10,7 +10,13 @@ Marked xfail until S2 is implemented; delete the marker as you go.
 import pandas as pd
 import pytest
 
-from si.data.qa import QAError, check_arms_balanced, check_outcomes, check_trace
+from si.data.qa import (
+    QAError,
+    check_arms_balanced,
+    check_outcomes,
+    check_randomization_varied,
+    check_trace,
+)
 from si.data.schema import OUTCOME_COLUMNS, TRACE_COLUMNS
 
 # Applied to the tests that call into S2. The schema-contract test at the bottom deliberately
@@ -188,6 +194,61 @@ def test_an_arm_drawn_far_more_often_than_its_probability_is_caught():
     rows += [_trace_row(decision_point=True, arm=2, rand_prob=0.075) for _ in range(10)]
     with pytest.raises(QAError):
         check_arms_balanced(pd.DataFrame(rows))
+
+
+# --- check_randomization_varied ------------------------------------------------------------
+#
+# These come from a real collapsed set (2026-11-28). Every OTHER check in this module passes
+# on that data -- including check_arms_balanced, because the arm shares matched their logged
+# probabilities exactly. What was gone was variation in WHEN the draws landed.
+
+
+@needs_s2
+def test_varied_intervention_timing_passes():
+    """A healthy set: interventions spread across many steps, early and late."""
+    rows = []
+    for step in range(3, 300, 3):
+        rows.append(_trace_row(step=step, decision_point=True, arm=0, rand_prob=0.85))
+    for step in (6, 21, 33, 48, 57, 102, 120, 147, 171, 255):
+        rows.append(_trace_row(step=step, decision_point=True, arm=1, rand_prob=0.075))
+    check_randomization_varied(pd.DataFrame(rows), min_distinct=10)
+
+
+@needs_s2
+def test_one_shared_rng_sequence_is_caught():
+    """THE regression case: every run intervenes at the same two steps.
+
+    66 runs, all seeded identically, all treated at steps 78 and 99 and nowhere else. The rows
+    are individually perfect; the design is gone.
+    """
+    rows = []
+    for run in range(66):
+        for step in range(3, 300, 3):
+            rows.append(
+                _trace_row(
+                    run_id=f"run-{run}", step=step, decision_point=True, arm=0, rand_prob=0.85
+                )
+            )
+        for step in (78, 99):
+            rows.append(
+                _trace_row(
+                    run_id=f"run-{run}", step=step, decision_point=True, arm=1, rand_prob=0.075
+                )
+            )
+    with pytest.raises(QAError):
+        check_randomization_varied(pd.DataFrame(rows))
+
+
+@needs_s2
+def test_interventions_only_ever_late_is_caught():
+    """No early interventions means H3, a timing hypothesis, cannot be answered."""
+    rows = [
+        _trace_row(run_id=f"run-{r}", step=s, decision_point=True, arm=1, rand_prob=0.075)
+        for r in range(30)
+        for s in (120, 150, 180, 210, 240, 270)
+    ]
+    with pytest.raises(QAError):
+        check_randomization_varied(pd.DataFrame(rows))
 
 
 # --- the schema contract -------------------------------------------------------------------
