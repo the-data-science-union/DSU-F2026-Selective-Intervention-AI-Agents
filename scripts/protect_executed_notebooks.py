@@ -34,6 +34,58 @@ def _executed_cells(nb) -> int:
     return sum(1 for c in nb.cells if c.cell_type == "code" and c.get("outputs"))
 
 
+def _anchor(src: str) -> str | None:
+    """A stable identifier for a code cell, independent of its position.
+
+    Positional matching does not work here: a member's notebook legitimately has a different
+    cell count from the freshly generated one, and the cell needing a fix is rarely at the
+    same index in both. So match on a line of the cell's own code that regeneration keeps.
+
+    Only the **collection loop** is anchored, deliberately. An earlier version also anchored
+    on `def ` lines, which would have replaced a member's filled-in `choose_branch_points`
+    and `assign_arms` with the blank `...` scaffold -- destroying exactly the work this
+    script exists to protect. The loop is the one cell that is pure generated boilerplate: no
+    member edits it, so taking the fresh version is always safe. Anything a member authors is
+    left alone, and a fix that needs to reach their code goes through them.
+    """
+    for line in src.splitlines():
+        if line.strip().startswith("for i, task_id in enumerate(remaining"):
+            return "collection-loop"
+    return None
+
+
+def _carry_source_fixes(committed, current) -> int:
+    """Copy source text from `current` onto `committed`, in place, where it differs.
+
+    Cells are matched by a content anchor rather than by index, so this works even when the
+    two notebooks have different cell counts.
+
+    A cell whose source changes keeps the committed outputs, which are then stale for that one
+    cell. That is the right trade: the outputs are evidence of a real run, and the source fix
+    is what keeps the next run correct. Re-executing is the member's call, not this script's.
+    """
+    fresh: dict[str, str] = {}
+    for cell in current.cells:
+        if cell.cell_type != "code":
+            continue
+        key = _anchor(cell.source)
+        if key is not None:
+            fresh.setdefault(key, cell.source)
+
+    carried = 0
+    for cell in committed.cells:
+        if cell.cell_type != "code":
+            continue
+        key = _anchor(cell.source)
+        if key is None:
+            continue
+        new_source = fresh.get(key)
+        if new_source is not None and new_source != cell.source:
+            cell.source = new_source
+            carried += 1
+    return carried
+
+
 def _committed_notebook(path: pathlib.Path):
     """The notebook as HEAD has it, or None when it is not tracked yet."""
     proc = subprocess.run(
@@ -69,11 +121,22 @@ def main() -> int:
             now = 0
 
         if now < had:
-            subprocess.run(["git", "checkout", "HEAD", "--", rel.as_posix()], cwd=repo, check=True)
-            restored.append(f"{rel} ({had} executed cells preserved)")
+            # Restore the committed notebook, NOT by `git checkout` -- that would also throw
+            # away any source fix applied since the last commit. A blanket revert cost a real
+            # one: the per-task-seed fix was patched into a merged notebook, regeneration
+            # stripped the outputs, and the guard then quietly reverted the fix along with
+            # them. So keep the committed cells (outputs and all) and re-apply the source of
+            # any cell whose text has legitimately changed.
+            committed_nb = committed
+            current = nbformat.read(path, as_version=4)
+            carried = _carry_source_fixes(committed_nb, current)
+            nbformat.write(committed_nb, path)
+            note = f"{rel} ({had} executed cells preserved"
+            note += f", {carried} source fix(es) carried over)" if carried else ")"
+            restored.append(note)
 
     if restored:
-        print("protected executed notebooks -- reverted to the committed version:")
+        print("protected executed notebooks -- restored the committed outputs:")
         for r in restored:
             print(f"    {r}")
         print("  (regeneration would have replaced a member's run with a blank scaffold)")
