@@ -25,9 +25,6 @@ from si.studies.study_b import (
     sample_intervention,
 )
 
-pytestmark = pytest.mark.xfail(reason="B7/B8 not implemented yet", strict=False)
-
-
 # --- B7: is_decision_point ----------------------------------------------------------------
 
 

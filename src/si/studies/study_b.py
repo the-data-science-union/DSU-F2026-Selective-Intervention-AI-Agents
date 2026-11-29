@@ -55,7 +55,7 @@ def is_decision_point(step: int, every: int = 3, start: int = 3) -> bool:
 
     Owner: task B7.
     """
-    raise NotImplementedError("B7: owned by Pod B. See guide/studies/study-b.md section 7.")
+    return step >= start and (step - start) % every == 0
 
 
 def sample_intervention(
@@ -92,4 +92,13 @@ def sample_intervention(
 
     Owner: task B8. **Lead reviews this one** (it touches randomization).
     """
-    raise NotImplementedError("B8: owned by Pod B. See guide/studies/study-b.md section 7.")
+    if not 0.0 <= p <= 1.0:
+        raise ValueError(f"p must be in [0, 1], got {p}")
+    if not arms:
+        raise ValueError("arms must not be empty")
+    if n_so_far >= cap:
+        return Intervention.T0_CONTINUE, 1.0
+    if rng.random() >= p:
+        return Intervention.T0_CONTINUE, 1.0 - p
+    # Marginal probability of this exact arm: p * (1 / len(arms)), not the conditional 1/len(arms).
+    return rng.choice(list(arms)), p / len(arms)
