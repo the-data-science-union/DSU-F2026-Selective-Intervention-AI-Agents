@@ -62,7 +62,13 @@ KEYED_PARAMS = ("temperature", "max_tokens", "top_p", "stop", "presence_penalty"
                 "frequency_penalty")  # fmt: skip
 
 DEFAULT_TIMEOUT = 120.0
-DEFAULT_RETRIES = 3
+
+# Attempts on a transient failure (timeout, 5xx, 429 "model busy"). Raise it with
+# `LLM_RETRIES` for a long collection run: a shared hosted endpoint can stay overloaded for
+# minutes, and the backoff below caps each wait at 30 s, so 3 attempts buys about a minute --
+# not enough. A run that dies at task 60 of 66 has to be restarted (it resumes, but a member
+# has to notice), so a collection is better off waiting than failing.
+DEFAULT_RETRIES = int(os.environ.get("LLM_RETRIES", "3"))
 
 
 class CacheMiss(KeyError):
@@ -277,12 +283,22 @@ class LLMClient:
             if attempt:
                 # Back off between attempts. A tight retry loop against an overloaded server
                 # makes the overload worse, and vLLM under a long queue returns 503 until it
-                # drains.
-                time.sleep(min(2.0**attempt, 10.0))
+                # drains. Capped at 30 s so a long `LLM_RETRIES` can wait out a hosted
+                # endpoint's busy period without the wait growing unbounded.
+                time.sleep(min(2.0**attempt, 30.0))
             try:
                 response = httpx.post(url, json=body, headers=headers, timeout=self.timeout)
-                if response.status_code >= 500:
-                    last = RuntimeError(f"server returned {response.status_code}")
+                # 429 is transient on a hosted endpoint and must be retried like a 5xx. A
+                # shared model goes busy under load and answers `429 engine_overloaded`
+                # ("Model busy, retry later"); without this branch that fell through to
+                # raise_for_status() and killed a collection run outright. It ended one at
+                # 60/66 tasks after ~1.8 h, with the endpoint healthy and the model served.
+                #
+                # A 429 for a real quota or rate limit retries here too and then raises with
+                # the server's own message, which says which it was.
+                if response.status_code >= 500 or response.status_code == 429:
+                    detail = response.text[:200].replace("\n", " ")
+                    last = RuntimeError(f"server returned {response.status_code}: {detail}")
                     continue
                 response.raise_for_status()
                 data = response.json()
