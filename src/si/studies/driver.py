@@ -119,7 +119,9 @@ def _row(
     )
 
 
-def _step_tokens(agent: ReactAgent, prev: tuple[int, int]) -> tuple[int, int, tuple[int, int]]:
+def _step_tokens(
+    agent: ReactAgent, prev: tuple[int, int, int, int]
+) -> tuple[int, int, tuple[int, int, int, int]]:
     """Tokens used by the step just taken, as a delta.
 
     Two sources, and they must never be mixed. The client's totals come from the server's own
@@ -127,27 +129,33 @@ def _step_tokens(agent: ReactAgent, prev: tuple[int, int]) -> tuple[int, int, tu
     reports nothing (mock mode). A running total copied onto every row would overstate
     per-step cost by the run length, which is why this is a delta.
 
-    `prev` is whichever counter produced the last reading, so the subtraction stays within one
-    source. Reading the client and subtracting a previous *estimate* (or the reverse) produced
-    negative token counts, and rows whose `tokens_used` summed to zero -- structurally valid
-    data with the cost column silently wrong. Mock mode hit it on every step after the first,
-    because the client stays at 0 there while the estimate climbs.
+    `prev` carries BOTH counters -- `(client_in, client_out, est_in, est_out)` -- so each
+    subtraction stays inside its own source no matter which branch fired last. An earlier
+    version carried a single pair holding whichever source was used most recently. That is
+    correct only while one source is used for the whole run: mock mode (always the estimate)
+    and a server that reports usage on every call (always the client). It breaks on an endpoint
+    that reports usage on *some* calls -- vLLM in certain configs, a streaming endpoint, a
+    proxy -- because the next subtraction then crosses sources. The symptom is not a negative
+    number: `max(est, 0)` turns the negative delta into the *whole running estimate*, so every
+    silent step re-reports the total and the column overstates cost by 2-3x. Measured on an
+    alternating-usage stub: rows summed to 2,550 against a true 1,000.
+
+    DeepInfra reported usage on all 152k calls behind the collected sets, so no shipped data is
+    affected; this keeps the next endpoint from silently inflating the cost column that H4
+    divides by.
     """
+    c_in, c_out, e_in_prev, e_out_prev = prev
     live = (agent.client.tokens_in, agent.client.tokens_out)
-    d_in, d_out = live[0] - prev[0], live[1] - prev[1]
+    est = (agent.stats.tokens_in, agent.stats.tokens_out)
+    nxt = (*live, *est)
+
+    d_in, d_out = live[0] - c_in, live[1] - c_out
     if d_in > 0 or d_out > 0:
-        return d_in, d_out, live
+        return d_in, d_out, nxt
 
     # The server reported nothing this step, so fall back to the agent's own estimate --
-    # subtracting the previous estimate, not the previous client reading.
-    est = (agent.stats.tokens_in, agent.stats.tokens_out)
-    e_in, e_out = est[0] - prev[0], est[1] - prev[1]
-    if e_in < 0 or e_out < 0:
-        # `prev` came from the other counter (or from a previous agent, since each branch
-        # builds a fresh one). The delta is meaningless; report this step's estimate whole
-        # rather than a negative number.
-        return max(est[0], 0), max(est[1], 0), est
-    return e_in, e_out, est
+    # subtracting the previous estimate, never the previous client reading.
+    return max(est[0] - e_in_prev, 0), max(est[1] - e_out_prev, 0), nxt
 
 
 def _require_implemented(fns: dict[str, object], probe: dict[str, tuple] | None = None) -> None:
@@ -277,7 +285,12 @@ def collect_study_a_task(
     obs = env.reset()
 
     prefix: list[str] = []
-    prev = (agent.client.tokens_in, agent.client.tokens_out)
+    prev = (
+        agent.client.tokens_in,
+        agent.client.tokens_out,
+        agent.stats.tokens_in,
+        agent.stats.tokens_out,
+    )
 
     for step in range(1, max_steps + 1):
         offered = list(obs.admissible_commands)
@@ -405,7 +418,12 @@ def _run_branch(
     obs = applied.observation
 
     history = list(replayed)
-    prev = (agent.client.tokens_in, agent.client.tokens_out)
+    prev = (
+        agent.client.tokens_in,
+        agent.client.tokens_out,
+        agent.stats.tokens_in,
+        agent.stats.tokens_out,
+    )
     step = branch_step
 
     while step < max_steps and not obs.done:
@@ -529,7 +547,12 @@ def collect_study_b_run(
     obs = env.reset()
 
     history: list[str] = []
-    prev = (agent.client.tokens_in, agent.client.tokens_out)
+    prev = (
+        agent.client.tokens_in,
+        agent.client.tokens_out,
+        agent.stats.tokens_in,
+        agent.stats.tokens_out,
+    )
     n_interventions = 0
 
     for step in range(1, max_steps + 1):

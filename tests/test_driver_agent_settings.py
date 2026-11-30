@@ -244,3 +244,64 @@ def test_baselines_are_distinguishable_from_t0_continuations(monkeypatch, medium
     assert len(set(counts.values())) == 1, (
         f"continuation arms are unbalanced {counts} -- a baseline is probably counted as T0"
     )
+
+
+def test_mixed_usage_endpoint_does_not_inflate_per_step_tokens():
+    """An endpoint that reports usage on SOME calls must not overstate the cost column.
+
+    The regression above was only ever exercised in mock mode, where the client stays at 0
+    for the whole run so the two sources never alternate. That made the suite's green
+    uninformative about the bug its own comment describes: re-introducing the single-`prev`
+    version left every test passing.
+
+    This drives `_step_tokens` directly with a stub whose server reports usage on alternate
+    steps -- the shape a vLLM config, a streaming endpoint or a proxy produces. With one
+    shared `prev`, the estimate branch subtracts a *client* reading, goes negative, and the
+    `max(..., 0)` guard re-reports the whole running estimate on every silent step, inflating
+    the column 2-3x. H4 divides by this column, so an inflated cost silently changes the
+    answer rather than raising.
+    """
+
+    class _Client:
+        tokens_in = 0
+        tokens_out = 0
+
+    class _Stats:
+        tokens_in = 0
+        tokens_out = 0
+
+    class _Agent:
+        def __init__(self):
+            self.client = _Client()
+            self.stats = _Stats()
+
+    agent = _Agent()
+    prev = (
+        agent.client.tokens_in,
+        agent.client.tokens_out,
+        agent.stats.tokens_in,
+        agent.stats.tokens_out,
+    )
+
+    rows = []
+    reported = 0
+    for step in range(6):
+        if step % 2 == 0:  # server reports usage on even steps only
+            agent.client.tokens_in += 500
+            agent.client.tokens_out += 100
+            reported += 500
+        agent.stats.tokens_in += 10  # estimate always climbs
+        agent.stats.tokens_out += 22
+        t_in, t_out, prev = drv._step_tokens(agent, prev)
+        rows.append((t_in, t_out))
+
+    assert all(a >= 0 and b >= 0 for a, b in rows), f"negative per-step tokens: {rows}"
+
+    # The summed column must stay close to what the server actually charged. The single-`prev`
+    # version returned 3060 against a true 1500 (2.0x); anything past a small fallback
+    # allowance means the sources crossed again.
+    total = sum(a for a, _ in rows)
+    assert total <= reported * 1.2, (
+        f"per-step tokens sum to {total} against {reported} reported by the server -- "
+        "the two token sources are being mixed again"
+    )
