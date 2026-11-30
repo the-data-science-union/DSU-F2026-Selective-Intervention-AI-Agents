@@ -1,5 +1,7 @@
 # Study B, set 2: collection note (Shravani)
 
+**This is a replication of set 2, not the canonical set.** Om collected set 2 the same night, and his run is the one in `results/study-b/set-2/`. Mine is in `results/replications/study-b-set-2-shravani/`, with the notebook at `pods/study-b/collection/collect_set_2_shravani.ipynb`. It's kept out of `results/study-b/` so the same 67 tasks aren't pooled twice. The two runs agree closely: both won 31/67 (46.3%), both had 36 runs hit the cap, and the invalid-action rates were 9.0% vs his 8.7%. They're still independent runs, though: only 29 of the 67 tasks ended with the same result and step count.
+
 Set 2 won 31 of 67 tasks, **46.3% ± 11.9 points** (34–58%). That's inside the 40–70% window, a bit below the pilot's 58% and Om's 57.6% on set 3, but well within the noise for 67 tasks. All 67 are `medium` (`task_2067`–`task_2133`), with no duplicates, and trace and outcomes agree (67 runs in each).
 
 The randomization looks clean. Across the 784 decision points where a coin was actually flipped (`rand_prob < 1.0`), the intervention rate was **15.18% against the designed 15%** (z = +0.14). The arms split 84.8% / 7.1% (T1) / 8.0% (T2). Every treated row carries `rand_prob = 0.075`, and no non-decision row carries a probability at all.
