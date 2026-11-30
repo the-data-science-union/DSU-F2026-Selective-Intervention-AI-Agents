@@ -1218,6 +1218,40 @@ that file plus this notebook.
     ]
 
 
+# Injected into every TODO cell, just before its first print. Without it an unmodified TODO
+# cell ends in an f-string that formats `...`, and the member sees
+#     TypeError: unsupported format string passed to ellipsis.__format__
+# which names neither the variable nor what to do about it. The check cell that follows has a
+# good message, but this is the cell a member runs first.
+_TODO_GUARD = "\n".join(
+    [
+        "_unfilled = [k for k, v in list(globals().items())",
+        '             if v is Ellipsis and not k.startswith("_")]',
+        "if _unfilled:",
+        "    raise NotImplementedError(",
+        '        "Still to fill in above: " + ", ".join(sorted(_unfilled))',
+        '        + ".  Replace each `...` with your answer, then run this cell again."',
+        "    )",
+    ]
+)
+
+
+def _add_todo_guard(cell: dict) -> dict:
+    """Make an unfilled TODO cell fail with a sentence instead of a TypeError."""
+    src = "".join(cell["source"])
+    if "TODO" not in src and "= ..." not in src:
+        return cell
+    if "_unfilled" in src:  # already guarded
+        return cell
+    lines = src.split("\n")
+    idx = next((i for i, ln in enumerate(lines) if ln.lstrip().startswith("print(")), None)
+    if idx is None:
+        return cell
+    guarded = "\n".join(lines[:idx]) + "\n" + _TODO_GUARD + "\n\n" + "\n".join(lines[idx:])
+    cell["source"] = _source_lines(guarded)
+    return cell
+
+
 def build(study: str, person: str, slug: str, title: str, family: str) -> dict:
     cells: list[dict] = []
     cells += header(study, person, title)
@@ -1225,6 +1259,7 @@ def build(study: str, person: str, slug: str, title: str, family: str) -> dict:
     cells += split_section(study)
     cells += model_section(study, person, slug, title, family)
     cells += submit_section(study, person, slug, family)
+    cells = [_add_todo_guard(c) if c["cell_type"] == "code" else c for c in cells]
     # Give every cell a unique id; duplicates make nbformat complain.
     for i, c in enumerate(cells):
         c["id"] = _cell_id(c["cell_type"], i)
