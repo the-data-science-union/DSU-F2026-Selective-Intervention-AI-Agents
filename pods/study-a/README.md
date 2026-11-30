@@ -5,7 +5,7 @@
 | Where | What goes here |
 |---|---|
 | `experiments/` | Experiment scripts, created by `make new-exp TEAM=study-a PERSON=<you> NAME=<name>`. Each has a `main(cfg, ctx)` the runner calls. |
-| `notes/` | Working notes, one file per person: `<your-name>-<topic>.md`. |
+| `notes/` | Collection notes, one file per person per set: `<your-name>-set-<n>.md`. Start at [`notes/README.md`](notes/README.md) — it indexes every note and lists the data caveats recorded only there. |
 
 ## Collecting your set
 
@@ -28,7 +28,7 @@ All three run the identical code on a different slice of tasks. The split is com
 task out.
 
 Collection is resumable: stop whenever, re-run the cell, it picks up where it stopped. Your rows
-land in `outputs/collections/study-a-set-<n>/`.
+land in `results/study-a/set-<n>/`, which is tracked by git.
 
 Related folders for Pod A:
 
@@ -48,3 +48,26 @@ Run an experiment:
 make new-exp TEAM=study-a PERSON=<your-name> NAME=<experiment_name>
 make run EXP=study-a/<experiment_name>
 ```
+
+## Training the supervisor
+
+**Read [`../TRAINING_PHASE.md`](../TRAINING_PHASE.md) first** — it covers what the supervisor
+is, the two stages, and the four facts about this data that produce plausible wrong answers
+rather than errors.
+
+Collection is done. All three of you now train on the **same** pooled Study A data and
+differ by *model*, not by data: 396 branch points split three ways would be too thin to fit
+anything. Your result lands on a shared leaderboard, which is how the pod answers "which
+estimator can we trust?"
+
+| Who | Model | Notebook |
+|---|---|---|
+| `ved` | Risk baseline (LightGBM) | [`training/train_risk_baseline_ved.ipynb`](training/train_risk_baseline_ved.ipynb) |
+| `sahil` | Meta-learners (EconML) | [`training/train_meta_learners_sahil.ipynb`](training/train_meta_learners_sahil.ipynb) |
+| `om` | Neural multi-head (PyTorch TARNet) | [`training/train_neural_tarnet_om.ipynb`](training/train_neural_tarnet_om.ipynb) |
+
+Run the cells in order. Each `TODO` is yours; the cell after it checks your answer. You finish
+by submitting one row to the leaderboard and writing answers to the six questions in
+`notes/<you>-training.md`, then opening a pull request with both.
+
+`make results` renders `results/RESULTS.md` from every row submitted so far.
