@@ -166,3 +166,17 @@ check-llm:
 .PHONY: preflight
 preflight:
 	@${PY} scripts/preflight.py $(or ${STUDY},study-b) ${NB} ${ARGS}
+
+# Render the members' leaderboard submissions into results/RESULTS.md -- the single artifact
+# for the report. Reads only what the training notebooks appended, so every number traces to
+# a member, a model and a commit.
+.PHONY: results
+results:
+	@${PY} scripts/render_results.py
+
+# Regenerate the six training notebooks. Edit the generator, never the .ipynb files: six
+# hand-maintained copies drift, and the pod's comparison depends on them being identical
+# apart from the model section.
+.PHONY: notebooks-training
+notebooks-training:
+	@${PY} scripts/make_training_notebooks.py
