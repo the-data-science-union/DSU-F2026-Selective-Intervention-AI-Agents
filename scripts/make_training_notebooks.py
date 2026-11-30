@@ -49,12 +49,32 @@ def _cell_id(kind: str, n: int) -> str:
     return hashlib.sha1(f"{kind}-{n}".encode()).hexdigest()[:8]
 
 
+def _source_lines(text: str) -> list[str]:
+    """Split cell text the way the notebook format requires.
+
+    `source` is a list of lines that are CONCATENATED, not joined -- so every line except the
+    last has to keep its own trailing newline. `text.split("\\n")` drops them, and the result
+    looks right in the JSON while Jupyter silently runs the whole cell as one line:
+
+        from si.models.features import (    load_study_a, build_features,    ...
+
+    which is a SyntaxError on the member's very first code cell. `nbformat.validate` passes it
+    (a list of strings is a valid `source`), and a checker that joins with "\\n" itself passes
+    it too -- which is how it shipped. The only check that catches it is reading the file back
+    through nbformat and parsing the reconstructed string, which is what
+    `tests/test_training_notebooks.py` now does.
+
+    `splitlines(keepends=True)` is what scripts/make_collection_notebooks.py already used.
+    """
+    return text.strip("\n").splitlines(keepends=True)
+
+
 def md(text: str, n: int = 0) -> dict:
     return {
         "cell_type": "markdown",
         "id": _cell_id("md", n),
         "metadata": {},
-        "source": text.strip("\n").split("\n"),
+        "source": _source_lines(text),
     }
 
 
@@ -65,7 +85,7 @@ def code(text: str, n: int = 0) -> dict:
         "id": _cell_id("code", n),
         "metadata": {},
         "outputs": [],
-        "source": text.strip("\n").split("\n"),
+        "source": _source_lines(text),
     }
 
 
