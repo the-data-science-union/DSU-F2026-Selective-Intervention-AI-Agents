@@ -107,4 +107,9 @@ handle the rest, including a Colab branch if you want a GPU for the PyTorch part
 ```bash
 make test        # 426 passed, 3 skipped, 57 xfailed
 make results     # renders results/RESULTS.md from submitted rows
+make pool        # rebuild data/pooled/ from results/ -- rarely needed by hand
 ```
+
+**On a fresh clone `data/` is empty** (it is gitignored), so the pooled files the notebooks
+load do not exist yet. The first data cell notices and builds them for you from the per-set
+files under `results/`, printing what it did. It takes a few seconds and happens once.
