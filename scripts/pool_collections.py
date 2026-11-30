@@ -85,11 +85,25 @@ def pool_study(study: str) -> dict:
 
     # The partition is the contract: each member ran a disjoint third. If that broke, every
     # estimate downstream is wrong and nothing raises an error, so check it here.
-    seen = [r.get("task_id") for r in outcomes]
-    counts: dict[str, int] = {}
-    for task in seen:
-        counts[task] = counts.get(task, 0) + 1
-    duplicates = sorted(t for t, n in counts.items() if n > 1)
+    #
+    # Compare the per-SET task id sets, never a count of outcome rows. Study A writes one
+    # baseline plus six continuations per task, so counting `task_id` over outcome rows reports
+    # every task as a duplicate -- it flagged all 199 tasks and told the reader "the pooled
+    # data double-counts them. Resolve before analysing" about three provably disjoint sets.
+    # Study B writes one row per run, which is why the row-count version looked correct there.
+    per_set_tasks: list[set[str]] = []
+    for set_index in present:
+        o = read_jsonl(results_dir(study, set_index) / OUTCOME_FILE)
+        per_set_tasks.append({r.get("task_id") for r in o})
+    duplicates = sorted(
+        {
+            task
+            for i, a in enumerate(per_set_tasks)
+            for b in per_set_tasks[i + 1 :]
+            for task in (a & b)
+        }
+    )
+    distinct_tasks = set().union(*per_set_tasks) if per_set_tasks else set()
     if duplicates:
         print(
             f"  WARNING: {len(duplicates)} task(s) appear in more than one set, e.g. "
@@ -111,7 +125,7 @@ def pool_study(study: str) -> dict:
         "study": study,
         "sets": present,
         "missing": missing,
-        "tasks": len(counts),
+        "tasks": len(distinct_tasks),
         "runs": len(outcomes),
         "trace_rows": len(trace),
         "success_rate": round(wins / len(outcomes), 4),
@@ -123,7 +137,7 @@ def pool_study(study: str) -> dict:
 
     print(f"  pooled -> {out_dir}")
     print(
-        f"  {len(outcomes):,} runs over {len(counts)} tasks, {len(trace):,} trace rows, "
+        f"  {len(outcomes):,} runs over {len(distinct_tasks)} tasks, {len(trace):,} trace rows, "
         f"success {summary['success_rate']:.1%}"
     )
     return summary
