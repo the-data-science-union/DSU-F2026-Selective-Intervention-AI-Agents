@@ -289,8 +289,8 @@ print()
 print("That number is the single most important fact about this dataset. The other")
 print(f"The other {len(branch_points) - n_disc_true} points are CONCORDANT: all three")
 print("arms ended the same way, so they tell a model nothing about which arm to pick.")
-print("tell a model nothing about which arm to pick. Your effective sample size is the")
-print("discordant count, not the row count — expect wide intervals and regularize hard.")
+print("Your effective sample size is the discordant count, not the row count --")
+print("expect wide intervals and regularize hard.")
 """),
         ]
     return [
@@ -1218,18 +1218,43 @@ that file plus this notebook.
     ]
 
 
-# Injected into every TODO cell, just before its first print. Without it an unmodified TODO
-# cell ends in an f-string that formats `...`, and the member sees
+# Injected into every TODO cell, immediately after the last placeholder assignment and
+# BEFORE any computation. Without it an unmodified TODO cell runs real code on `...` and the
+# member sees something like
 #     TypeError: unsupported format string passed to ellipsis.__format__
+#     TypeError: float() argument must be ... not 'ellipsis'
 # which names neither the variable nor what to do about it. The check cell that follows has a
 # good message, but this is the cell a member runs first.
+#
+# Placement matters and was wrong once: putting the guard just before the first `print(` let
+# `roc_auc_score(...)` run on an unfilled array first, so the member still got the cryptic
+# error. It now goes directly after the last line containing `...`.
+#
+# The scan covers values reachable from globals, not only globals themselves, because a
+# scaffold like `oof_risk[te_idx] = ...` hides the placeholder inside a container where a
+# plain `globals()` sweep cannot see it.
 _TODO_GUARD = "\n".join(
     [
-        "_unfilled = [k for k, v in list(globals().items())",
-        '             if v is Ellipsis and not k.startswith("_")]',
+        "def _has_ellipsis(v, _d=0):",
+        "    if v is Ellipsis:",
+        "        return True",
+        "    if _d > 2:",
+        "        return False",
+        "    if isinstance(v, (list, tuple, set)):",
+        "        return any(_has_ellipsis(x, _d + 1) for x in v)",
+        "    if isinstance(v, dict):",
+        "        return any(_has_ellipsis(x, _d + 1) for x in v.values())",
+        "    return False",
+        "",
+        "",
+        "_unfilled = sorted(",
+        "    k",
+        "    for k, v in list(globals().items())",
+        '    if not k.startswith("_") and _has_ellipsis(v)',
+        ")",
         "if _unfilled:",
         "    raise NotImplementedError(",
-        '        "Still to fill in above: " + ", ".join(sorted(_unfilled))',
+        '        "Still to fill in above: " + ", ".join(_unfilled)',
         '        + ".  Replace each `...` with your answer, then run this cell again."',
         "    )",
     ]
@@ -1237,17 +1262,25 @@ _TODO_GUARD = "\n".join(
 
 
 def _add_todo_guard(cell: dict) -> dict:
-    """Make an unfilled TODO cell fail with a sentence instead of a TypeError."""
+    """Make an unfilled TODO cell fail with a sentence instead of a cryptic TypeError.
+
+    The guard goes right after the LAST line containing `...`, so nothing downstream of the
+    placeholders executes against them.
+    """
     src = "".join(cell["source"])
     if "TODO" not in src and "= ..." not in src:
         return cell
     if "_unfilled" in src:  # already guarded
         return cell
     lines = src.split("\n")
-    idx = next((i for i, ln in enumerate(lines) if ln.lstrip().startswith("print(")), None)
-    if idx is None:
+    last = max((i for i, ln in enumerate(lines) if "..." in ln), default=None)
+    if last is None:
         return cell
-    guarded = "\n".join(lines[:idx]) + "\n" + _TODO_GUARD + "\n\n" + "\n".join(lines[idx:])
+    # Skip past any continuation of that statement (a bare `...` inside a loop body, say).
+    idx = last + 1
+    while idx < len(lines) and (not lines[idx].strip() or lines[idx].startswith((" ", "\t"))):
+        idx += 1
+    guarded = "\n".join(lines[:idx]) + "\n\n" + _TODO_GUARD + "\n\n" + "\n".join(lines[idx:])
     cell["source"] = _source_lines(guarded)
     return cell
 
