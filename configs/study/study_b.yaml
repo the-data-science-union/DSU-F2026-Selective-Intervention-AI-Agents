@@ -16,7 +16,7 @@
 # Raise `n_runs` if budget is left over after the pilot. Runs are independent, so this is
 # additive -- collect more whenever there is money and time.
 name: study-b
-n_runs: 250 # was 600; ~500 interventions total
+n_runs: 200 # cut from 250: what was actually collected (3 sets of 67/67/66)
 decision_every_n_steps: 3 # first decision after step 3
 intervene_prob: 0.15
 interventions: [T1, T2] # chosen at random when intervening
