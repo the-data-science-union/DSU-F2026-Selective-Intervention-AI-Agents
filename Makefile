@@ -180,3 +180,10 @@ results:
 .PHONY: notebooks-training
 notebooks-training:
 	@${PY} scripts/make_training_notebooks.py
+
+# Build data/pooled/<study>/ from the committed per-set files under results/. `data/` is
+# gitignored, so a fresh clone needs this once before the training notebooks can load
+# anything. The training notebooks also do it automatically on first run.
+.PHONY: pool
+pool:
+	@${PY} scripts/pool_collections.py

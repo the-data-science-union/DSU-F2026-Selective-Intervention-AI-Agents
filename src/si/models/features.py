@@ -206,12 +206,49 @@ def pooled_dir(study: str, pooled_dir: Path | str | None = None) -> Path:
     candidate = directory if directory.name == study else directory / study
     missing = [n for n in ("trace.jsonl", "outcomes.jsonl") if not (candidate / n).is_file()]
     if missing:
+        # `data/` is gitignored, so a fresh clone has the per-set files under results/ but not
+        # the pooled ones. Build them rather than making every member read an error and go
+        # hunting: pooling is deterministic, takes seconds, and the inputs are committed.
+        _pool_from_results(study)
+        missing = [n for n in ("trace.jsonl", "outcomes.jsonl") if not (candidate / n).is_file()]
+    if missing:
         raise FileNotFoundError(
-            f"{study}: missing {', '.join(missing)} under {candidate}. Pool the data with "
-            "`python scripts/pool_results.py` (see results/README.md), or point SI_DATA_DIR at "
-            "a data directory that has data/pooled/<study>/."
+            f"{study}: missing {', '.join(missing)} under {candidate}, and pooling from "
+            "results/ did not produce them. Run `make pool` and read its output -- most "
+            "likely a set is missing from results/<study>/set-<n>/. You can also point "
+            "SI_DATA_DIR at a data directory that already has data/pooled/<study>/."
         )
     return candidate
+
+
+def _pool_from_results(study: str) -> None:
+    """Build data/pooled/<study>/ from the committed per-set files, if they are there.
+
+    Deliberately quiet on failure: the caller raises a better-worded error with the paths it
+    actually looked for. This only tries to remove the most common first-run stumble, which is
+    cloning the repo and finding `data/` empty because it is gitignored.
+    """
+    import subprocess
+    import sys
+
+    script = get_paths().repo_root / "scripts" / "pool_collections.py"
+    if not script.is_file():
+        return
+    print(f"data/pooled/{study}/ is empty -- pooling from results/ (one-off, ~5s)...")
+    try:
+        done = subprocess.run(
+            [sys.executable, str(script), "--study", study],
+            cwd=get_paths().repo_root,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+        # Surface the pooler's own report: it names any missing or overlapping set.
+        for line in done.stdout.splitlines():
+            if line.strip():
+                print(f"  {line}")
+    except Exception as exc:  # noqa: BLE001 - the caller raises the actionable error
+        print(f"  pooling failed: {type(exc).__name__}: {exc}")
 
 
 def _read_jsonl(path: Path) -> pd.DataFrame:
