@@ -1,6 +1,6 @@
 # Study B, set 1: independent re-run (Mili)
 
-**This is a replication, not a new third of the dataset.** Om had already collected set 1 and merged it to `main` (`results/study-b/set-1/`, 67/67) before I started. I re-ran the identical notebook on the identical 67 tasks, but wrote rows to `results/study-b/replication/mili-set-1/` instead. `scripts/pool_collections.py` reads only `results/<study>/set-<n>/`, so none of these rows can be pooled or double-counted. Notebook: `pods/study-b/collection/collect_set_1_mili.ipynb` (Om's executed notebook is untouched).
+**This is a replication, not a new third of the dataset.** Om had already collected set 1 and merged it to `main` (`results/study-b/set-1/`, 67/67) before I started. I re-ran the identical notebook on the identical 67 tasks, but wrote rows to `results/replications/study-b-set-1-mili/` instead. `scripts/pool_collections.py` reads only `results/<study>/set-<n>/`, so none of these rows can be pooled or double-counted. Notebook: `pods/study-b/collection/collect_set_1_mili.ipynb` (Om's executed notebook is untouched).
 
 `scripts/validate_set.py` passes with 0 failures and 0 warnings. Among the 834 genuine coin flips (excluding `rand_prob = 1.0` post-cap rows), the intervention rate was 13.55% against the design's 15% (z = −1.17). The only `rand_prob` values are 0.075 / 0.85 / 1.0, and interventions landed at 29 distinct steps.
 

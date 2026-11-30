@@ -5,16 +5,19 @@ requests and accumulate on `main`.
 
 ```
 results/
-  study-a/
-    set-1/  trace.jsonl  outcomes.jsonl
-    set-2/  …
-    set-3/  …
-  study-b/
-    set-1/  …  set-2/  …  set-3/  …
+  study-a/        set-1/  set-2/  set-3/     the branching study, 200 tasks
+  study-b/        set-1/  set-2/  set-3/     the micro-randomized study, 200 tasks
+  replications/   independent re-runs of an already-collected set
+  ground-truth/   held-out states replayed many seeds per arm
 ```
 
-Six members, six folders. Each one holds a third of that study's tasks — the split is computed
-by `si.data.partition`, so the three sets never overlap and never leave a task out.
+Each of a study's three sets holds a third of that study's tasks — the split is computed by
+`si.data.partition`, so the three sets never overlap and never leave a task out.
+
+Only `study-a/set-<n>/` and `study-b/set-<n>/` are pooled. `replications/` holds re-runs of
+tasks that are already in the pooled dataset, and `ground-truth/` is a different design
+(repeated seeds per state, not one run per task); each has its own `README.md`. Status for
+every folder lives in `docs/CURRENT_STATE.md`, not here.
 
 | File | One line per |
 |---|---|
@@ -70,3 +73,10 @@ python scripts/pool_collections.py
 
 That writes `data/pooled/<study>/` and checks the six sets really do partition the task list —
 a duplicated task double-counts in every estimate, and nothing else would tell you.
+
+It resolves each set through `si.data.collect.results_dir(study, n)`, which returns
+`results/<study>/set-<n>/` exactly — it does not glob. That is why a replication kept anywhere
+else cannot be pooled by accident.
+
+`data/pooled/` is gitignored: it is regenerable from the tracked sets by the command above, so
+it is never committed.
