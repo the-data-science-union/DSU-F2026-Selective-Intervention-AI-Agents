@@ -57,6 +57,38 @@ Effects vary by state, and models estimate them better than a constant-effect ba
 
 **Does not support H2**: none of 2 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
 
+### Ground truth
+
+40 held-out states replayed **5 seeds per arm**, so the observed difference at a state *is* its effect. 600 continuations, $2.47.
+
+| Arm | Won | Rate |
+|---|---|---|
+| T0 continue | 78 / 200 | 39.0% |
+| T1 reflect | 63 / 200 | 31.5% |
+| T2 rollback | 66 / 200 | 33.0% |
+
+| | mean | sd | distinct | range | interior |
+|---|---|---|---|---|---|
+| tau_T1 | -0.0750 | 0.2426 | 12 | [-0.80, +0.40] | 17 / 40 |
+| tau_T2 | -0.0600 | 0.2610 | 13 | [-0.80, +0.60] | 24 / 40 |
+
+"Interior" means a tau strictly between −1 and +1 — a value Study A **cannot** produce, because one seed per (state, arm) makes every tau there a single coin flip in {−1, 0, +1}. Those values are the information this slice adds.
+
+**Two limits, stated before anyone leans on them.** At 5 seeds the per-state SD is ~0.31, so this is an *aggregate* known-answer check, not a precise per-state ground truth. And only **27 of 40** states can discriminate between estimators: 13 are degenerate (every arm, every seed identical, so their true tau is 0 by construction and every model scores the same) — 3 where every arm always won, 10 where every arm always lost.
+
+#### Cross-design check
+
+Study A takes one seed per (state, arm) over 396 branch points; the slice takes several over 40 held-out states. They share no states, so this is a replication, not a re-read of the same rows.
+
+| | Study A | ground truth | GT 95% CI | agrees |
+|---|---|---|---|---|
+| tau_T1 | -0.0253 | -0.0750 | [-0.150, +0.000] | yes |
+| tau_T2 | -0.0303 | -0.0600 | [-0.141, +0.021] | yes |
+
+Study A's estimate falls inside the ground-truth interval for both arms. Two designs with different state selection, seed structure and sample size agree on **sign and magnitude**, and both say the same thing: *no blanket intervention policy helps.* That is the robustness result for H1, and it is the conclusion the collection phase of this project arrives at.
+
+It is also the premise of the modelling phase. A near-zero *average* effect with real per-state spread (see the sd column above) is exactly the regime where selective intervention can pay off and a blanket rule cannot — which is what H2–H4 test.
+
 ### H3
 
 Interventions help more after looping or stalling than very early in a run. (Study B: excursion effects.)

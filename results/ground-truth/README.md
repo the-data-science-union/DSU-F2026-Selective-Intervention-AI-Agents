@@ -14,6 +14,18 @@ modelling assumptions.
   use — so this is not a re-run of training data.
 - Same schema as every other folder here (`src/si/data/schema.py`), so it loads the same way.
 
+## Only `outcomes.jsonl` is committed
+
+`trace.jsonl` is **deliberately not in git** (it is in `.gitignore`). It is 57 MB — past
+GitHub's 50 MB warning threshold — and nothing in the project reads it: the per-state taus, the
+arm rates, PEHE scoring and the cross-design check in `results/RESULTS.md` all come from
+`outcomes.jsonl`, which is 127 KB and committed. Keeping the trace would have cost every member
+a 57 MB clone for a file none of their notebooks open.
+
+For the record, the run that produced the committed outcomes: 76,511 trace rows,
+sha256 `e14f3998088eb03c2d60f5c0…`. Regenerate with `python scripts/collect_ground_truth.py`
+if a step-level audit is ever needed — the collector is deterministic per (state, arm, seed).
+
 ## Status: COMPLETE — 40 of 40 states
 
 Finished 2026-11-30 after 21.58 h. **600 of 600 continuations**, 76,511 trace rows, every state

@@ -24,6 +24,10 @@ number here is always traceable to a member, a model and a git commit.
 from __future__ import annotations
 
 import argparse
+import json
+import math
+import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -141,6 +145,221 @@ def _table(rows: list[dict], cols: list[tuple[str, str, bool]]) -> list[str]:
         out.append("| " + " | ".join(_fmt(r.get(k), p) for k, _, p in cols) + " |")
     out.append("")
     return out
+
+
+def _state_key(branch_id: str) -> str:
+    """The (task, checkpoint) a branch was taken from, with the arm and seed stripped off.
+
+    A `branch_id` is `<prefix>-<task>-s<step>-<ARM>-<seed>`, so dropping the last two segments
+    leaves the state itself. Both studies use the same scheme, which is what makes the
+    cross-design comparison below an apples-to-apples one: Study A has a single seed per
+    (state, arm), the ground-truth slice has several.
+    """
+    return re.sub(r"-T[012]_[A-Z]+-\d+$", "", branch_id)
+
+
+def _study_a_pooled_tau() -> tuple[dict[int, float], int]:
+    """Mean paired tau per arm across every Study A branch point, and how many there were.
+
+    Paired, not pooled-by-rate: each branch point contributes `success(arm) - success(T0)` from
+    a byte-identical state, which is the whole point of the paired design. Returns `({}, 0)`
+    when the sets are not present so a partial checkout still renders.
+    """
+    from si.paths import get_paths
+
+    root = get_paths().repo_root / "results" / "study-a"
+    points: dict[str, dict[int, bool]] = {}
+    for f in sorted(root.glob("set-*/outcomes.jsonl")):
+        for ln in f.read_text().splitlines():
+            if not ln.strip():
+                continue
+            r = json.loads(ln)
+            # The unbranched baseline run of each task carries no branch_id; it is the
+            # trajectory the branch points were cut from, not one of them.
+            if r.get("branch_id") is None:
+                continue
+            points.setdefault(_state_key(r["branch_id"]), {})[r["arm"]] = r["success"]
+    full = [v for v in points.values() if {0, 1, 2} <= set(v)]
+    if not full:
+        return {}, 0
+    return {
+        arm: statistics.mean([float(v[arm]) - float(v[0]) for v in full]) for arm in (1, 2)
+    }, len(full)
+
+
+def _per_state_sd(states: dict[str, list[dict]]) -> float:
+    """Sampling SD of ONE state's measured tau, from the pooled T0 success rate.
+
+    This is the noise floor of the slice, and it is why the per-state taus are not a precise
+    ground truth: a difference of two k-seed Bernoulli means has SD sqrt(2*p*(1-p)/k). Derived
+    from the data rather than written down, so it tracks the real seed count.
+    """
+    t0 = [r["success"] for v in states.values() for r in v if r["arm"] == 0]
+    k = max(1, len(t0) // max(1, len(states)))
+    p = sum(t0) / len(t0) if t0 else 0.0
+    return math.sqrt(2 * p * (1 - p) / k)
+
+
+def _cross_design_section() -> list[str]:
+    """Study A's estimate against the ground truth's, which is the robustness result for H1.
+
+    Two designs that differ in branch-point selection, seed structure and N. Agreement in sign
+    and magnitude is stronger evidence than either alone, and it is the one check that says
+    Study A's near-zero tau is a property of the task distribution rather than of its one-seed
+    design. Omitted entirely if either side is missing.
+    """
+    sa, n_sa = _study_a_pooled_tau()
+    if not sa:
+        return []
+    from si.paths import get_paths
+
+    path = get_paths().repo_root / "results" / "ground-truth" / "outcomes.jsonl"
+    if not path.is_file():
+        return []
+    rows = [json.loads(ln) for ln in path.read_text().splitlines() if ln.strip()]
+    states: dict[str, list[dict]] = {}
+    for r in rows:
+        states.setdefault(_state_key(r["branch_id"]), []).append(r)
+    if not states:
+        return []
+
+    L = [
+        "#### Cross-design check",
+        "",
+        f"Study A takes one seed per (state, arm) over {n_sa} branch points; the slice takes "
+        f"several over {len(states)} held-out states. They share no states, so this is a "
+        "replication, not a re-read of the same rows.",
+        "",
+        "| | Study A | ground truth | GT 95% CI | agrees |",
+        "|---|---|---|---|---|",
+    ]
+    inside_all = True
+    for arm, name in ((1, "tau_T1"), (2, "tau_T2")):
+        t = [
+            sum(r["success"] for r in v if r["arm"] == arm) / len([r for r in v if r["arm"] == arm])
+            - sum(r["success"] for r in v if r["arm"] == 0) / len([r for r in v if r["arm"] == 0])
+            for v in states.values()
+            if [r for r in v if r["arm"] == arm] and [r for r in v if r["arm"] == 0]
+        ]
+        if len(t) < 2:
+            continue
+        m = statistics.mean(t)
+        se = statistics.stdev(t) / math.sqrt(len(t))
+        lo, hi = m - 1.96 * se, m + 1.96 * se
+        inside = lo <= sa[arm] <= hi
+        inside_all = inside_all and inside
+        L.append(
+            f"| {name} | {sa[arm]:+.4f} | {m:+.4f} | [{lo:+.3f}, {hi:+.3f}] | "
+            f"{'yes' if inside else '**no**'} |"
+        )
+    L += [
+        "",
+        (
+            "Study A's estimate falls inside the ground-truth interval for both arms. Two "
+            "designs with different state selection, seed structure and sample size agree on "
+            "**sign and magnitude**, and both say the same thing: *no blanket intervention "
+            "policy helps.* That is the robustness result for H1, and it is the conclusion the "
+            "collection phase of this project arrives at."
+            if inside_all
+            else "**The designs disagree**: an estimate outside the interval means one of the "
+            "two is picking up something the other is not, and the gap has to be explained "
+            "before either number is quoted."
+        ),
+        "",
+        "It is also the premise of the modelling phase. A near-zero *average* effect with real "
+        "per-state spread (see the sd column above) is exactly the regime where selective "
+        "intervention can pay off and a blanket rule cannot — which is what H2–H4 test.",
+        "",
+    ]
+    return L
+
+
+def _ground_truth_section() -> list[str]:
+    """The measured benchmark the estimators get scored against.
+
+    Computed from `results/ground-truth/outcomes.jsonl` on every render rather than written
+    down, so the numbers cannot drift from the data. Returns a short note instead if the slice
+    is absent or partial -- a half-collected slice is still a usable aggregate check, but the
+    reader has to know which it is looking at.
+    """
+    from si.paths import get_paths
+
+    path = get_paths().repo_root / "results" / "ground-truth" / "outcomes.jsonl"
+    if not path.is_file():
+        return ["### Ground truth", "", "_Not collected._", ""]
+
+    rows = [json.loads(ln) for ln in path.read_text().splitlines() if ln.strip()]
+    if not rows:
+        return ["### Ground truth", "", "_Collected file is empty._", ""]
+
+    states: dict[str, list[dict]] = {}
+    for r in rows:
+        states.setdefault(_state_key(r["branch_id"]), []).append(r)
+    # Stated rather than assumed: if a run were interrupted mid-state the seed count would
+    # differ across (state, arm) cells and every SD below would be quoted at the wrong n.
+    seed_counts = {len([r for r in v if r["arm"] == a]) for v in states.values() for a in (0, 1, 2)}
+    lo_k, hi_k = min(seed_counts), max(seed_counts)
+    seeds = f"{lo_k}" if lo_k == hi_k else f"{lo_k}–{hi_k}"
+
+    def _rate(arm: int) -> tuple[int, int]:
+        hit = [r for v in states.values() for r in v if r["arm"] == arm]
+        return sum(1 for r in hit if r["success"]), len(hit)
+
+    def _tau(arm: int) -> list[float]:
+        out = []
+        for v in states.values():
+            base = [r["success"] for r in v if r["arm"] == 0]
+            trt = [r["success"] for r in v if r["arm"] == arm]
+            if base and trt:
+                out.append(sum(trt) / len(trt) - sum(base) / len(base))
+        return out
+
+    degenerate = [k for k, v in states.items() if len({r["success"] for r in v}) == 1]
+    always_win = [k for k in degenerate if all(r["success"] for r in states[k])]
+    informative = len(states) - len(degenerate)
+    tokens = sum(r["tokens_used"] for r in rows)
+
+    L = ["### Ground truth", ""]
+    L += [
+        f"{len(states)} held-out states replayed **{seeds} seeds per arm**, so the observed "
+        f"difference at a state *is* its effect. {len(rows)} continuations, "
+        f"${tokens * 0.05 / 1e6:.2f}.",
+        "",
+        "| Arm | Won | Rate |",
+        "|---|---|---|",
+    ]
+    for arm, name in ((0, "T0 continue"), (1, "T1 reflect"), (2, "T2 rollback")):
+        w, n = _rate(arm)
+        L.append(f"| {name} | {w} / {n} | {_fmt(w / n, pct=True) if n else '—'} |")
+    L += ["", "| | mean | sd | distinct | range | interior |", "|---|---|---|---|---|---|"]
+    for arm, name in ((1, "tau_T1"), (2, "tau_T2")):
+        t = _tau(arm)
+        if not t:
+            continue
+        interior = sum(1 for x in t if x not in (-1.0, 0.0, 1.0))
+        sd = statistics.stdev(t) if len(t) > 1 else 0.0
+        L.append(
+            f"| {name} | {statistics.mean(t):+.4f} | {sd:.4f} | {len(set(t))} | "
+            f"[{min(t):+.2f}, {max(t):+.2f}] | {interior} / {len(t)} |"
+        )
+    L += [
+        "",
+        '"Interior" means a tau strictly between −1 and +1 — a value Study A **cannot** '
+        "produce, because one seed per (state, arm) makes every tau there a single coin flip "
+        "in {−1, 0, +1}. Those values are the information this slice adds.",
+        "",
+        f"**Two limits, stated before anyone leans on them.** At {seeds} seeds the per-state "
+        f"SD is ~{_per_state_sd(states):.2f}, so this is an *aggregate* known-answer check, "
+        f"not a precise per-state ground truth. "
+        f"And only **{informative} of {len(states)}** states can discriminate between "
+        f"estimators: {len(degenerate)} are degenerate (every arm, every seed identical, so "
+        f"their true tau is 0 by construction and every model scores the same) — "
+        f"{len(always_win)} where every arm always won, {len(degenerate) - len(always_win)} "
+        f"where every arm always lost.",
+        "",
+    ]
+    L += _cross_design_section()
+    return L
 
 
 def render(base: Path | str | None = None) -> str:
@@ -342,6 +561,7 @@ def render(base: Path | str | None = None) -> str:
                             "weaker evidence than it looks; read it alongside the others."
                         )
                 L += [summary, ""]
+            L += _ground_truth_section()
         else:
             exc = [e for e in est if e.get("family") == "excursion"]
             L += (

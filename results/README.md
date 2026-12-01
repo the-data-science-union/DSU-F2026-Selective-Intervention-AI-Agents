@@ -24,6 +24,10 @@ every folder lives in `docs/CURRENT_STATE.md`, not here.
 | `trace.jsonl` | agent step — what it saw, what it did, which arm was in effect |
 | `outcomes.jsonl` | finished run — success, steps used, tokens used |
 
+One exception: `ground-truth/trace.jsonl` is gitignored. At 5 seeds per (state, arm) that trace
+is 57 MB, past GitHub's 50 MB warning threshold, and no analysis reads it — see that folder's
+`README.md`. Its `outcomes.jsonl` is committed and carries every number the project reports.
+
 Both follow `src/si/data/schema.py`, which is what lets six people's work concatenate into one
 dataset.
 
