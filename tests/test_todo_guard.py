@@ -78,6 +78,12 @@ def test_runs_before_the_cell_body_in_a_real_kernel(tmp_path):
     """End to end: the guard line must stop the cell BEFORE a line that would raise first."""
     nbformat = pytest.importorskip("nbformat")
     nbclient = pytest.importorskip("nbclient")
+    from jupyter_client.kernelspec import KernelSpecManager, NoSuchKernel
+
+    try:
+        KernelSpecManager().get_kernel_spec("python3")
+    except NoSuchKernel:
+        pytest.skip("no python3 Jupyter kernel; install the `notebooks` extra (ipykernel)")
     nb = nbformat.v4.new_notebook()
     nb.cells = [
         nbformat.v4.new_code_cell(

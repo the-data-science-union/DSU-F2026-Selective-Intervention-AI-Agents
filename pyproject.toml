@@ -24,7 +24,9 @@ data = ["pandas", "numpy", "pyarrow", "duckdb", "matplotlib", "seaborn"]
 # the repo, not just a dev convenience. It arrives implicitly via `jupyter` in `dev`,
 # which is why a test importing it passed locally and failed CI: CI installs a
 # hand-listed set that does not include `dev`. Naming it here makes that impossible.
-notebooks = ["nbformat", "nbclient"]
+# ipykernel because nbclient cannot EXECUTE a notebook without a kernel: CI had nbclient but no
+# kernel, so the end-to-end TODO-guard test failed there with NoSuchKernel while passing locally.
+notebooks = ["nbformat", "nbclient", "ipykernel"]
 # Installed ONLY on the GPU machine that serves the model. Not in `dev`, because vLLM pulls
 # CUDA wheels that do not install on a laptop. See guide/compute.md.
 serve = ["vllm", "huggingface-hub"]
