@@ -89,10 +89,19 @@ Worth knowing before you over-claim:
 
 - **Only ~95 of 396 branch points are discordant** (the arms disagree). That is your effective
   sample size for learning, not 396. Expect wide intervals and regularize hard.
-- **Per-state effects are not identifiable from Study A alone.** One seed per (state, arm)
-  means each τ is a single coin flip in {−1, 0, +1}; observed variance (0.166) sits *below*
-  the zero-heterogeneity noise floor (0.494). Test H2 at the **subgroup** level, or wait for
-  the ground-truth slice (40 states × 5 seeds), which is being collected now.
+- **One branch point's τ is a single coin flip, but your model's ranking can still be
+  tested.** One seed per (state, arm) makes each τ one draw in {−1, 0, +1}, so Study A cannot
+  score per-state accuracy; that is what the ground-truth slice (40 states × 5 seeds) is for.
+  The effect *given the features* is still a fair target, and Qini on held-out tasks is the
+  preregistered H2 test. It is simply low-powered at ~95 discordant points. (An earlier version
+  of this guide said per-state effects were unidentifiable because Var(τ) = 0.166 sits below a
+  "noise floor" of 0.494. That floor assumes the arms are independent. They share a starting
+  state, corr(y₀, y₁) = 0.66, which explains the whole gap.)
+- **A lift counts for H2 only with an interval that excludes zero.** Your submit cell computes
+  one with `si.eval.leaderboard.slice_lift_ci`, resampling tasks. Leave
+  `extra={"qini_lift_ci": ...}` in. `make results` lists a lift without an interval as
+  *untested*, never as a win. At this sample size, a model that cannot rank lands above zero
+  about half the time.
 - **The measured result so far is negative:** T1 −2.5 pts, T2 −3.0 pts, both CIs crossing
   zero. No blanket intervention helps. That is a finding, and the motivation for selectivity.
 - **"plan changes" from §6.1 cannot be computed** — the agent's plan text was never written to
@@ -105,7 +114,7 @@ If `import si` works and `make test` passes, you are ready. The notebooks' first
 handle the rest, including a Colab branch if you want a GPU for the PyTorch part.
 
 ```bash
-make test        # 426 passed, 3 skipped, 57 xfailed
+make test        # all passing; the count grows as tests are added
 make results     # renders results/RESULTS.md from submitted rows
 make pool        # rebuild data/pooled/ from results/ -- rarely needed by hand
 ```

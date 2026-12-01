@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ast
 import json
+import sys
 from pathlib import Path
 
 import nbformat
@@ -87,50 +88,6 @@ def test_every_code_cell_parses_as_python(notebooks):
                 first = cell.source.split("\n")[0][:70]
                 failures.append(f"{path.name} cell {i}: {exc.msg} -- starts {first!r}")
     assert not failures, "code cells do not parse:\n  " + "\n  ".join(failures)
-
-
-def test_todo_guard_is_at_module_level_and_after_the_placeholders(notebooks):
-    """The guard must be a top-level statement, placed after every `...` it checks.
-
-    Two ways this has been wrong, both of which produce a notebook a member cannot run:
-    placed before the computation it guards (so `roc_auc_score(...)` ran on `Ellipsis` and
-    raised a cryptic TypeError), and placed inside an open call (`notes=...,` followed by the
-    closing paren at column 0), which is a SyntaxError for the whole cell.
-    """
-    failures: list[str] = []
-    for path, nb in notebooks:
-        for i, cell in enumerate(nb.cells):
-            if cell.cell_type != "code" or "_unfilled" not in cell.source:
-                continue
-            lines = cell.source.split("\n")
-            guard_at = next(
-                (j for j, ln in enumerate(lines) if ln.startswith("def _has_ellipsis")), None
-            )
-            if guard_at is None:
-                failures.append(f"{path.name} cell {i}: `_unfilled` without the guard helper")
-                continue
-            # module level: the guard's own lines must start at column 0
-            if lines[guard_at] != "def _has_ellipsis(v, _d=0):":
-                failures.append(f"{path.name} cell {i}: guard is indented, so it may not run")
-            # every placeholder must sit ABOVE the guard, or it is unguarded
-            below = [
-                j
-                for j, ln in enumerate(lines[guard_at:], start=guard_at)
-                if ln.strip().endswith("= ...") or ln.strip() == "..."
-            ]
-            if below:
-                failures.append(
-                    f"{path.name} cell {i}: placeholder on line {below[0]} is BELOW the "
-                    "guard, so it executes unchecked"
-                )
-            # and the guard must actually raise before the cell's own output
-            raise_at = next((j for j, ln in enumerate(lines) if "NotImplementedError" in ln), None)
-            print_at = next((j for j, ln in enumerate(lines) if ln.startswith("print(")), None)
-            if raise_at is not None and print_at is not None and print_at < raise_at:
-                failures.append(
-                    f"{path.name} cell {i}: a top-level print() precedes the guard's raise"
-                )
-    assert failures == [], "TODO guard placement is wrong:\n  " + "\n  ".join(failures)
 
 
 def test_a_filled_in_todo_cell_still_parses(notebooks):
@@ -346,3 +303,54 @@ def test_generator_refuses_to_overwrite_an_executed_notebook(tmp_path, monkeypat
     mod.main()
     forced = _json.loads(target.read_text(encoding="utf-8"))
     assert forced != executed, "--force should regenerate the scaffold"
+
+
+def test_every_placeholder_cell_is_guarded_at_generation():
+    """A cell that still holds an `...` must carry the placeholder check.
+
+    Placement is covered elsewhere; this covers PRESENCE, and it exists because the guard
+    was silently dropped once. The trigger used to key on the text `"= ..."`, so when the
+    scaffolds were rewritten to the cross-fitted form
+
+        tau_hat_t = np.full(len(branch_points), np.nan)
+        for tr_idx, te_idx in folds:
+            ...
+
+    the `...` moved into the loop body and the trigger stopped firing — on all 25 TODO
+    cells at once. Nothing failed; a member just got back the cryptic
+    `TypeError: unsupported format string passed to ellipsis.__format__` the guard exists
+    to replace. Detection is by AST now, and this asserts the outcome rather than the
+    mechanism, so the next scaffold rewrite breaks this test instead of the protection.
+    """
+    import importlib.util
+
+    root = _repo_root()
+    spec = importlib.util.spec_from_file_location(
+        "_gen", root / "scripts" / "make_training_notebooks.py"
+    )
+    gen = importlib.util.module_from_spec(spec)
+    sys.modules["_gen"] = gen
+    spec.loader.exec_module(gen)
+
+    unguarded: list[str] = []
+    total = 0
+    for study, person, slug, title, family in gen.ASSIGNMENTS:
+        nb = gen.build(study, person, slug, title, family)
+        for i, cell in enumerate(nb["cells"]):
+            if cell["cell_type"] != "code":
+                continue
+            src = "".join(cell["source"])
+            if not gen._has_placeholder(src.replace(gen._TODO_GUARD, "")):
+                continue
+            total += 1
+            if "require_filled()" not in src:
+                unguarded.append(f"{slug} cell {i}")
+
+    assert total >= 20, (
+        f"only {total} placeholder cells found across six notebooks — the scaffolds "
+        "changed shape and this test is no longer measuring what it thinks"
+    )
+    assert unguarded == [], (
+        "placeholder cells with no guard, so a member gets a cryptic TypeError instead of "
+        "a sentence:\n  " + "\n  ".join(unguarded)
+    )

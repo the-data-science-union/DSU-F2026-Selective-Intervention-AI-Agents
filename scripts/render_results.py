@@ -28,7 +28,11 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-from si.eval.leaderboard import leaderboard_dir, read_entries  # noqa: E402
+from si.eval.leaderboard import (  # noqa: E402
+    leaderboard_dir,
+    lift_beats_baseline,
+    read_entries,
+)
 
 HYPOTHESES = {
     "H1": "A risk-threshold supervisor helps less than expected because it also harms runs "
@@ -102,16 +106,38 @@ def render(base: Path | str | None = None) -> str:
             b = max(benefit, key=lambda r: r["dr_value"])
             rk = max(risk, key=lambda r: r["dr_value"])
             gap = b["dr_value"] - rk["dr_value"]
-            se = ((b.get("dr_se") or 0) ** 2 + (rk.get("dr_se") or 0) ** 2) ** 0.5
-            verdict = (
-                "**supports H4**"
-                if se and gap > 1.96 * se
-                else "**does not support H4** (the gap is inside the noise)"
-            )
+            # Both policies are scored on the SAME logged rows, so their values are strongly
+            # correlated and most of each one's uncertainty cancels in the difference. Pooling
+            # the two SEs as if independent overstates the gap's SE -- on Study B by about 30x
+            # (0.065 pooled vs ~0.002 paired) -- which would report a real win as noise. Use
+            # the paired interval when the entry carries one computed against this same
+            # risk-threshold value; otherwise fall back and say the test is conservative.
+            extra = b.get("extra") or {}
+            paired = extra.get("gap_vs_risk_ci")
+            ref = extra.get("risk_threshold_value")
+            if paired and ref is not None and abs(ref - rk["dr_value"]) < 1e-6:
+                lo, hi = paired
+                verdict = (
+                    "**supports H4**"
+                    if lo > 0
+                    else "**does not support H4** (the paired interval includes zero)"
+                )
+                how = f"paired run-bootstrap 95% CI [{_fmt(lo)}, {_fmt(hi)}]"
+            else:
+                se = ((b.get("dr_se") or 0) ** 2 + (rk.get("dr_se") or 0) ** 2) ** 0.5
+                verdict = (
+                    "**supports H4**"
+                    if se and gap > 1.96 * se
+                    else "**does not support H4** (the gap is inside the noise)"
+                )
+                how = (
+                    f"pooled SE {_fmt(se)}, which treats the two values as independent and is "
+                    "therefore conservative; a paired gap interval would be sharper"
+                )
             L += [
                 f"**{b['policy']}** scores {_fmt(b['dr_value'])} against "
                 f"**risk-threshold** at {_fmt(rk['dr_value'])} — a gap of "
-                f"{_fmt(gap)} (pooled SE {_fmt(se)}). This {verdict}.",
+                f"{_fmt(gap)} ({how}). This {verdict}.",
                 "",
                 f"Token budgets: {_fmt(b.get('mean_tokens'), dp=0)} vs "
                 f"{_fmt(rk.get('mean_tokens'), dp=0)}. H4 is defined at a *matched* budget, so "
@@ -191,18 +217,65 @@ def render(base: Path | str | None = None) -> str:
             else:
                 L += ["_Awaiting a policy entry carrying rescue and harm rates._", ""]
         elif h == "H2":
-            beat = [
-                e
-                for e in est
-                if e.get("qini") is not None
-                and e.get("qini_baseline") is not None
-                and e["qini"] > e["qini_baseline"]
-            ]
-            L += [
-                f"{len(beat)} of {len([e for e in est if e.get('qini') is not None])} "
-                "submitted estimators beat the constant-effect baseline on Qini.",
-                "",
-            ]
+            # Same discipline as H4: a lift counts only with an interval that excludes zero.
+            # Counting bare positive point estimates reported H2 as supported by noise -- at ~95
+            # discordant branch points a positive lift from a model that cannot rank is the
+            # expected outcome, and one submitted model was exactly that (0.92 null SDs).
+            scored = [e for e in est if e.get("qini") is not None]
+            if not scored:
+                L += ["_Awaiting an estimator entry with a Qini lift._", ""]
+            else:
+                rows = []
+                for e in scored:
+                    verdict = lift_beats_baseline(e)
+                    ci = (e.get("extra") or {}).get("qini_lift_ci")
+                    rows.append(
+                        {
+                            "model": e.get("model"),
+                            "person": e.get("person"),
+                            "lift": e.get("qini"),
+                            "ci": (f"[{_fmt(ci[0])}, {_fmt(ci[1])}]" if ci else "not reported"),
+                            "verdict": {
+                                True: "beats baseline",
+                                False: "inside the noise",
+                                None: "untested -- no interval",
+                            }[verdict],
+                        }
+                    )
+                L += _table(
+                    rows,
+                    [
+                        ("model", "Model", False),
+                        ("person", "By", False),
+                        ("lift", "Lift", False),
+                        ("ci", "95% CI", False),
+                        ("verdict", "Verdict", False),
+                    ],
+                )
+                n_beat = sum(1 for e in scored if lift_beats_baseline(e) is True)
+                n_tested = sum(1 for e in scored if lift_beats_baseline(e) is not None)
+                if n_tested == 0:
+                    summary = (
+                        "No entry reports an interval yet, so H2 cannot be assessed. A point "
+                        "estimate above zero is not evidence of ranking at this sample size."
+                    )
+                elif n_beat == 0:
+                    summary = (
+                        f"**Does not support H2**: none of {n_tested} tested estimators has a "
+                        "lift whose interval excludes zero. Preregistered as reported "
+                        "*underpowered*, not as absence of heterogeneity."
+                    )
+                else:
+                    summary = (
+                        f"**{n_beat} of {n_tested}** tested estimators beat the constant-effect "
+                        "baseline with an interval excluding zero."
+                    )
+                    if n_tested > 1:
+                        summary += (
+                            f" With {n_tested} models tested, one clearing a 95% interval is "
+                            "weaker evidence than it looks; read it alongside the others."
+                        )
+                L += [summary, ""]
         else:
             exc = [e for e in est if e.get("family") == "excursion"]
             L += (

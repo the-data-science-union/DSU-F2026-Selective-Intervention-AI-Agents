@@ -91,6 +91,12 @@ class EstimatorEntry:
     states where it does not? A model with no ranking ability scores ~0 however accurate its
     average is, which is the point -- a constant-effect model can have low error and be useless
     for targeting.
+
+    A lift is only counted as beating the baseline when it carries an interval:
+    `extra["qini_lift_ci"] = [low, high]`, a 95% interval that must exclude zero. Compute it
+    with `slice_lift_ci` so every member's interval means the same thing. A bare point estimate
+    is reported but not counted -- at ~95 discordant branch points, a positive lift from pure
+    noise is the expected outcome, not a rare one.
     """
 
     person: str
@@ -205,3 +211,80 @@ def read_entries(kind: str, base: Path | str | None = None) -> list[dict[str, An
     for r in rows:
         latest[(r.get("person", ""), r.get("study", ""), r.get(key, ""))] = r
     return list(latest.values())
+
+
+def slice_lift_ci(
+    tau_true: Any,
+    score: Any,
+    groups: Any,
+    top_frac: float = 0.25,
+    n_boot: int = 1000,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Top-slice lift of a ranking, with a 95% interval that resamples whole groups.
+
+    Lift is the mean of `tau_true` among the `top_frac` of rows ranked highest by `score`, minus
+    the overall mean of `tau_true` -- exactly what a constant-effect model, which cannot rank,
+    would get in any slice. Positive means the ranking puts more benefit at the top.
+
+    The interval is a percentile bootstrap that resamples **groups** (task ids for Study A),
+    not rows, and re-ranks within each resample. Rows from one task share a trajectory prefix,
+    so a row bootstrap would treat correlated rows as independent and return an interval that
+    is too narrow -- the same leak a row-level train/test split causes.
+
+    Use out-of-fold `score`s. In-sample scores have seen the labels they are ranked against.
+
+    Returns `(lift, low, high)`.
+    """
+    import numpy as np
+
+    tau = np.asarray(tau_true, dtype=float)
+    s = np.asarray(score, dtype=float)
+    g = np.asarray(groups)
+    if not (len(tau) == len(s) == len(g)):
+        raise ValueError(f"lengths differ: tau {len(tau)}, score {len(s)}, groups {len(g)}")
+    if not 0.0 < top_frac < 1.0:
+        raise ValueError(f"top_frac must be in (0, 1), got {top_frac}")
+    if np.isnan(s).any() or np.isnan(tau).any():
+        raise ValueError("NaN in tau_true or score -- every row needs an out-of-fold score")
+    if np.ptp(s) == 0:
+        # A constant score cannot rank. Without this, ties broken by row position hand it an
+        # arbitrary nonzero "lift" -- measured +0.015 for a collapsed X-learner -- which reads
+        # as a model result when it is an artefact of row order.
+        raise ValueError(
+            "score is constant across every row, so it cannot rank anything -- the model "
+            "likely failed to fit (e.g. a classifier's hard labels where probabilities were "
+            "needed)"
+        )
+
+    def _lift(t: np.ndarray, sc: np.ndarray) -> float:
+        k = max(1, int(round(top_frac * len(t))))
+        # argsort on (-score, position) so ties break the same way every time
+        top = np.lexsort((np.arange(len(sc)), -sc))[:k]
+        return float(t[top].mean() - t.mean())
+
+    point = _lift(tau, s)
+    rng = np.random.default_rng(seed)
+    uniq = np.unique(g)
+    rows_of = {u: np.flatnonzero(g == u) for u in uniq}
+    boots = np.empty(n_boot)
+    for b in range(n_boot):
+        pick = rng.choice(uniq, size=len(uniq), replace=True)
+        idx = np.concatenate([rows_of[u] for u in pick])
+        boots[b] = _lift(tau[idx], s[idx])
+    low, high = np.percentile(boots, [2.5, 97.5])
+    return point, float(low), float(high)
+
+
+def lift_beats_baseline(entry: dict[str, Any]) -> bool | None:
+    """Does a leaderboard row show ranking ability? None when it carries no interval.
+
+    True only when `extra["qini_lift_ci"]` excludes zero from above. A point estimate alone
+    returns None ("not tested"), never True: counting bare positive lifts would report H2 as
+    supported whenever noise happens to land above zero, which at this sample size is roughly
+    half the time.
+    """
+    ci = (entry.get("extra") or {}).get("qini_lift_ci")
+    if not ci or len(ci) != 2 or any(v is None for v in ci):
+        return None
+    return bool(ci[0] > 0)

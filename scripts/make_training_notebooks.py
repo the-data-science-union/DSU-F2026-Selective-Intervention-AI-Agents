@@ -545,11 +545,13 @@ Xa = X[feat].to_numpy(dtype=float)
 
 # Stack the arms into (X, T, Y) form: each branch point contributes one T0 row and one
 # treated row, with the SAME features (the state is identical -- that is the paired design).
-def stack(arm_col):
-    XX = np.vstack([Xa, Xa])
-    T = np.concatenate([np.zeros(len(Xa), int), np.ones(len(Xa), int)])
-    Y = np.concatenate([branch_points["y_t0"].to_numpy(int),
-                        branch_points[arm_col].to_numpy(int)])
+# `idx` picks which branch points to stack, so you can stack a training fold only.
+def stack(arm_col, idx=None):
+    idx = np.arange(len(Xa)) if idx is None else np.asarray(idx)
+    XX = np.vstack([Xa[idx], Xa[idx]])
+    T = np.concatenate([np.zeros(len(idx), int), np.ones(len(idx), int)])
+    Y = np.concatenate([branch_points["y_t0"].to_numpy(int)[idx],
+                        branch_points[arm_col].to_numpy(int)[idx]])
     return XX, T, Y
 
 XX1, T1, Y1 = stack("y_t1")
@@ -557,16 +559,29 @@ print(f"stacked for T1 vs T0: X {XX1.shape}, T {T1.shape}, Y {Y1.shape}")
 print(f"  treated rows: {T1.sum()}, control rows: {len(T1) - T1.sum()}")
 """),
             code("""
-# TODO: fit a T-learner and an X-learner for T1 vs T0, then predict per-state effects.
-# Use RandomForestClassifier(n_estimators=200, min_samples_leaf=10, random_state=0) as the
-# base model -- small leaves overfit badly at this sample size.
-t_learner = ...
-...                       # fit on (Y1, T1, X=XX1)
-tau_hat_t = ...           # effect(Xa) -- one estimate per branch point
+# TODO: fit a T-learner and an X-learner for T1 vs T0, CROSS-FITTED by task: for each fold,
+# fit on the training branch points and predict effects for the held-out ones. Scoring a
+# model on the same branch points it was fit on inflates every ranking number in Part 4 --
+# the same leak Part 2's task split exists to stop, and nothing would warn you.
+# Outcome models: RandomForestRegressor(n_estimators=200, min_samples_leaf=10, random_state=0)
+# -- a REGRESSOR, even though success is 0/1. EconML calls `.predict()`, and a classifier's
+# `.predict()` returns hard 0/1 labels, not probabilities: the T-learner can then only say
+# -1/0/+1 and the X-learner collapses to one constant for every state. A regressor on a 0/1
+# outcome estimates P(success), which is what the subtraction needs. Small leaves overfit.
+# Propensity model (XLearner's propensity_model=): RandomForestClassifier, same settings.
+tau_hat_t = np.full(len(branch_points), np.nan)
+tau_hat_x = np.full(len(branch_points), np.nan)
 
-x_learner = ...           # XLearner needs models= AND propensity_model=
-...
-tau_hat_x = ...
+for tr_idx, te_idx in folds:
+    XXtr, Ttr, Ytr = stack("y_t1", tr_idx)
+
+    t_learner = ...                 # TLearner(models=<a base REGRESSOR>)
+    ...                             # t_learner.fit(Ytr, Ttr, X=XXtr)
+    tau_hat_t[te_idx] = ...         # t_learner.effect(Xa[te_idx])
+
+    x_learner = ...                 # XLearner needs models= AND propensity_model=
+    ...                             # fit it the same way
+    tau_hat_x[te_idx] = ...
 
 print(f"T-learner tau: mean {tau_hat_t.mean():+.4f}, "
       f"range [{tau_hat_t.min():+.3f}, {tau_hat_t.max():+.3f}]")
@@ -586,6 +601,13 @@ for n, v in [("tau_hat_t", tau_hat_t), ("tau_hat_x", tau_hat_x)]:
     assert (np.abs(v) <= 1.01).all(), (
         f"{n} has effects outside [-1, 1]; tau is a difference of probabilities"
     )
+    n_distinct = len(np.unique(np.round(v, 6)))
+    assert n_distinct > 10, (
+        f"{n} takes only {n_distinct} distinct value(s) across {len(v)} branch points. That "
+        "is the signature of a CLASSIFIER as the outcome model: EconML calls .predict(), which "
+        "returns hard 0/1 labels, so effects collapse to -1/0/+1 or a single constant. Use "
+        "RandomForestRegressor for `models=` (keep the classifier for `propensity_model=`)."
+    )
 
 true_ate = branch_points["tau_t1"].mean()
 for n, v in [("T-learner", tau_hat_t), ("X-learner", tau_hat_x)]:
@@ -596,8 +618,8 @@ for n, v in [("T-learner", tau_hat_t), ("X-learner", tau_hat_x)]:
         "cannot recover the average is not going to get the per-state effects right"
     )
 print()
-print("OK — both estimators recover the ATE. Whether they can RANK states is a different")
-print("and harder question, which is what Qini measures. That is the H2 test.")
+print("OK — both estimators recover the ATE out of fold. Whether they can RANK states is a")
+print("different and harder question, which is what Qini measures. That is the H2 test.")
 """),
             md("""
 ### Your turn — can your estimator rank?
@@ -1155,9 +1177,35 @@ path = submit_policy(entry)
 print("submitted to", path)
 """
     else:
+        # Study A estimators rank branch points by an out-of-fold score; H2 only counts that
+        # ranking if it carries an interval, so the cell computes one with the shared helper
+        # rather than leaving it to each member to invent (or skip).
+        score_var = {
+            "risk_baseline": "oof_risk",
+            "meta_learners": "tau_hat_x",
+            "neural_tarnet": "tau_hat_nn",
+        }.get(slug)
+        if score_var:
+            ci_block = f"""
+# H2 counts a lift only with a 95% interval that excludes zero. This computes both from your
+# OUT-OF-FOLD `{score_var}`, resampling TASKS (two branch points from one task are not
+# independent). Same helper in every notebook, so the intervals are comparable.
+lift, lift_lo, lift_hi = slice_lift_ci(
+    branch_points["tau_t1"], {score_var}, branch_points["task_id"], top_frac=0.25
+)
+print(f"top-25% lift {{lift:+.4f}}, 95% CI [{{lift_lo:+.4f}}, {{lift_hi:+.4f}}]")
+"""
+            qini_hint = "# use `lift` from above"
+            extra_line = '    extra={"qini_lift_ci": [lift_lo, lift_hi]},   # leave this in\n'
+            imports = "EstimatorEntry, slice_lift_ci, submit_estimator"
+        else:
+            ci_block = ""
+            qini_hint = "# your top-slice lift, or None"
+            extra_line = ""
+            imports = "EstimatorEntry, submit_estimator"
         body = f"""
-from si.eval.leaderboard import EstimatorEntry, submit_estimator
-
+from si.eval.leaderboard import {imports}
+{ci_block}
 # TODO: fill in your numbers. Leave a field as None if you did not measure it -- an
 # invented number is worse than a missing one.
 entry = EstimatorEntry(
@@ -1167,12 +1215,12 @@ entry = EstimatorEntry(
     family="{family}",
     n_train=...,
     n_eval=...,
-    qini=...,                # your top-slice lift, or None
+    qini=...,                {qini_hint}
     qini_baseline=...,       # what a constant-effect model gets
     pehe=...,                # None until the ground-truth slice lands
     train_seconds=...,
     notes=...,               # one sentence: what you found
-)
+{extra_line})
 path = submit_estimator(entry)
 print("submitted to", path)
 """
@@ -1220,102 +1268,59 @@ that file plus this notebook.
     ]
 
 
-# Injected into every TODO cell, immediately after the last placeholder assignment and
-# BEFORE any computation. Without it an unmodified TODO cell runs real code on `...` and the
-# member sees something like
-#     TypeError: unsupported format string passed to ellipsis.__format__
-#     TypeError: float() argument must be ... not 'ellipsis'
-# which names neither the variable nor what to do about it. The check cell that follows has a
-# good message, but this is the cell a member runs first.
+# Prepended to every TODO cell. It reads the cell's own source and stops before anything runs
+# if a `...` placeholder is left -- see `si/todo.py` for the full reasoning.
 #
-# Placement matters and was wrong once: putting the guard just before the first `print(` let
-# `roc_auc_score(...)` run on an unfilled array first, so the member still got the cryptic
-# error. It now goes directly after the last line containing `...`.
-#
-# The scan covers values reachable from globals, not only globals themselves, because a
-# scaffold like `oof_risk[te_idx] = ...` hides the placeholder inside a container where a
-# plain `globals()` sweep cannot see it.
-_TODO_GUARD = "\n".join(
-    [
-        "def _has_ellipsis(v, _d=0):",
-        "    if v is Ellipsis:",
-        "        return True",
-        "    if _d > 2:",
-        "        return False",
-        "    if isinstance(v, (list, tuple, set)):",
-        "        return any(_has_ellipsis(x, _d + 1) for x in v)",
-        "    if isinstance(v, dict):",
-        "        return any(_has_ellipsis(x, _d + 1) for x in v.values())",
-        "    return False",
-        "",
-        "",
-        "_unfilled = sorted(",
-        "    k",
-        "    for k, v in list(globals().items())",
-        '    if not k.startswith("_") and _has_ellipsis(v)',
-        ")",
-        "if _unfilled:",
-        "    raise NotImplementedError(",
-        '        "Still to fill in above: " + ", ".join(_unfilled)',
-        '        + ".  Replace each `...` with your answer, then run this cell again."',
-        "    )",
-    ]
+# History, because this has been wrong three times and each fix looked complete:
+#   1. A 25-line runtime guard placed before the cell's first `print(` let
+#      `roc_auc_score(...)` run on unfilled values first -> cryptic TypeError.
+#   2. Moved to "after the last `...`" by indentation scan -> spliced INTO an open multi-line
+#      call in all six leaderboard cells -> SyntaxError for the whole cell.
+#   3. Placed by `ast` at a statement boundary -> parsed, but a guard that runs AFTER the
+#      member's code can never catch a placeholder that raises first: `oof_risk[te_idx] = ...`
+#      in a fold loop, `range(...)`, or `return ...` in a function. Measured: 2 of 9 unfilled
+#      TODO cells across the unstarted notebooks still gave a raw TypeError.
+# Checking the SOURCE at the TOP of the cell removes the placement problem entirely: there is
+# one place to put it, and nothing executes before it.
+_TODO_GUARD = (
+    "from si.todo import require_filled\n"
+    "require_filled()  # stops here, before anything runs, while any placeholder is left\n"
 )
 
 
-def _add_todo_guard(cell: dict) -> dict:
-    """Make an unfilled TODO cell fail with a sentence instead of a cryptic TypeError.
+def _has_placeholder(src: str) -> bool:
+    """Does this cell leave an `...` for the member to replace?
 
-    The guard goes right after the LAST line containing `...`, so nothing downstream of the
-    placeholders executes against them.
+    Decided by AST, not by matching text. A textual trigger has now failed in both
+    directions on this file:
 
-    Placement is validated with `ast`, not by indentation. Indentation alone put the guard
-    INSIDE an open call once: the last `...` in the leaderboard cell is `notes=...,`, an
-    argument of a multi-line `EstimatorEntry(`, and the line after it is the closing `)` at
-    column 0 -- so an indentation scan stopped there and spliced the guard into the middle of
-    the argument list, leaving an orphaned `)`. That shipped in all six notebooks and no cell
-    in them could parse. The only reliable test of "is this a statement boundary" is whether
-    the source above it parses on its own, so that is what is checked.
+    - keyed on the literal `"TODO"`, it guarded cells whose placeholders a rewrite had
+      already completed, stranding a raise after finished work;
+    - keyed on `"= ..."`, it missed every scaffold of the form
+      `tau_hat_t = np.full(len(branch_points), np.nan)` with the `...` inside the loop
+      below — which was all 25 TODO cells after the cross-fitting rewrite, silently
+      dropping the guard and restoring the cryptic
+      `TypeError: unsupported format string passed to ellipsis.__format__`.
+
+    An `Ellipsis` node is the thing that actually breaks a member's cell, wherever it
+    sits, so look for that. A cell that no longer contains one needs no guard.
     """
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        # A scaffold can be deliberately unparseable; fall back to the textual signal.
+        return "..." in src
+    return any(isinstance(n, ast.Constant) and n.value is Ellipsis for n in ast.walk(tree))
+
+
+def _add_todo_guard(cell: dict) -> dict:
+    """Prepend the placeholder check to a TODO cell. Idempotent."""
     src = "".join(cell["source"])
-    if "TODO" not in src and "= ..." not in src:
+    if not _has_placeholder(src):
         return cell
-    if "_unfilled" in src:  # already guarded
+    if "require_filled()" in src:
         return cell
-    lines = src.split("\n")
-    last = max((i for i, ln in enumerate(lines) if "..." in ln), default=None)
-    if last is None:
-        return cell
-
-    # Walk forward from the last placeholder to the first line at which everything above is a
-    # complete statement AND is at module level (so the guard's own `raise` is not swallowed
-    # by a loop or an `if`). Both matter: inside a `for` body the guard would run per
-    # iteration, and inside an open bracket it is a syntax error.
-    idx = None
-    for cut in range(last + 1, len(lines) + 1):
-        head = "\n".join(lines[:cut])
-        try:
-            tree = ast.parse(head)
-        except SyntaxError:
-            continue  # still inside an open bracket or a block
-        if cut < len(lines) and lines[cut].strip() and lines[cut].startswith((" ", "\t")):
-            continue  # the next line continues an indented block
-        # Refuse to land where the trailing statement is a compound body we would join.
-        if tree.body and isinstance(tree.body[-1], (ast.For, ast.While, ast.If, ast.With)):
-            if cut < len(lines) and not lines[cut].strip():
-                pass  # blank line after the block: a real boundary
-            else:
-                continue
-        idx = cut
-        break
-    if idx is None:
-        raise AssertionError(
-            f"could not find a statement boundary after the last `...` in cell:\n{src}"
-        )
-
-    guarded = "\n".join(lines[:idx]) + "\n\n" + _TODO_GUARD + "\n\n" + "\n".join(lines[idx:])
-    # The guard must not have broken the cell. Cheap to check, and this is the exact failure
-    # that shipped: validate the assembled source rather than trusting the placement rule.
+    guarded = _TODO_GUARD + src.lstrip("\n")
     try:
         ast.parse(guarded)
     except SyntaxError as exc:  # pragma: no cover - defensive
