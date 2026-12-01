@@ -27,6 +27,7 @@ mini-study question: does the neural model beat the gradient-boosted learners?
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -286,7 +287,7 @@ assert 0 < n_discordant < len(branch_points), "some but not all points should be
 print(f"OK — {n_discordant} of {len(branch_points)} branch points "
       f"({n_discordant / len(branch_points):.0%}) carry any signal.")
 print()
-print("That number is the single most important fact about this dataset. The other")
+print("That number is the single most important fact about this dataset.")
 print(f"The other {len(branch_points) - n_disc_true} points are CONCORDANT: all three")
 print("arms ended the same way, so they tell a model nothing about which arm to pick.")
 print("Your effective sample size is the discordant count, not the row count --")
@@ -1266,6 +1267,14 @@ def _add_todo_guard(cell: dict) -> dict:
 
     The guard goes right after the LAST line containing `...`, so nothing downstream of the
     placeholders executes against them.
+
+    Placement is validated with `ast`, not by indentation. Indentation alone put the guard
+    INSIDE an open call once: the last `...` in the leaderboard cell is `notes=...,`, an
+    argument of a multi-line `EstimatorEntry(`, and the line after it is the closing `)` at
+    column 0 -- so an indentation scan stopped there and spliced the guard into the middle of
+    the argument list, leaving an orphaned `)`. That shipped in all six notebooks and no cell
+    in them could parse. The only reliable test of "is this a statement boundary" is whether
+    the source above it parses on its own, so that is what is checked.
     """
     src = "".join(cell["source"])
     if "TODO" not in src and "= ..." not in src:
@@ -1276,11 +1285,42 @@ def _add_todo_guard(cell: dict) -> dict:
     last = max((i for i, ln in enumerate(lines) if "..." in ln), default=None)
     if last is None:
         return cell
-    # Skip past any continuation of that statement (a bare `...` inside a loop body, say).
-    idx = last + 1
-    while idx < len(lines) and (not lines[idx].strip() or lines[idx].startswith((" ", "\t"))):
-        idx += 1
+
+    # Walk forward from the last placeholder to the first line at which everything above is a
+    # complete statement AND is at module level (so the guard's own `raise` is not swallowed
+    # by a loop or an `if`). Both matter: inside a `for` body the guard would run per
+    # iteration, and inside an open bracket it is a syntax error.
+    idx = None
+    for cut in range(last + 1, len(lines) + 1):
+        head = "\n".join(lines[:cut])
+        try:
+            tree = ast.parse(head)
+        except SyntaxError:
+            continue  # still inside an open bracket or a block
+        if cut < len(lines) and lines[cut].strip() and lines[cut].startswith((" ", "\t")):
+            continue  # the next line continues an indented block
+        # Refuse to land where the trailing statement is a compound body we would join.
+        if tree.body and isinstance(tree.body[-1], (ast.For, ast.While, ast.If, ast.With)):
+            if cut < len(lines) and not lines[cut].strip():
+                pass  # blank line after the block: a real boundary
+            else:
+                continue
+        idx = cut
+        break
+    if idx is None:
+        raise AssertionError(
+            f"could not find a statement boundary after the last `...` in cell:\n{src}"
+        )
+
     guarded = "\n".join(lines[:idx]) + "\n\n" + _TODO_GUARD + "\n\n" + "\n".join(lines[idx:])
+    # The guard must not have broken the cell. Cheap to check, and this is the exact failure
+    # that shipped: validate the assembled source rather than trusting the placement rule.
+    try:
+        ast.parse(guarded)
+    except SyntaxError as exc:  # pragma: no cover - defensive
+        raise AssertionError(
+            f"TODO guard made the cell unparseable ({exc.msg}, line {exc.lineno}):\n{guarded}"
+        ) from exc
     cell["source"] = _source_lines(guarded)
     return cell
 

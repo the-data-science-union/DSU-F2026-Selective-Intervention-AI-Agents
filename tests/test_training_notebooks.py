@@ -44,7 +44,15 @@ def _notebooks() -> list[Path]:
 
 
 def _is_placeholder(src: str) -> bool:
-    """A TODO cell is intentionally incomplete and cannot parse as shipped."""
+    """Does this cell contain member-facing placeholders?
+
+    Used to decide which cells are *exercises*, NOT which cells are allowed to be broken.
+    A TODO cell parses perfectly well as shipped: `x = ...` is valid Python binding
+    `Ellipsis`, which is exactly why the TODO guard can detect it at runtime. An earlier
+    version of this module claimed such a cell "cannot parse as shipped" and skipped it in
+    the parse test -- so the only cells the guard injector rewrites were the only cells never
+    syntax-checked, and six notebooks shipped with an unparseable leaderboard cell.
+    """
     return "TODO" in src or "= ..." in src or src.strip().endswith("...")
 
 
@@ -63,11 +71,15 @@ def test_every_code_cell_parses_as_python(notebooks):
 
     Reads through nbformat so the cell text is assembled exactly as a kernel assembles it.
     Joining the raw `source` list with "\\n" would hide a missing-newline bug completely.
+
+    EVERY code cell is checked, including TODO cells. A TODO cell parses as shipped -- `...`
+    is `Ellipsis` -- so exempting it buys nothing and hides the guard-injection bugs, which
+    can only ever appear in exactly those cells.
     """
     failures: list[str] = []
     for path, nb in notebooks:
         for i, cell in enumerate(nb.cells):
-            if cell.cell_type != "code" or _is_placeholder(cell.source):
+            if cell.cell_type != "code":
                 continue
             try:
                 ast.parse(cell.source)
@@ -75,6 +87,83 @@ def test_every_code_cell_parses_as_python(notebooks):
                 first = cell.source.split("\n")[0][:70]
                 failures.append(f"{path.name} cell {i}: {exc.msg} -- starts {first!r}")
     assert not failures, "code cells do not parse:\n  " + "\n  ".join(failures)
+
+
+def test_todo_guard_is_at_module_level_and_after_the_placeholders(notebooks):
+    """The guard must be a top-level statement, placed after every `...` it checks.
+
+    Two ways this has been wrong, both of which produce a notebook a member cannot run:
+    placed before the computation it guards (so `roc_auc_score(...)` ran on `Ellipsis` and
+    raised a cryptic TypeError), and placed inside an open call (`notes=...,` followed by the
+    closing paren at column 0), which is a SyntaxError for the whole cell.
+    """
+    failures: list[str] = []
+    for path, nb in notebooks:
+        for i, cell in enumerate(nb.cells):
+            if cell.cell_type != "code" or "_unfilled" not in cell.source:
+                continue
+            lines = cell.source.split("\n")
+            guard_at = next(
+                (j for j, ln in enumerate(lines) if ln.startswith("def _has_ellipsis")), None
+            )
+            if guard_at is None:
+                failures.append(f"{path.name} cell {i}: `_unfilled` without the guard helper")
+                continue
+            # module level: the guard's own lines must start at column 0
+            if lines[guard_at] != "def _has_ellipsis(v, _d=0):":
+                failures.append(f"{path.name} cell {i}: guard is indented, so it may not run")
+            # every placeholder must sit ABOVE the guard, or it is unguarded
+            below = [
+                j
+                for j, ln in enumerate(lines[guard_at:], start=guard_at)
+                if ln.strip().endswith("= ...") or ln.strip() == "..."
+            ]
+            if below:
+                failures.append(
+                    f"{path.name} cell {i}: placeholder on line {below[0]} is BELOW the "
+                    "guard, so it executes unchecked"
+                )
+            # and the guard must actually raise before the cell's own output
+            raise_at = next((j for j, ln in enumerate(lines) if "NotImplementedError" in ln), None)
+            print_at = next((j for j, ln in enumerate(lines) if ln.startswith("print(")), None)
+            if raise_at is not None and print_at is not None and print_at < raise_at:
+                failures.append(
+                    f"{path.name} cell {i}: a top-level print() precedes the guard's raise"
+                )
+    assert failures == [], "TODO guard placement is wrong:\n  " + "\n  ".join(failures)
+
+
+def test_a_filled_in_todo_cell_still_parses(notebooks):
+    """Substituting real values for `...` must leave a parseable cell.
+
+    This is the member's actual experience: they replace each `...` and run. If the guard was
+    spliced into the middle of a statement the cell is broken no matter what they type, and a
+    test that only parses the shipped scaffold cannot tell the difference -- `x = ...` and
+    `x = 0.5` are equally valid Python.
+    """
+    failures: list[str] = []
+    for path, nb in notebooks:
+        for i, cell in enumerate(nb.cells):
+            if cell.cell_type != "code" or not _is_placeholder(cell.source):
+                continue
+            filled = "\n".join(
+                (
+                    line.replace('"..."', '"a real sentence of at least thirty chars"').replace(
+                        "...", "0.5"
+                    )
+                    if (line.strip().endswith("= ...") or line.strip().endswith('= "..."'))
+                    else line
+                )
+                for line in cell.source.split("\n")
+            )
+            try:
+                ast.parse(filled)
+            except SyntaxError as exc:
+                failures.append(f"{path.name} cell {i}: {exc.msg} (line {exc.lineno})")
+    assert not failures, (
+        "a TODO cell does not parse once its placeholders are filled in:\n  "
+        + "\n  ".join(failures)
+    )
 
 
 def test_source_lines_keep_their_trailing_newlines(notebooks):
