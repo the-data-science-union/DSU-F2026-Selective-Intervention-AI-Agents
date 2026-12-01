@@ -56,22 +56,51 @@ jobs:
       # A malformed row does not raise when it is written -- it surfaces as a nonsense
       # leaderboard at the end of the quarter. `si.eval.leaderboard` validates on submit, so
       # re-validate every row here: this is the gate that stops a bad row reaching main.
+      #
+      # `continue-on-error` so the verdict reaches the PR COMMENT rather than only the Actions
+      # log. A member whose row is malformed is exactly the member who needs to see what the
+      # file will look like and what to fix; failing the step outright skipped the comment
+      # entirely and left them a red X with no explanation in the PR. The job still fails --
+      # see the final step -- so a bad row cannot merge.
       - name: Validate every leaderboard row
+        id: validate
+        continue-on-error: true
         run: |
           source .venv/bin/activate
-          python scripts/validate_leaderboard.py
+          {
+            echo 'report<<VALIDATE_EOF'
+            python scripts/validate_leaderboard.py 2>&1
+            echo VALIDATE_EOF
+          } >> "$GITHUB_OUTPUT"
 
       - name: Render a preview
         id: render
         run: |
           source .venv/bin/activate
-          python scripts/render_results.py
+          if [ '${{ steps.validate.outcome }}' = 'success' ]; then
+            python scripts/render_results.py
+            verdict='Your row validates. This is how `results/RESULTS.md` will read once this PR is merged.'
+          else
+            verdict='**Your row was rejected — fix it before merging.** The rest of this preview is rendered from the rows that are already on `main`.'
+            git checkout -- results/leaderboard 2>/dev/null || true
+            python scripts/render_results.py
+          fi
           {
             echo 'body<<RESULTS_EOF'
             echo '## Results preview'
             echo
-            echo '_How `results/RESULTS.md` will read once this PR is merged. It is rendered'
-            echo 'and committed automatically on merge, so there is no need to commit it here._'
+            echo "$verdict"
+            echo
+            echo 'It is rendered and committed automatically on merge, so there is no need to'
+            echo 'commit `results/RESULTS.md` here.'
+            echo
+            echo '<details><summary>Row validation output</summary>'
+            echo
+            echo '```'
+            echo '${{ steps.validate.outputs.report }}'
+            echo '```'
+            echo
+            echo '</details>'
             echo
             cat results/RESULTS.md
             echo RESULTS_EOF
@@ -96,6 +125,13 @@ jobs:
             } else {
               await github.rest.issues.createComment({owner, repo, issue_number, body});
             }
+
+      # Comment first, then fail. Without this the job would go green on a bad row.
+      - name: Fail if any row was rejected
+        if: steps.validate.outcome != 'success'
+        run: |
+          echo "A leaderboard row was rejected; see the PR comment for the details."
+          exit 1
 
   # ---------------------------------------------------------------------------------------
   # On merge to main: render and commit. Single writer, so no conflicts.
