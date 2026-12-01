@@ -95,6 +95,21 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
     return out
 
 
+def _relative_to_repo(path: Path) -> str:
+    """`results/leaderboard` rather than `/Users/.../results/leaderboard`.
+
+    Anything machine-specific in a generated, committed file makes it churn: the merge-time
+    re-render would rewrite this line on every push and commit the difference.
+    """
+    from si.paths import get_paths
+
+    try:
+        return str(Path(path).resolve().relative_to(get_paths().repo_root.resolve()))
+    except ValueError:
+        # A test's tmp_path lives outside the repo; its basename is enough.
+        return Path(path).name
+
+
 def _fmt(v: object, pct: bool = False, dp: int = 3) -> str:
     """Render one cell.
 
@@ -345,7 +360,12 @@ def render(base: Path | str | None = None) -> str:
     L += [
         "---",
         "",
-        f"Submissions: {len(est)} estimator, {len(pol)} policy. Source: `{leaderboard_dir(base)}`.",
+        # A repo-RELATIVE path. Printing the absolute one made this file machine-dependent, so
+        # the merge-time re-render rewrote it on every push (my laptop's path vs the CI
+        # runner's) and would have produced a pointless commit on every merge forever. Caught
+        # by reading what the first automated commit actually changed.
+        f"Submissions: {len(est)} estimator, {len(pol)} policy. "
+        f"Source: `{_relative_to_repo(leaderboard_dir(base))}`.",
         "",
     ]
     return "\n".join(L)

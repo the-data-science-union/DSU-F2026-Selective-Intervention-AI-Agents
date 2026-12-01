@@ -237,3 +237,20 @@ def test_a_constant_score_is_refused_rather_than_given_a_lift():
     tau, g, _ = _data()
     with pytest.raises(ValueError, match="constant"):
         slice_lift_ci(tau, np.zeros(len(tau)), g)
+
+
+def test_rendered_file_contains_no_machine_specific_path():
+    """A generated, committed file must be identical on every machine.
+
+    The footer printed the absolute leaderboard path, so the merge-time re-render rewrote it on
+    every push (laptop path vs CI runner path) and committed the difference -- a pointless
+    commit on every merge, forever. Found by reading what the first automated commit changed.
+
+    Rendered against the REAL repo leaderboard, not a tmp_path: a directory outside the repo
+    takes `_relative_to_repo`'s fallback branch and emits only a basename, so a tmp_path
+    version of this test passes even with the bug restored. Verified by re-breaking.
+    """
+    text = _render(None)
+    for bad in ("/Users/", "/home/runner", "/private/tmp", str(Path.home())):
+        assert bad not in text, f"rendered output leaks a machine path: {bad!r}"
+    assert "`results/leaderboard`" in text, "the footer should cite a repo-relative path"
