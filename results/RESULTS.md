@@ -10,12 +10,12 @@ _Incomplete: still missing risk-threshold._
 
 ## Submission progress
 
-**3 of 6** training notebooks have landed a leaderboard row. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
+**4 of 6** training notebooks have landed a leaderboard row. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
 
 | Member | Study | Expected row | Status |
 |---|---|---|---|
 | ved | study-a | lightgbm-risk (estimator) | not yet |
-| sahil | study-a | x-learner (estimator) | not yet |
+| sahil | study-a | x-learner (estimator) | submitted |
 | om | study-a | tarnet (estimator) | submitted |
 | mili | study-b | excursion-glm (estimator) | submitted |
 | shravani | study-b | risk-threshold (policy) | not yet |
@@ -37,6 +37,7 @@ How well each model estimates the *benefit* of intervening. Qini is the H2 metri
 |---|---|---|---|---|---|---|---|---|---|---|
 | excursion-glm-ipw | mili | excursion | study-b | 0.107 | 0.038 | — | — | — | 0.003 | 2,319 |
 | tarnet | om | neural | study-a | 0.025 | 0 | — | — | — | 1.560 | 316 |
+| x-learner | sahil | meta-learner | study-a | 0.015 | -0.025 | — | — | — | 6.400 | 316 |
 
 ## Supporting hypotheses
 
@@ -54,8 +55,9 @@ Effects vary by state, and models estimate them better than a constant-effect ba
 |---|---|---|---|---|
 | excursion-glm-ipw | mili | 0.107 | [-0.037, 0.192] | inside the noise |
 | tarnet | om | 0.025 | [-0.051, 0.096] | inside the noise |
+| x-learner | sahil | 0.015 | [-0.053, 0.083] | inside the noise |
 
-**Does not support H2**: none of 2 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
+**Does not support H2**: none of 3 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
 
 ### Ground truth
 
@@ -99,4 +101,4 @@ Interventions help more after looping or stalling than very early in a run. (Stu
 
 ---
 
-Submissions: 2 estimator, 1 policy. Source: `results/leaderboard`.
+Submissions: 3 estimator, 1 policy. Source: `results/leaderboard`.
