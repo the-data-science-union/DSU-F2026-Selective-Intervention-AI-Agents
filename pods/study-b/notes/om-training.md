@@ -28,9 +28,18 @@ using it is the standard way to get an implausible value here.
 
 Budgets agree within 1.01×, so the comparison is matched in the sense H4 requires.
 
-**No targeting rule beats never intervening.** The spread across all three is 0.004 against a
-run-clustered SE of roughly 0.036 — about a tenth of one standard error. This is the Study B
-counterpart of Study A's negative ATE, and it is the same finding from an independent design.
+**No targeting rule beats never intervening.** What decides a comparison between two policies
+is the uncertainty of their *gap*, not of each value. The policies are scored on the same rows,
+so most of each value's uncertainty (SE ≈ 0.046 from a 1,000-resample run bootstrap) cancels in
+the difference. The notebook bootstraps the gaps directly:
+
+| Contrast | Gap | 95% run-bootstrap CI | Gap SE |
+|---|---|---|---|
+| uplift-greedy − risk-threshold | −0.0021 | [−0.0066, +0.0019] | ≈ 0.002 |
+| uplift-greedy − never | −0.0042 | [−0.0313, +0.0226] | ≈ 0.014 |
+
+Both intervals straddle zero. This is the Study B counterpart of Study A's negative ATE, and it
+is the same finding from an independent design.
 
 ## The Qini curve
 
@@ -84,8 +93,8 @@ run. These are excursion effects under the trial's own policy, not clean per-sta
 
 ## 3. Did my model beat the constant-effect baseline?
 
-**No, and neither did the risk baseline.** All three policies land within 0.004 of each other on
-a ~0.036 SE. H4's stated falsification condition — "no policy beats risk-threshold" — is met
+**No, and neither did the risk baseline.** All three policies land within 0.004 of each other,
+and both gap intervals straddle zero. H4's stated falsification condition — "no policy beats risk-threshold" — is met
 here, with the additional detail that *nothing beats doing nothing*.
 
 This is not a null result about interventions in general. It is a result about blanket-rate
@@ -107,30 +116,26 @@ reliably.
   identical code. Run-level labels are that noisy, which caps how much any amount of row-level
   data can tell us.
 
-Only after those would more runs help. Doubling 199 runs to 400 shrinks the SE by √2, from 0.036
-to about 0.025 — still far wider than the 0.004 spread I need to resolve.
+Only after those would more runs help. Doubling 199 runs to 400 shrinks the gap SE vs never by
+√2, from about 0.014 to 0.010. That brings the minimum detectable gap from 4.0 to about 2.8
+points, which only just reaches Study A's measured 2.5–3 point effects.
 
 ## 5. One number for the report, and its caveat
 
 **At a matched ~15% intervention rate and ~144k mean tokens, uplift-greedy scores 0.379 and
-risk-threshold 0.381, against 0.383 for never intervening — a spread of 0.004 on a clustered SE
-of 0.036, so H4 is not supported on Study B.**
+risk-threshold 0.381, against 0.383 for never intervening. The uplift-vs-risk gap is −0.002
+(95% CI −0.007 to +0.002), so H4 is not supported on Study B.**
 
 Caveat: "not supported" here means *not resolvable at this sample size*, not *refuted*. A
-run-clustered bootstrap over the 199 runs (600 resamples) puts the SD of a policy *gap* at
-0.0143, so the minimum detectable effect at 80% power is **4.0 points**. Study A's measured
+run-clustered bootstrap over the 199 runs (1,000 resamples, computed in the notebook) puts the
+SD of the uplift-vs-never gap at 0.014, so the minimum detectable gap at 80% power is
+**4.0 points** (0.0396). Study A's measured
 per-arm effects are 2.5–3 points. The experiment is therefore underpowered for the effect it is
 looking for by about **1.5×**, which should be stated plainly in the report rather than presented
 as evidence that selective intervention does not work.
 
-The bootstrap CIs behind the "not supported" verdict:
-
-| Contrast | Gap | 95% cluster-bootstrap CI |
-|---|---|---|
-| uplift-greedy − risk-threshold | −0.0021 | [−0.0069, +0.0019] |
-| uplift-greedy − never | −0.0042 | [−0.0317, +0.0240] |
-
-Both straddle zero. Note the first interval is much tighter than the second: the two targeting
+The gap intervals are tabled at the top of this file. Note the uplift-vs-risk interval is much
+tighter than the uplift-vs-never one: the two targeting
 policies select overlapping states, so their difference is estimated on nearly the same rows and
 the common variance cancels. That tightness is not extra information about intervening — it means
 the two rules are close to the same rule.

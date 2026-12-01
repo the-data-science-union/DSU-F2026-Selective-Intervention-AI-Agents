@@ -20,7 +20,7 @@ unusual — the normal counterfactual problem is that only the played arm is obs
 | Prediction spread (SD) | 0.0489 |
 | True mean τ in top 25% by prediction | **+0.0000** |
 | Constant-effect baseline | −0.0253 |
-| Apparent lift | +0.0253 |
+| Apparent lift | +0.0253, 95% CI [−0.051, +0.096] (task bootstrap) |
 
 **The model recovers the average and does not establish ranking.** Mean predicted τ (−0.033)
 lands near the measured ATE (−0.025), so the trunk is training and not collapsing. But the
@@ -28,20 +28,24 @@ top-quartile slice has a true mean τ of exactly 0.000, against a baseline of �
 "+0.025 lift" is the distance from a negative average to zero, not evidence of finding states
 where intervening helps.
 
-**Two checks confirm the lift is noise rather than seed luck.** Refitting under 5 different torch
-seeds gives lifts of +0.035, +0.035, +0.015, +0.066, +0.015 — mean **+0.033**, SD 0.019, so the
-result is stable but the spread is wide relative to the effect. The decisive test is a
-permutation null: shuffling the true τ labels and taking any 99-point slice gives a slice-mean
-SD of **0.036**. The observed lift is therefore **0.92 null SDs** — squarely inside what random
-slicing produces on this data.
+**Three checks say the lift is noise, all computed in the notebook except the seed sweep.**
 
 | Check | Value |
 |---|---|
-| Mean lift across 5 seeds | +0.033 (SD 0.019) |
+| Submitted lift (seed 0) | +0.025 |
+| 95% CI, bootstrap resampling **tasks** (`slice_lift_ci`) | **[−0.051, +0.096]** |
 | Permutation null SD, 99-point slice | 0.036 |
-| Observed lift in null SDs | **0.92** |
+| Submitted lift in null SDs | 0.70 |
+| Mean lift across 5 torch seeds (separate check) | +0.033 (SD 0.019) → 0.92 null SDs |
 
-A real ranker would need to clear roughly 2 null SDs (≈ +0.073). It does not come close.
+The interval straddles zero. The permutation null is the plainest way to see it: shuffle the true
+τ labels and take any 99 points, and the slice mean moves by 0.036 from chance alone. This lift is
+0.70 of that, and even the best of five seeds stays under 2. A real ranker would need to clear
+roughly 2 null SDs (≈ +0.073). The seed sweep also shows the result is stable, so this is not a
+bad draw.
+
+Under the H2 rule recorded on 2026-11-30 (a lift counts only if its task-clustered interval
+excludes zero), this entry is reported as **inside the noise**, and `make results` now says so.
 
 ## 1. What does the model predict: failure risk, or the benefit of intervening?
 
@@ -61,13 +65,24 @@ would disturb states that would have succeeded. That is H1, and it is why the pr
 **95 of 396 (24%).** The other 301 are concordant: all three arms ended identically, so they
 constrain the average but say nothing about which arm to pick.
 
-A per-state estimate cannot be trusted at all here, and that is a property of the design rather
-than of my model. With `seeds_per_branch: 1`, each per-state τ is a single Bernoulli difference
-in {−1, 0, +1}. Observed Var(τ) is 0.166 against a zero-heterogeneity noise floor of
-p₁(1−p₁) + p₀(1−p₀) = 0.494 — there is *less* variance than pure noise would produce, so there
-is no excess to attribute to real heterogeneity. A per-state CATE learner fits noise and reports
-it confidently. H2 has to be tested at the subgroup level, or against the ground-truth slice
-(40 states × 5 seeds), which is still collecting.
+With `seeds_per_branch: 1`, each branch point's τ is a single Bernoulli difference in
+{−1, 0, +1}. That has two consequences, and they are easy to run together:
+
+- **Any one branch point's τ is unreliable**, so Study A cannot score per-state accuracy (PEHE).
+  That is what the ground-truth slice (40 held-out states × 5 seeds) is for.
+- **The effect conditional on features is still estimable.** A single draw is an unbiased label
+  for τ(x), so a CATE learner trained on it is aiming at the right target, and Qini on held-out
+  tasks is a valid test. The cost is power: 95 discordant points is not much.
+
+A correction to an argument this project has used, me included. It said observed Var(τ) = 0.166
+sits below a "zero-heterogeneity noise floor" of p₁(1−p₁) + p₀(1−p₀) = 0.494, so there is no
+heterogeneity to find. That floor assumes the arms are independent. They are not: all three
+start from one byte-identical state, and corr(y₀, y₁) = **0.664**, which accounts for the gap
+exactly (0.494 − 2·Cov = 0.166). The comparison measures how much the arms share their starting
+state, and says nothing about whether τ varies with features. H2 therefore stays on its
+preregistered test, Qini on held-out tasks plus error against the ground-truth slice. It does
+not move to a subgroup analysis, which would have been a post-hoc change made for a wrong
+reason.
 
 My net's prediction spread of 0.049 should be read in that light: it is small, and I cannot
 distinguish it from fitting fold-specific noise.
@@ -79,8 +94,8 @@ negative. A constant-effect model predicts −0.025 everywhere and cannot rank; 
 the top quartile it selects has a true mean effect of 0.000. Zero is better than −0.025, but
 "the states I pick are merely not harmful" is not ranking ability.
 
-The permutation null above settles it quantitatively: at 0.92 null SDs, the lift is
-indistinguishable from slicing the data at random.
+The interval and the permutation null settle it: CI [−0.051, +0.096], 0.70 null SDs. The lift
+cannot be told apart from slicing the data at random.
 
 Per the preregistration this is a legitimate falsification of H2 for this model. I submitted the
 measured number with that caveat in `notes` rather than rounding it into a win. Mili's
@@ -93,11 +108,11 @@ P3's mini-study question, and the answer so far is that it does not.
 
 ## 4. What would I change with twice the data?
 
-**More seeds per state, not more tasks.** This is the binding constraint and it is not close.
-Doubling to 800 branch points at one seed each still leaves every per-state τ a single coin
-flip; the noise floor does not move. Five seeds per state on 160 states would cost the same
-collection budget and would make per-state effects estimable, which is what H2 actually needs.
-The ground-truth slice already demonstrates the mechanism on 40 states.
+**More seeds per state, not more tasks.** Each extra seed turns a ±1 coin flip into an average,
+and most of the current points are concordant (301 of 396), so they add little. Five seeds per
+state on 160 states costs about the same collection budget as 800 single-seed points. It would
+make per-state effects estimable and give the Qini test far more effective signal per state. The
+ground-truth slice already demonstrates the mechanism on 40 states.
 
 Two secondary changes:
 
@@ -115,8 +130,8 @@ sample supports.
 
 ## 5. One number for the report, and its caveat
 
-**TARNet's top-quartile true mean τ is +0.000, against a constant-effect baseline of −0.025 —
-no reliable ranking ability at 95 discordant branch points.**
+**TARNet's top-quartile lift is +0.025 (95% CI −0.051 to +0.096, resampling tasks): no
+ranking ability established at 95 discordant branch points.**
 
 Caveat: this is a statement about what is learnable from Study A's one-seed-per-state design, not
 a claim that benefit is unlearnable. The design cannot separate a model that fails to rank from
