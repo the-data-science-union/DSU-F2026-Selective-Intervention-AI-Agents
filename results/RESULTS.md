@@ -33,11 +33,11 @@ Doubly robust policy value at a matched token budget, with rescue and harm rates
 
 How well each model estimates the *benefit* of intervening. Qini is the H2 metric: a constant-effect model can have low error and still be useless for targeting, because it cannot rank.
 
-| Model | By | Family | Study | Qini | Qini (const.) | PEHE | MAE τ | Calib. slope | Train s | n train |
+| Model | By | Family | Study | Lift | 95% CI | PEHE | MAE τ | Calib. slope | Train s | n train |
 |---|---|---|---|---|---|---|---|---|---|---|
-| excursion-glm-ipw | mili | excursion | study-b | 0.107 | 0.038 | — | — | — | 0.003 | 2,319 |
-| tarnet | om | neural | study-a | 0.025 | 0 | — | — | — | 1.560 | 316 |
-| x-learner | sahil | meta-learner | study-a | 0.015 | -0.025 | — | — | — | 6.400 | 316 |
+| excursion-glm-ipw | mili | excursion | study-b | 0.107 | [-0.037, 0.192] | — | — | — | 0.003 | 2,319 |
+| tarnet | om | neural | study-a | 0.025 | [-0.051, 0.096] | — | — | — | 1.560 | 316 |
+| x-learner | sahil | meta-learner | study-a | 0.015 | [-0.053, 0.083] | — | — | — | 6.400 | 316 |
 
 ## Supporting hypotheses
 

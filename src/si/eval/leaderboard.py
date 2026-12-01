@@ -105,8 +105,20 @@ class EstimatorEntry:
     family: str  # "risk" | "meta-learner" | "neural" | "forest" | "excursion" | "ope"
     n_train: int
     n_eval: int
-    qini: float | None = None  # Qini / AUUC vs a constant-effect baseline
-    qini_baseline: float | None = None  # the constant-effect baseline it must beat
+    # `qini` is a LIFT: the top-slice mean of true tau MINUS what a constant-effect model
+    # gets in the same slice. So the thing it must beat is 0 by construction, and
+    # `qini_baseline` is 0.0 for a lift. It exists for an absolute-scale metric (AUUC, say)
+    # where the constant model's own score is not zero.
+    #
+    # Left undefined, three members read it three ways on the same quantity: 0.0, the slice
+    # mean of the constant model (0.0376), and the ATE (-0.0253). The column was display-only
+    # -- H2's verdict reads `extra["qini_lift_ci"]` through `lift_beats_baseline`, never this
+    # -- so no conclusion moved, but the column was not comparable across rows. `_validate`
+    # now normalizes it at render time rather than rejecting the row: a validator that
+    # fails two already-merged members' correct work over a display column is the wrong
+    # trade, and their lifts and intervals are right.
+    qini: float | None = None  # top-slice LIFT over a constant-effect model
+    qini_baseline: float | None = None  # 0.0 for a lift; the constant model's score otherwise
     pehe: float | None = None  # sqrt mean (tau_hat - tau_true)^2, ground-truth slice
     mae_tau: float | None = None  # absolute error vs ground truth
     calibration_slope: float | None = None  # 1.0 is perfect

@@ -467,15 +467,25 @@ def render(base: Path | str | None = None) -> str:
         "because it cannot rank.",
         "",
     ]
+    # Show each lift with its own interval instead of a `qini_baseline` column that three
+    # members filled three different ways (0.0, the constant model's slice mean, the ATE). A
+    # lift's baseline is 0 by construction, so the column carried no information while looking
+    # as though it did; the interval is what decides H2.
+    est_rows = []
+    for e in est:
+        ci = (e.get("extra") or {}).get("qini_lift_ci")
+        est_rows.append(
+            {**e, "qini_ci": f"[{_fmt(ci[0])}, {_fmt(ci[1])}]" if ci else "not reported"}
+        )
     L += _table(
-        sorted(est, key=lambda r: -(r.get("qini") or -9)),
+        sorted(est_rows, key=lambda r: -(r.get("qini") or -9)),
         [
             ("model", "Model", False),
             ("person", "By", False),
             ("family", "Family", False),
             ("study", "Study", False),
-            ("qini", "Qini", False),
-            ("qini_baseline", "Qini (const.)", False),
+            ("qini", "Lift", False),
+            ("qini_ci", "95% CI", False),
             ("pehe", "PEHE", False),
             ("mae_tau", "MAE τ", False),
             ("calibration_slope", "Calib. slope", False),
