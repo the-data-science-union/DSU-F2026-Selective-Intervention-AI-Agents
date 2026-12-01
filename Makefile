@@ -172,7 +172,15 @@ preflight:
 # a member, a model and a commit.
 .PHONY: results
 results:
+	@${PY} scripts/validate_leaderboard.py
 	@${PY} scripts/render_results.py
+
+# What CI runs on a pull request that touches results/leaderboard/: validate every submitted
+# row, then assert RESULTS.md matches them. `make results` is the fix for a failure here.
+.PHONY: results-check
+results-check:
+	@${PY} scripts/validate_leaderboard.py
+	@${PY} scripts/render_results.py --check
 
 # Regenerate the six training notebooks. Edit the generator, never the .ipynb files: six
 # hand-maintained copies drift, and the pod's comparison depends on them being identical

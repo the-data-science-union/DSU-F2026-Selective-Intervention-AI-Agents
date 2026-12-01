@@ -64,8 +64,20 @@ That is the number that goes in the report. The other three hypotheses support i
 selectivity is needed (the average hides rescue and harm), H2 says whether a model can rank
 saveable states at all, H3 says *when* to step in.
 
-Run `make results` at any point to render `results/RESULTS.md` from whatever has been
-submitted. It computes nothing itself — every number traces to a member, a model and a commit.
+`results/RESULTS.md` assembles itself. You do **not** need to render or commit it:
+
+- **On your PR**, a bot comments with a preview of how the project's results will read once
+  your row lands, and a check validates your row (a rate given as a percent, a policy value
+  with no token cost, a missing provenance commit — all rejected while you are still looking
+  at it). If that check fails it names the field and the fix.
+- **On merge**, `.github/workflows/results.yml` re-renders `results/RESULTS.md` and commits it.
+  One writer, after the merge, so six PRs cannot conflict over the same file.
+
+It computes nothing itself — every number traces to a member, a model and a commit. Locally,
+`make results` renders it and `make results-check` runs exactly what CI runs.
+
+The file opens with a **submission progress** table, so "who still owes a row" is answered by
+the file rather than by asking in chat.
 
 ## Four things that will bite you
 

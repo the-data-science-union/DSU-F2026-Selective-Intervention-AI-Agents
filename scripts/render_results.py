@@ -23,6 +23,7 @@ number here is always traceable to a member, a model and a git commit.
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -44,6 +45,54 @@ HYPOTHESES = {
     "H4": "A benefit-targeting policy beats risk-threshold and LLM-critic supervisors at the "
     "same token budget. (Doubly robust off-policy evaluation.)",
 }
+
+
+# Who is expected to submit, mirrored from scripts/make_training_notebooks.py's ASSIGNMENTS so
+# the roster cannot drift from the notebooks that exist. (study, person, model, kind)
+EXPECTED = [
+    ("study-a", "ved", "lightgbm-risk", "estimator"),
+    ("study-a", "sahil", "x-learner", "estimator"),
+    ("study-a", "om", "tarnet", "estimator"),
+    ("study-b", "mili", "excursion-glm", "estimator"),
+    ("study-b", "shravani", "risk-threshold", "policy"),
+    ("study-b", "om", "uplift-greedy", "policy"),
+]
+
+
+def _progress(est: list[dict], pol: list[dict]) -> list[str]:
+    """A table of who has landed a row, so nobody has to ask in chat."""
+    have = {(e["study"], e["person"], "estimator") for e in est}
+    have |= {(p["study"], p["person"], "policy") for p in pol}
+    rows = []
+    for study, person, model, kind in EXPECTED:
+        got = (study, person, kind) in have
+        rows.append(
+            {
+                "who": person,
+                "study": study,
+                "expected": f"{model} ({kind})",
+                "status": "submitted" if got else "not yet",
+            }
+        )
+    n = sum(1 for r in rows if r["status"] == "submitted")
+    out = [
+        "## Submission progress",
+        "",
+        f"**{n} of {len(EXPECTED)}** training notebooks have landed a leaderboard row. "
+        "This file is regenerated automatically on every push to `main`, so it is current as "
+        "of the last merge.",
+        "",
+    ]
+    out += _table(
+        rows,
+        [
+            ("who", "Member", False),
+            ("study", "Study", False),
+            ("expected", "Expected row", False),
+            ("status", "Status", False),
+        ],
+    )
+    return out
 
 
 def _fmt(v: object, pct: bool = False, dp: int = 3) -> str:
@@ -149,6 +198,8 @@ def render(base: Path | str | None = None) -> str:
                 n for n, g in (("benefit-targeting", benefit), ("risk-threshold", risk)) if not g
             ]
             L += [f"_Incomplete: still missing {', '.join(missing)}._", ""]
+
+    L += _progress(est, pol)
 
     # ---- policy leaderboard -------------------------------------------------------------
     L += [
@@ -301,14 +352,44 @@ def render(base: Path | str | None = None) -> str:
 
 
 def main() -> int:
-    base = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("base", nargs="?", default=None, help="leaderboard dir (tests)")
+    ap.add_argument(
+        "--check",
+        action="store_true",
+        help="do not write; exit 1 if results/RESULTS.md differs from what would be written",
+    )
+    args = ap.parse_args()
+    base = Path(args.base) if args.base else None
+
     text = render(base)
     out = Path("results") / "RESULTS.md"
+    est = read_entries("estimator", base)
+    pol = read_entries("policy", base)
+
+    if args.check:
+        current = out.read_text(encoding="utf-8") if out.exists() else ""
+        if current == text:
+            print(f"{out} is up to date ({len(est)} estimator, {len(pol)} policy entries)")
+            return 0
+        print(f"{out} is STALE -- it does not match the submitted leaderboard rows.")
+        print("Run `make results` and commit the result.")
+        if current:
+            import difflib
+
+            diff = list(
+                difflib.unified_diff(
+                    current.splitlines(), text.splitlines(), "committed", "expected", lineterm=""
+                )
+            )
+            print("\n".join(diff[:40]))
+            if len(diff) > 40:
+                print(f"... {len(diff) - 40} more diff lines")
+        return 1
+
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     print(f"wrote {out} ({len(text.splitlines())} lines)")
-    est = read_entries("estimator", base)
-    pol = read_entries("policy", base)
     print(f"  {len(est)} estimator entries, {len(pol)} policy entries")
     if not est and not pol:
         print("  (no submissions yet -- members run their notebooks first)")

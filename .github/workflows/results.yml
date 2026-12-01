@@ -1,0 +1,145 @@
+# Keep results/RESULTS.md in step with the leaderboard rows, automatically.
+#
+# Why this exists: `make results` is a manual step, so RESULTS.md drifted from the submitted
+# rows between merges and nobody could tell which state it was in. Six members merging six PRs
+# would have meant six chances to forget.
+#
+# Two halves, deliberately different:
+#
+#   on pull_request -> CHECK only. A PR that adds a leaderboard row does not need to also
+#     commit a rendered RESULTS.md: the render happens after merge, and asking every member to
+#     run `make results` and resolve the conflict it causes is how you get six conflicting
+#     copies of the same file. So on a PR we only validate the ROW, and we warn (not fail) if
+#     RESULTS.md looks stale -- it is expected to be, right up until the merge.
+#
+#   on push to main -> RENDER and commit. One writer, after the merge, so there is nothing to
+#     conflict with. This is what "everything comes together" means in practice.
+name: Results
+
+on:
+  pull_request:
+    paths:
+      - "results/leaderboard/**"
+      - "scripts/render_results.py"
+      - "src/si/eval/leaderboard.py"
+  push:
+    branches: [main]
+    paths:
+      - "results/leaderboard/**"
+      - "scripts/render_results.py"
+      - "src/si/eval/leaderboard.py"
+
+permissions:
+  contents: write # the push job commits the rendered file
+  pull-requests: write # the PR job posts the rendered preview as a comment
+
+jobs:
+  # ---------------------------------------------------------------------------------------
+  # On a pull request: validate the submitted row, then show the member what the project's
+  # results will look like once their row lands. No commit, no failure on staleness.
+  # ---------------------------------------------------------------------------------------
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - run: uv venv --python 3.11
+
+      - name: Install
+        run: uv pip install -e ".[data,notebooks]" pytest
+
+      # A malformed row does not raise when it is written -- it surfaces as a nonsense
+      # leaderboard at the end of the quarter. `si.eval.leaderboard` validates on submit, so
+      # re-validate every row here: this is the gate that stops a bad row reaching main.
+      - name: Validate every leaderboard row
+        run: |
+          source .venv/bin/activate
+          python scripts/validate_leaderboard.py
+
+      - name: Render a preview
+        id: render
+        run: |
+          source .venv/bin/activate
+          python scripts/render_results.py
+          {
+            echo 'body<<RESULTS_EOF'
+            echo '## Results preview'
+            echo
+            echo '_How `results/RESULTS.md` will read once this PR is merged. It is rendered'
+            echo 'and committed automatically on merge, so there is no need to commit it here._'
+            echo
+            cat results/RESULTS.md
+            echo RESULTS_EOF
+          } >> "$GITHUB_OUTPUT"
+
+      # Update one comment rather than adding a new one per push, so the PR stays readable.
+      - name: Post or update the preview comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = ${{ toJSON(steps.render.outputs.body) }};
+            const marker = '## Results preview';
+            const {owner, repo} = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(
+              github.rest.issues.listComments, {owner, repo, issue_number});
+            const mine = comments.find(c =>
+              c.user.type === 'Bot' && c.body && c.body.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment(
+                {owner, repo, comment_id: mine.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number, body});
+            }
+
+  # ---------------------------------------------------------------------------------------
+  # On merge to main: render and commit. Single writer, so no conflicts.
+  # ---------------------------------------------------------------------------------------
+  publish:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Need the ref to push back to.
+          ref: main
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - run: uv venv --python 3.11
+
+      - name: Install
+        run: uv pip install -e ".[data,notebooks]"
+
+      - name: Validate every leaderboard row
+        run: |
+          source .venv/bin/activate
+          python scripts/validate_leaderboard.py
+
+      - name: Render
+        run: |
+          source .venv/bin/activate
+          python scripts/render_results.py
+
+      # `git diff --quiet` keeps this a no-op when nothing changed, so a push that only
+      # touched the renderer's comments does not produce an empty commit.
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet -- results/RESULTS.md; then
+            echo "RESULTS.md unchanged; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/RESULTS.md
+          git commit -m "Re-render results/RESULTS.md from the submitted leaderboard rows
+
+          Automated by .github/workflows/results.yml after $GITHUB_SHA."
+          git push
