@@ -207,9 +207,24 @@ def test_cell_ids_are_unique_within_a_notebook(notebooks):
         assert len(ids) == len(set(ids)), f"{path.name} has duplicate cell ids"
 
 
+def _is_executed(nb) -> bool:
+    """Has a member run this notebook? Output on a code cell is the signal."""
+    return any(c.cell_type == "code" and c.get("outputs") for c in nb.cells)
+
+
 def test_every_notebook_has_todo_cells_and_matching_checks(notebooks):
-    """A notebook with no TODOs is not an exercise, and a TODO with no check is unguarded."""
+    """A scaffold with no TODOs is not an exercise, and a TODO with no check is unguarded.
+
+    Applies to SCAFFOLDS only. Once a member fills their notebook in and runs it, the
+    placeholders are gone by design -- that is the notebook working, not a defect. An earlier
+    version asserted this over every file and so failed as soon as anyone completed their
+    assignment, which is the one outcome the whole phase is aiming at.
+    """
+    checked = 0
     for path, nb in notebooks:
+        if _is_executed(nb):
+            continue
+        checked += 1
         todos = [c for c in nb.cells if c.cell_type == "code" and _is_placeholder(c.source)]
         checks = [
             c for c in nb.cells if c.cell_type == "code" and c.source.lstrip().startswith("# Check")
@@ -218,6 +233,38 @@ def test_every_notebook_has_todo_cells_and_matching_checks(notebooks):
         assert len(checks) >= len(todos) - 1, (
             f"{path.name} has {len(todos)} TODO cells but only {len(checks)} check cells. "
             "Every TODO should be followed by a cell that validates the answer."
+        )
+    # If every notebook is executed the assertion above is vacuous; say so rather than
+    # reporting a silent pass that checked nothing.
+    if checked == 0:
+        pytest.skip("every training notebook has been executed; no scaffold left to check")
+
+
+def test_an_executed_notebook_kept_its_check_cells(notebooks):
+    """A completed notebook must still contain the checks that validated its answers.
+
+    Deleting a failing check cell is the easy way to make a notebook "pass", and it would
+    leave a leaderboard row with nothing standing behind it. The checks are the evidence.
+    """
+    for path, nb in notebooks:
+        if not _is_executed(nb):
+            continue
+        checks = [
+            c for c in nb.cells if c.cell_type == "code" and c.source.lstrip().startswith("# Check")
+        ]
+        assert len(checks) >= 3, (
+            f"{path.name} is executed but has only {len(checks)} check cells. The checks are "
+            "what make a submitted row trustworthy -- do not delete one to get a clean run."
+        )
+        failed = [
+            i
+            for i, c in enumerate(nb.cells)
+            if c.cell_type == "code"
+            and any(o.get("output_type") == "error" for o in c.get("outputs", []))
+        ]
+        assert not failed, (
+            f"{path.name} was submitted with errors still in cells {failed}. Re-run it to a "
+            "clean state before opening a pull request."
         )
 
 
