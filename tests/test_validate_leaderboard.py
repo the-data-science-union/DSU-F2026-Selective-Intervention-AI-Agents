@@ -123,8 +123,15 @@ def test_a_resubmission_is_a_note_not_a_failure(tmp_path, monkeypatch, capsys):
     assert "repeats" in out and "later row wins" in out
 
 
-def test_every_expected_person_has_a_notebook():
-    """KNOWN_PEOPLE must match the generator's ASSIGNMENTS, or a valid row gets rejected."""
+def test_every_member_has_a_notebook_and_stand_ins_derive_from_them():
+    """`MEMBERS` must match the generator's ASSIGNMENTS, or a valid row gets rejected.
+
+    `KNOWN_PEOPLE` is wider than `MEMBERS`: it also admits `om-for-<member>` stand-in rows,
+    which the lead submits when running someone else's notebook so the report is complete.
+    Asserting on `KNOWN_PEOPLE` directly broke the moment stand-ins were added -- the invariant
+    worth holding is that the MEMBER set tracks the notebooks, and that every extra identity is
+    a stand-in derived from one of them.
+    """
     mod = _validator()
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location(
@@ -132,4 +139,19 @@ def test_every_expected_person_has_a_notebook():
     )
     gen = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen)
-    assert mod.KNOWN_PEOPLE == {person for _, person, _, _, _ in gen.ASSIGNMENTS}
+    members = {person for _, person, _, _, _ in gen.ASSIGNMENTS}
+    assert mod.MEMBERS == members
+    extras = mod.KNOWN_PEOPLE - members
+    assert extras == {mod.STAND_IN_PREFIX + m for m in members}, (
+        f"unexpected identities in KNOWN_PEOPLE: {sorted(extras)}. Every non-member identity "
+        "must be a stand-in for a real member, or a typo in `person=` gets through."
+    )
+
+
+def test_a_stand_in_row_is_accepted_and_an_invented_identity_is_not(tmp_path, monkeypatch, capsys):
+    """The stand-in prefix must not become a hole in the typo check."""
+    good = {**GOOD_EST, "person": "om-for-ved"}
+    assert _run(tmp_path, monkeypatch, est=[good]) == 0
+    bad = {**GOOD_EST, "person": "om-for-nobody"}
+    assert _run(tmp_path, monkeypatch, est=[bad]) == 1
+    assert "no training notebook" in capsys.readouterr().err

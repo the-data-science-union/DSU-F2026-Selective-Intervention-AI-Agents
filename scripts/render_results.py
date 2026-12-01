@@ -70,21 +70,34 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
     rows = []
     for study, person, model, kind in EXPECTED:
         got = (study, person, kind) in have
+        # A stand-in row (`om-for-<member>`) fills the slot so the report is complete, but it is
+        # reported as the lead's run of that notebook -- never as the member's own result.
+        stand_in = (study, f"om-for-{person}", kind) in have
+        status = "submitted" if got else ("lead stand-in" if stand_in else "not yet")
         rows.append(
             {
                 "who": person,
                 "study": study,
                 "expected": f"{model} ({kind})",
-                "status": "submitted" if got else "not yet",
+                "status": status,
             }
         )
     n = sum(1 for r in rows if r["status"] == "submitted")
+    n_stand = sum(1 for r in rows if r["status"] == "lead stand-in")
     out = [
         "## Submission progress",
         "",
-        f"**{n} of {len(EXPECTED)}** training notebooks have landed a leaderboard row. "
-        "This file is regenerated automatically on every push to `main`, so it is current as "
-        "of the last merge.",
+        f"**{n} of {len(EXPECTED)}** training notebooks have landed a row from the member "
+        f"who owns them"
+        + (
+            f", and **{n_stand}** carry a *lead stand-in*: the lead ran that notebook so the "
+            "report is complete before the deadline. A stand-in is the lead's run, not that "
+            "member's result; if they submit their own, both rows appear and can be compared."
+            if n_stand
+            else "."
+        )
+        + " This file is regenerated automatically on every push to `main`, so it is current "
+        "as of the last merge.",
         "",
     ]
     out += _table(

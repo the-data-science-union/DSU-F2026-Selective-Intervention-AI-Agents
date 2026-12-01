@@ -36,7 +36,14 @@ from si.eval.leaderboard import (  # noqa: E402
 # Mirrors scripts/make_training_notebooks.py ASSIGNMENTS. A row from someone with no notebook is
 # a typo in `person=` -- which would silently split one member's results into two leaderboard
 # identities.
-KNOWN_PEOPLE = {"ved", "sahil", "om", "mili", "shravani"}
+MEMBERS = {"ved", "sahil", "om", "mili", "shravani"}
+
+# A stand-in row: the lead ran someone's notebook so a deadline is not missed, and the row says
+# so in the identity rather than in a note nobody reads. `om-for-ved` is NOT ved's result -- if
+# ved later submits, both rows appear and can be compared, which is the point. The roster shows
+# the slot as provisional, never as done by that member.
+STAND_IN_PREFIX = "om-for-"
+KNOWN_PEOPLE = MEMBERS | {STAND_IN_PREFIX + m for m in MEMBERS}
 
 FILES = {"estimators.jsonl": EstimatorEntry, "policies.jsonl": PolicyEntry}
 

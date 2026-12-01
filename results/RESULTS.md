@@ -6,19 +6,21 @@ Rendered by `scripts/render_results.py` from the rows the six training notebooks
 
 A benefit-targeting policy beats risk-threshold and LLM-critic supervisors at the same token budget. (Doubly robust off-policy evaluation.)
 
-_Incomplete: still missing risk-threshold._
+**uplift-greedy** scores 0.379 against **risk-threshold** at 0.381 — a gap of -0.002 (paired run-bootstrap 95% CI [-0.007, 0.002]). This **does not support H4** (the paired interval includes zero).
+
+Token budgets: 143,928 vs 143,718. H4 is defined at a *matched* budget, so a gap achieved by spending more is not a win.
 
 ## Submission progress
 
-**4 of 6** training notebooks have landed a leaderboard row. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
+**4 of 6** training notebooks have landed a row from the member who owns them, and **2** carry a *lead stand-in*: the lead ran that notebook so the report is complete before the deadline. A stand-in is the lead's run, not that member's result; if they submit their own, both rows appear and can be compared. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
 
 | Member | Study | Expected row | Status |
 |---|---|---|---|
-| ved | study-a | lightgbm-risk (estimator) | not yet |
+| ved | study-a | lightgbm-risk (estimator) | lead stand-in |
 | sahil | study-a | x-learner (estimator) | submitted |
 | om | study-a | tarnet (estimator) | submitted |
 | mili | study-b | excursion-glm (estimator) | submitted |
-| shravani | study-b | risk-threshold (policy) | not yet |
+| shravani | study-b | risk-threshold (policy) | lead stand-in |
 | om | study-b | uplift-greedy (policy) | submitted |
 
 ## Policy leaderboard
@@ -27,6 +29,7 @@ Doubly robust policy value at a matched token budget, with rescue and harm rates
 
 | Policy | By | Study | DR value | SE | Mean tokens | Interv. rate | Rescue | Harm | n |
 |---|---|---|---|---|---|---|---|---|---|
+| risk-threshold | om-for-shravani | study-b | 0.381 | 0.046 | 143,718 | 15.0% | — | — | 2,319 |
 | uplift-greedy | om | study-b | 0.379 | 0.046 | 143,928 | 15.7% | — | — | 2,319 |
 
 ## Estimator leaderboard
@@ -38,6 +41,7 @@ How well each model estimates the *benefit* of intervening. Qini is the H2 metri
 | excursion-glm-ipw | mili | excursion | study-b | 0.107 | [-0.037, 0.192] | — | — | — | 0.003 | 2,319 |
 | tarnet | om | neural | study-a | 0.025 | [-0.051, 0.096] | — | — | — | 1.560 | 316 |
 | x-learner | sahil | meta-learner | study-a | 0.015 | [-0.053, 0.083] | — | — | — | 6.400 | 316 |
+| lightgbm-risk | om-for-ved | risk | study-a | -0.056 | [-0.129, 0.010] | — | — | — | — | 316 |
 
 ## Supporting hypotheses
 
@@ -56,8 +60,9 @@ Effects vary by state, and models estimate them better than a constant-effect ba
 | excursion-glm-ipw | mili | 0.107 | [-0.037, 0.192] | inside the noise |
 | tarnet | om | 0.025 | [-0.051, 0.096] | inside the noise |
 | x-learner | sahil | 0.015 | [-0.053, 0.083] | inside the noise |
+| lightgbm-risk | om-for-ved | -0.056 | [-0.129, 0.010] | inside the noise |
 
-**Does not support H2**: none of 3 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
+**Does not support H2**: none of 4 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
 
 ### Ground truth
 
@@ -101,4 +106,4 @@ Interventions help more after looping or stalling than very early in a run. (Stu
 
 ---
 
-Submissions: 3 estimator, 1 policy. Source: `results/leaderboard`.
+Submissions: 4 estimator, 2 policy. Source: `results/leaderboard`.
