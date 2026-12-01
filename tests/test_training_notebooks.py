@@ -251,3 +251,51 @@ def test_notebooks_import_only_what_the_member_needs(notebooks):
                     f"{path.name} imports {lib}, which belongs to the {owner} notebook. "
                     "A member should not need another pod's dependencies."
                 )
+
+
+def test_generator_refuses_to_overwrite_an_executed_notebook(tmp_path, monkeypatch):
+    """Regeneration must not silently wipe a member's executed notebook.
+
+    This is not hypothetical. During the training phase a `make notebooks-training` run,
+    issued to pick up an unrelated one-line fix, replaced a merged member notebook (24 cells
+    carrying 14 outputs) with a blank 13-cell scaffold. The dirty-tree check that guards the
+    collection notebooks cannot catch it, because a notebook that arrived by merge is
+    committed and the tree is therefore clean.
+    """
+    import importlib.util
+    import json as _json
+
+    root = _repo_root()
+    spec = importlib.util.spec_from_file_location(
+        "_mtn", root / "scripts" / "make_training_notebooks.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    monkeypatch.chdir(tmp_path)
+    target = tmp_path / "pods" / "study-b" / "training" / "train_excursion_mili.ipynb"
+    target.parent.mkdir(parents=True)
+    executed = {
+        "cells": [
+            {"cell_type": "code", "source": ["answer = 42\n"], "outputs": [{"text": "42"}]},
+        ],
+        "metadata": {},
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    target.write_text(_json.dumps(executed), encoding="utf-8")
+
+    monkeypatch.setattr(mod.sys, "argv", ["make_training_notebooks.py"])
+    mod.main()
+
+    after = _json.loads(target.read_text(encoding="utf-8"))
+    assert after == executed, (
+        "the generator overwrote a notebook that had executed outputs -- that is a member's "
+        "work destroyed, and it has happened before"
+    )
+
+    # --force is the documented escape hatch and must still work.
+    monkeypatch.setattr(mod.sys, "argv", ["make_training_notebooks.py", "--force"])
+    mod.main()
+    forced = _json.loads(target.read_text(encoding="utf-8"))
+    assert forced != executed, "--force should regenerate the scaffold"

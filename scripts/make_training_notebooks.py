@@ -30,6 +30,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 NBFORMAT = 4
@@ -1351,11 +1352,39 @@ def build(study: str, person: str, slug: str, title: str, family: str) -> dict:
     }
 
 
+def _has_executed_outputs(path: Path) -> int:
+    """Code cells carrying output: the signal a member actually ran this notebook.
+
+    Regeneration is correct for a scaffold and destructive for a notebook someone has run --
+    it replaces their filled-in answers and outputs with blank `...` placeholders. The dirty
+    check that protects the collection notebooks does not help here, because a notebook that
+    arrived by merge is *committed*, so the tree is clean. This has already happened: a
+    regeneration run during the training phase wiped a merged member notebook (24 cells with
+    14 outputs down to 13 cells with none) and it was only noticed by looking.
+    """
+    if not path.exists():
+        return 0
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return 0
+    return sum(
+        1 for c in existing.get("cells", []) if c.get("cell_type") == "code" and c.get("outputs")
+    )
+
+
 def main() -> int:
+    force = "--force" in sys.argv
     written = []
+    skipped = []
     for study, person, slug, title, family in ASSIGNMENTS:
-        nb = build(study, person, slug, title, family)
         out = Path("pods") / study / "training" / f"train_{slug}_{person}.ipynb"
+        n_existing = _has_executed_outputs(out)
+        if n_existing and not force:
+            skipped.append((out, n_existing))
+            print(f"  SKIP {out}  has {n_existing} executed cells -- refusing to overwrite")
+            continue
+        nb = build(study, person, slug, title, family)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         n_code = sum(1 for c in nb["cells"] if c["cell_type"] == "code")
@@ -1367,6 +1396,11 @@ def main() -> int:
         written.append((out, len(nb["cells"]), n_code, n_todo))
         print(f"  {out}  {len(nb['cells'])} cells, {n_code} code, {n_todo} with TODOs")
     print(f"\nwrote {len(written)} notebooks")
+    if skipped:
+        print(f"skipped {len(skipped)} with a member's work in them:")
+        for path, n in skipped:
+            print(f"  {path} ({n} executed cells)")
+        print("Pass --force to overwrite them anyway. Check `git log -- <path>` first.")
     return 0
 
 
