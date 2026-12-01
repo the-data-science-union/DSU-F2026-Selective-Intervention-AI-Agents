@@ -116,8 +116,21 @@ to about 0.025 — still far wider than the 0.004 spread I need to resolve.
 risk-threshold 0.381, against 0.383 for never intervening — a spread of 0.004 on a clustered SE
 of 0.036, so H4 is not supported on Study B.**
 
-Caveat: "not supported" here means *not resolvable at this sample size*, not *refuted*. 342
-treated rows across 199 runs cannot detect a true effect smaller than roughly 7 points, and
-Study A's measured per-arm effects are 2.5–3 points. The experiment is underpowered for the
-effect it is looking for by a factor of about two, which should be stated plainly in the report
-rather than presented as evidence that selective intervention does not work.
+Caveat: "not supported" here means *not resolvable at this sample size*, not *refuted*. A
+run-clustered bootstrap over the 199 runs (600 resamples) puts the SD of a policy *gap* at
+0.0143, so the minimum detectable effect at 80% power is **4.0 points**. Study A's measured
+per-arm effects are 2.5–3 points. The experiment is therefore underpowered for the effect it is
+looking for by about **1.5×**, which should be stated plainly in the report rather than presented
+as evidence that selective intervention does not work.
+
+The bootstrap CIs behind the "not supported" verdict:
+
+| Contrast | Gap | 95% cluster-bootstrap CI |
+|---|---|---|
+| uplift-greedy − risk-threshold | −0.0021 | [−0.0069, +0.0019] |
+| uplift-greedy − never | −0.0042 | [−0.0317, +0.0240] |
+
+Both straddle zero. Note the first interval is much tighter than the second: the two targeting
+policies select overlapping states, so their difference is estimated on nearly the same rows and
+the common variance cancels. That tightness is not extra information about intervening — it means
+the two rules are close to the same rule.

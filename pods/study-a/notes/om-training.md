@@ -26,8 +26,22 @@ unusual — the normal counterfactual problem is that only the played arm is obs
 lands near the measured ATE (−0.025), so the trunk is training and not collapsing. But the
 top-quartile slice has a true mean τ of exactly 0.000, against a baseline of −0.025. That
 "+0.025 lift" is the distance from a negative average to zero, not evidence of finding states
-where intervening helps. With 95 discordant points and 99 per quartile, a slice mean of 0.000
-is well inside sampling noise.
+where intervening helps.
+
+**Two checks confirm the lift is noise rather than seed luck.** Refitting under 5 different torch
+seeds gives lifts of +0.035, +0.035, +0.015, +0.066, +0.015 — mean **+0.033**, SD 0.019, so the
+result is stable but the spread is wide relative to the effect. The decisive test is a
+permutation null: shuffling the true τ labels and taking any 99-point slice gives a slice-mean
+SD of **0.036**. The observed lift is therefore **0.92 null SDs** — squarely inside what random
+slicing produces on this data.
+
+| Check | Value |
+|---|---|
+| Mean lift across 5 seeds | +0.033 (SD 0.019) |
+| Permutation null SD, 99-point slice | 0.036 |
+| Observed lift in null SDs | **0.92** |
+
+A real ranker would need to clear roughly 2 null SDs (≈ +0.073). It does not come close.
 
 ## 1. What does the model predict: failure risk, or the benefit of intervening?
 
@@ -65,10 +79,14 @@ negative. A constant-effect model predicts −0.025 everywhere and cannot rank; 
 the top quartile it selects has a true mean effect of 0.000. Zero is better than −0.025, but
 "the states I pick are merely not harmful" is not ranking ability.
 
+The permutation null above settles it quantitatively: at 0.92 null SDs, the lift is
+indistinguishable from slicing the data at random.
+
 Per the preregistration this is a legitimate falsification of H2 for this model. I submitted the
 measured number with that caveat in `notes` rather than rounding it into a win. Mili's
 independent Study B result agrees: her top-20% lift of +0.069 has a run-bootstrap CI of
-[−0.037, +0.192] and fades at wider slices.
+[−0.037, +0.192] and fades at wider slices. Two different model families on two independently
+designed studies reaching the same null is the more informative fact than either result alone.
 
 A neural net was always the least likely of the three Study A models to win at n=396 — that is
 P3's mini-study question, and the answer so far is that it does not.
