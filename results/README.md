@@ -41,8 +41,20 @@ Keeping them here means a member collects on their branch, opens a pull request,
 third of the study lands on `main` with their notebook. Six branches merge and the dataset
 assembles itself. No upload step, no artifact to chase, no laptop holding the only copy.
 
-Size is why this is safe: a trace row is ~580 bytes, so a 67-task set is ~19 MB and the whole
-project ~97 MB — under GitHub's per-file limit, and JSONL compresses well.
+Size is why this is safe: a trace row is ~580 bytes, so a 67-task set is ~19 MB and each
+committed trace stays under GitHub's 50 MB warning threshold.
+
+**The one exclusion, and why it does not generalize.** `ground-truth/trace.jsonl` is gitignored
+because no analysis reads it — not because it was the biggest file. The test is *bytes per unit
+of analysis*, not bytes. `results/study-a/` is 121 MB tracked, more than twice what was removed,
+and those traces **must stay**: `data/` is gitignored, so they are the only copy a fresh clone
+gets, `make pool` builds `data/pooled/` from them, and `collect_ground_truth.py` reads them
+directly. A fresh clone with no data has already broken this project once — the training
+notebooks died on their first data cell.
+
+That is also why the ignore rule is the exact path `results/ground-truth/trace.jsonl` and not a
+pattern like `*/trace.jsonl`: a glob would silently swallow the Study A and Study B set traces
+and leave a new clone with no dataset at all. Keep it exact.
 
 ## Writing to it
 
