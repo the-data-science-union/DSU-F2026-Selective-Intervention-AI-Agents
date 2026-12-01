@@ -2,6 +2,8 @@
 
 AI agents work through long, multi-step tasks, and they are often watched by a "supervisor" that steps in when something looks wrong. But stepping in doesn't always help, and sometimes it makes the agent fail. This project builds a smarter supervisor that knows when to step in and when to leave the agent alone, using randomized experiments run inside the agent's loop.
 
+**What we found:** [results/FINAL_REPORT.md](results/FINAL_REPORT.md) · Live results table: [results/RESULTS.md](results/RESULTS.md)
+
 Start here: [SETUP.md](SETUP.md) · How the team works: [guide/team-guide.md](guide/team-guide.md) · Day to day: [guide/working-model.md](guide/working-model.md) · Tracking results: [guide/wandb.md](guide/wandb.md) · Rules: [CONTRIBUTING.md](CONTRIBUTING.md) · Details: [guide/project-overview.md](guide/project-overview.md)
 
 ## Acknowledgements
