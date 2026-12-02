@@ -5,27 +5,43 @@
 
 ---
 
-> ## The verdict
->
-> **Predicting that an agent will fail is not the same as knowing when to step in — and on this
-> benchmark, the two are unrelated.**
->
-> A model trained on the agent's trace predicts failure well (**AUC 0.828**), yet its risk score
-> is uncorrelated with the actual benefit of intervening (**r = −0.032**). Sending interventions to
-> the riskiest states does no better than intervening at random — if anything, slightly worse. Underneath a near-zero
-> average sit **39 rescues and 56 harms** across 396 cloned states: stepping in saves some runs
-> and breaks others, and the two nearly cancel.
->
-> No blanket intervention helps: in the paired study, reflect changes success by **−2.5 points**
-> and rollback by **−3.0 points**, with both intervals spanning zero, and an independent 40-state
-> ground-truth replication agrees in sign and size. Whether a *learned* supervisor can find the saveable
-> runs is **not yet resolvable**: four estimators and a matched-budget policy comparison all
-> land inside the noise. The design can detect effects of about 4 points; the effects it is
-> looking for are 2.5–3 points.
->
-> **What this means:** the field's default — trigger on predicted failure — is the wrong target,
-> and this project measured why. Telling the saveable runs apart most likely needs more repeated
-> runs per state, not a better model.
+## What we found
+
+A supervisor is a piece of software that watches an AI agent work and interrupts it when the run
+looks like it is going badly. Almost every supervisor decides when to interrupt by predicting
+failure. We tested whether that is the right trigger.
+
+It is not the right trigger, for a reason that is measurable. We trained a model to predict which
+runs would fail, and it did that well: an AUC of 0.828, meaning that if you draw one run that
+failed and one that succeeded, the model gives the failing one a higher risk score about 83% of
+the time. We then asked whether that same risk score tells you where interrupting would help. It
+does not. The correlation between a state's risk score and the measured benefit of interrupting
+there is -0.032, which is approximately zero. Predicting failure and knowing when to step in are
+different problems, and being good at the first does not make a model good at the second.
+
+Interrupting also does not help on average. Asking the agent to reflect changed its success rate
+by -2.5 percentage points, and rolling it back three steps by -3.0 points. Neither estimate is
+distinguishable from zero. The average hides two opposite effects that nearly cancel: across 396
+cloned states, interrupting rescued 39 runs that would otherwise have failed and broke 56 that
+would otherwise have succeeded.
+
+Whether a model can learn to pick the saveable moments is the question we could not answer. Four
+different models tried and none beat chance, but the experiment was too small to settle it. The
+smallest difference this design can reliably detect is about 4 percentage points, and the effects
+present here are 2.5 to 3 points. That is a limit of the sample size, not evidence that selective
+interruption fails.
+
+The practical consequence is that a supervisor built on predicted failure is optimizing the wrong
+quantity, and the fix is probably more repeated runs of the same states rather than a better
+model.
+
+### How to read this report
+
+Section 1 states the question and why it is hard to answer. Section 3 describes the benchmark we
+built to answer it. Section 4 defines every metric used later, including how each one is computed.
+Sections 5 and 6 give the measurements and what the trained models added. Section 7 gives a
+verdict on each hypothesis, Section 8 interprets them, and Sections 9 and 10 cover what we did not
+resolve.
 
 ---
 
@@ -51,8 +67,8 @@ has a clean structure:
 | **Fails if we intervene** | **Sleeping dog — intervening breaks it** | Lost cause — wasted compute |
 
 A failure-predicting supervisor cannot separate *saveable* from *lost cause*, and it disturbs
-*sleeping dogs*. The goal was a supervisor that predicts the **benefit of intervening** —
-τ(state) = P(success | intervene) − P(success | continue) — and acts only where τ is positive.
+*sleeping dogs*. The goal was a supervisor that predicts the benefit of intervening,
+τ(state) = P(success | intervene) − P(success | continue), and acts only where τ is positive.
 
 ### The four preregistered hypotheses
 
@@ -64,7 +80,14 @@ rule that negative results are reported as findings.
 | **H1** | A risk-threshold supervisor helps less than expected, because it also harms runs that would have succeeded | Study A: rescue and harm rates |
 | **H2** | Effects vary by state, and models estimate them better than a constant-effect baseline | Qini on held-out tasks; error vs the ground-truth slice |
 | **H3** | Interventions help more after looping or stalling than very early in a run | Study B: excursion effects |
-| **H4** | A benefit-targeting policy beats a risk-threshold policy at the same token budget | Off-policy evaluation at a matched budget |
+| **H4** | A benefit-targeting policy beats risk-threshold **and LLM-critic** supervisors at the same token budget | Off-policy evaluation at a matched budget |
+
+**One deviation, stated here because it narrows H4.** The LLM-critic baseline was never built, so
+H4 is tested against risk-threshold only. The preregistration's own falsification rule for H4 is
+"no policy beats risk-threshold at matched tokens" (`docs/preregistration.md`), which is the test
+that was run; the LLM critic was a second named comparison that never received a falsification
+rule. So H4 is answered against its registered criterion with one of two baselines missing, not
+rewritten after the fact. Every H4 statement below carries this qualification.
 
 ---
 
@@ -98,7 +121,7 @@ agent is a ReAct loop over **Mistral-Small-24B-Instruct**, sampled at temperatur
 
 The enabling piece is **exact replay**: re-applying an action prefix restores any earlier state
 byte for byte. That makes it possible to clone one run and play several interventions from the
-identical state — so *both* sides of τ are observed, which never happens in deployment. Replay
+identical state, so both sides of τ are observed, which never happens in deployment. Replay
 exactness was verified across 5 games and 9 prefix depths on text, score, win flag and the full
 list of admissible commands.
 
@@ -110,7 +133,7 @@ list of admissible commands.
 | **T1 reflect** | Inserts one frozen "pause and reflect" message. It may mention "the goal" and "recent progress" but never names an object, room, direction or subgoal (enforced by 15 tests) |
 | **T2 rollback** | Rewinds the environment 3 steps by exact replay *and* truncates the agent's memory to match |
 
-Outcomes are decided **by the environment only** — never by an LLM or a person.
+Outcomes are decided by the environment only, never by an LLM or a person.
 
 ### Three datasets, three designs
 
@@ -130,7 +153,7 @@ nothing on the lead's machine, where every model response is cached.
 
 ### Two properties of the data that shape every result
 
-1. **Only 95 of 396 Study A branch points are discordant** — the arms ended differently. The other
+1. Only 95 of 396 Study A branch points are discordant, meaning the arms ended differently. The other
    301 ended the same way under all three arms and carry no information about which arm to pick.
    The effective sample for learning is 95, not 396.
 2. **Only 2,319 of 12,706 Study B decision points are usable.** Once a run spends its 2
@@ -139,7 +162,100 @@ nothing on the lead's machine, where every model response is cached.
 
 ---
 
-## 4. What the benchmark measured directly
+## 4. How everything is measured
+
+Every number in this report is one of six quantities. Each is defined here with how it is
+computed and how to read it, so that the results sections can be followed without guessing what a
+column means.
+
+### The effect of intervening, written tau
+
+For a single state in a run, tau is the probability the agent succeeds if we interrupt minus the
+probability it succeeds if we leave it alone. We compute it by cloning the run at that state,
+playing one continuation where nothing happens and one where the intervention happens, and
+subtracting the outcomes. A tau of +1 means the intervention turned a failure into a success, -1
+means it turned a success into a failure, and 0 means the outcome was the same either way.
+
+This is the quantity a selective supervisor needs, and the reason the benchmark exists. In a live
+run you see only one of the two outcomes, because you either interrupt or you do not. Cloning is
+what makes both observable.
+
+### Average treatment effect
+
+The mean of tau over all 396 branch points, reported in percentage points of success rate. It
+answers whether an intervention helps on average, which is the question a blanket policy asks. An
+average near zero can mean either that nothing happens or that large opposite effects cancel, so
+it is never reported alone.
+
+### Rescue and harm counts
+
+A rescue is a state where the run failed under no intervention and succeeded under the
+intervention. A harm is the reverse. We count them by comparing the two continuations at each
+cloned state. These two numbers separate the two ways an average can be near zero, and they are
+the direct test of H1.
+
+### Lift, the H2 metric
+
+Lift measures whether a model can rank states, not whether its predictions are numerically
+accurate. We take the 25% of states the model scores highest for predicted benefit, average the
+true tau among them, and subtract the average true tau across all states. A model that ranks well
+concentrates the high-tau states in its top slice and scores a positive lift. A model that
+predicts the same value everywhere cannot concentrate anything and scores zero by construction,
+which is why the comparison baseline is zero rather than another model's score.
+
+Mili's excursion model uses the top 20% rather than 25%, so her lift is not directly comparable
+with the other three.
+
+### Policy value, the H4 metric
+
+The success rate we would expect if a given supervisor's decisions were followed. We estimate it
+from the logged Study B runs by inverse-probability weighting: each decision point is reweighted
+by one divided by the probability that the arm actually taken was chosen, which corrects for the
+fact that interventions were randomized rather than chosen by the supervisor being scored. This
+lets several supervisors be compared on the same logged data without collecting new runs for
+each.
+
+The values reported here are inverse-probability weighted, not doubly robust, although the
+preregistration specified doubly robust estimation and the leaderboard field is still named
+`dr_value`.
+
+### Error against known effects, not computed
+
+PEHE and MAE tau measure how close a model's predicted tau is to the true tau at each state,
+using the ground-truth slice where five seeds per arm make the true value knowable. This is the
+only per-state accuracy test the design allows. It was not computed; see Section 9.
+
+### Three rules applied to every estimate
+
+Intervals resample whole tasks rather than individual rows. A task contributes several correlated
+branch points, so resampling rows would produce intervals that are too narrow and overstate
+confidence. Splits are by task for the same reason.
+
+A point estimate without an interval is reported as untested. This was registered as an amendment
+on 2026-11-30, after a submitted model with a lift of +0.025 was being read as a success when that
+value sat 0.70 standard deviations into its own permutation null. A lift counts as evidence only
+when its task bootstrap interval excludes zero.
+
+Differences between two policies use a paired interval. Both policies are scored on the same
+decision points, so their values move together. Treating them as independent inflates the
+standard error of the gap roughly thirtyfold, from about 0.002 to about 0.065, which would report
+a real difference as noise.
+
+One further note on H4. The comparison is defined at a matched token budget, which we achieve by
+conditioning on the tokens each continuation actually used rather than by capping spend during
+the run. A cap was considered and rejected: it would have truncated 23 to 26% of reflect and
+rollback continuations partway through, changing what those arms mean.
+
+### What would have falsified each hypothesis
+
+These were fixed before collection, so that a negative result counts as an answer. H1 fails if
+intervening harms none of the runs that would have succeeded. H2 fails if no model beats the
+constant-effect baseline on lift. H3 fails if the effect is flat across stall lengths. H4 fails if
+no policy beats risk-threshold at matched tokens.
+
+---
+
+## 5. Results I — what the benchmark measured directly
 
 ### Blanket intervention does not help
 
@@ -160,7 +276,7 @@ Neither interval excludes zero. Intervening at every opportunity is, at best, us
 | **Harms** — succeeded under T0, failed under the arm | 38 (21.0% of T0 successes) | 41 (22.7% of T0 successes) |
 | **Net** | −10 | −12 |
 
-Across either arm: **39 states rescued, 56 harmed.** Interventions do change outcomes — often —
+Across either arm, 39 states were rescued and 56 harmed. Interventions change outcomes often,
 but they break runs that would have succeeded more often than they save runs that would have
 failed. That is exactly the "sleeping dog" cell, measured.
 
@@ -183,7 +299,28 @@ pay off and a blanket rule cannot.
 
 ---
 
-## 5. The training phase
+## 6. Results II — what the trained models established
+
+### Did training the models accomplish anything?
+
+Yes, and the clearest result came from the model that was only meant to be the comparison
+baseline. Ved's risk model established the project's central mechanism. Trained on the agent's
+trace, it predicts failure at an AUC of 0.828. Given the same features and the same
+cross-validation folds, its scores correlate with the measured benefit of intervening at -0.032.
+One target is learnable and the other is not, which is a positive finding rather than a null.
+
+The four models aimed at benefit produced a weaker second result. All of them recovered the
+average effect to within a few thousandths of the measured value, so they are working models
+rather than broken ones. None of them could rank states better than chance: every lift interval
+spans zero. Two unrelated families reached that same conclusion, a neural TARNet and a classical
+X-learner, which makes the absence of ranking ability a property of the design at this sample
+size rather than one member's fit.
+
+The training phase did not produce a working selective supervisor, and it measured why. Roughly
+95 states carry usable information, each observed once, against effects of 2.5 to 3 percentage
+points that would need about 4 points of resolution to detect.
+
+### How the phase was organized
 
 All six members trained on the **same pooled data** and differed by **model**, so results land on
 one comparable leaderboard. Splitting 396 branch points across members would have left ~130 each,
@@ -228,7 +365,7 @@ this sample size" the pod's finding, not one model's failure.
 
 ---
 
-## 6. Results by hypothesis
+## 7. Results by hypothesis
 
 | | Verdict | Evidence |
 |---|---|---|
@@ -239,14 +376,14 @@ this sample size" the pod's finding, not one model's failure.
 
 ---
 
-## 7. Interpretation
+## 8. Interpretation
 
 ### What the project established
 
 **The standard way to build a supervisor is aimed at the wrong target.** This is H1, and it is the
 one result that does not depend on reading a null charitably. Interventions change outcomes in about
 a quarter of states (95 of 396), in both directions, and the states a failure predictor flags are not the ones
-where intervening helps — if anything, they are the ones where it hurts most. A supervisor that
+where intervening helps, and if anything they are the ones where it hurts most. A supervisor that
 triggers on predicted failure is optimizing the wrong quantity.
 
 **Blanket intervention is not a safe default.** Paired branching and the independent replication
@@ -284,12 +421,12 @@ stayed on its preregistered test instead of moving to a post-hoc subgroup analys
 
 ---
 
-## 8. Limitations
+## 9. Limitations
 
 - **Small by design.** Scale was set for a club budget. The preregistration names this.
-- **One seed per state in Study A** limits per-state learning (Section 7).
+- **One seed per state in Study A** limits per-state learning (Section 8).
 - **The 2-intervention cap wastes 82% of Study B's rows** and leaves late, high-stall states rarely
-  randomized — the cell H3 needed most.
+  randomized, which is the cell H3 needed most.
 - **Run outcomes are noisy.** A set-1 replication found 19 of 67 tasks (28%) changed outcome
   between runs with identical code.
 - **Policy values are IPW, not doubly robust**, and rescue/harm rates cannot be computed for Study B
@@ -304,7 +441,7 @@ stayed on its preregistered test instead of moving to a post-hoc subgroup analys
 
 ---
 
-## 9. What we would do next
+## 10. What we would do next
 
 In priority order, each grounded in a measured limit above:
 
@@ -314,14 +451,14 @@ In priority order, each grounded in a measured limit above:
 2. **Trigger decision points on stall conditions** (say, 3 repeated actions with no score change)
    instead of every third step, and raise the intervention cap, so randomization lands where H3
    asks its question.
-3. **Score all estimators against the ground-truth slice** — the data is collected; only the
+3. Score all estimators against the ground-truth slice. The data is collected; only the
    scoring remains.
 4. **Log the agent's reasoning text**, so models can use plan changes as a feature.
 5. **Add the LLM-critic baseline** to complete H4 as originally specified.
 
 ---
 
-## 10. Reproducibility and provenance
+## 11. Reproducibility and provenance
 
 | What | Where |
 |---|---|
