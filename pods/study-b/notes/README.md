@@ -48,3 +48,16 @@ Findings that are recorded only here, and that will silently corrupt an analysis
 the dataset. Their rows live in `results/replications/` and are never pooled. The useful
 comparison is run-to-run variation on identical tasks: set 2's two runs both won 31/67 while
 agreeing on only 29 of 67 individual tasks.
+
+## Training notes
+
+One per training notebook: the answers to its Part 6 questions. Named
+`<your-name>-training.md`. A `-LEAD-STANDIN` suffix marks a notebook the lead ran so the
+results were complete for the presentation; its leaderboard row is `om-for-<name>`, and it
+is not that member's work.
+
+| Note | Author | Model |
+|---|---|---|
+| [mili-training.md](mili-training.md) | Mili | Excursion-effect regression |
+| [om-training.md](om-training.md) | Om | Policy comparison + Qini |
+| [shravani-training-LEAD-STANDIN.md](shravani-training-LEAD-STANDIN.md) | Shravani — **run by the lead, not Shravani** | IPW off-policy evaluation |

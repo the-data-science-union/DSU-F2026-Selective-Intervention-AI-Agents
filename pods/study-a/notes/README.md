@@ -47,3 +47,16 @@ points T1 and T0 ended identically. Set 2's three arms span under 4 points where
 needed for significance. **But averages hide rescues**: `task_2001` stalled with `open coffer`
 ×25, and at its step-25 branch point T0 ran to the cap and lost while T1 won in 44 more steps and
 T2 won in 6.
+
+## Training notes
+
+One per training notebook: the answers to its Part 6 questions. Named
+`<your-name>-training.md`. A `-LEAD-STANDIN` suffix marks a notebook the lead ran so the
+results were complete for the presentation; its leaderboard row is `om-for-<name>`, and it
+is not that member's work.
+
+| Note | Author | Model |
+|---|---|---|
+| [sahil-training.md](sahil-training.md) | Sahil | EconML T- and X-learner |
+| [om-training.md](om-training.md) | Om | PyTorch TARNet |
+| [ved-training-LEAD-STANDIN.md](ved-training-LEAD-STANDIN.md) | Ved — **run by the lead, not Ved** | LightGBM risk baseline |

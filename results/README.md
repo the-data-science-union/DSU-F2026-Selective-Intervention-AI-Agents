@@ -3,6 +3,10 @@
 **The dataset.** Every member's collected rows, tracked by git so they arrive through pull
 requests and accumulate on `main`.
 
+**The write-ups.** [`FINAL_REPORT.md`](FINAL_REPORT.md) is the project's narrative report: intent,
+timeline, findings, verdict. [`RESULTS.md`](RESULTS.md) is the table underneath it, re-rendered
+automatically from `leaderboard/` on every merge — never edit it by hand.
+
 ```
 results/
   study-a/        set-1/  set-2/  set-3/     the branching study, 200 tasks
