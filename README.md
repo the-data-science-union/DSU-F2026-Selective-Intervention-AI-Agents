@@ -13,10 +13,11 @@ This project builds on the work below. Naming a project here does not imply affi
 - [TextWorld](https://github.com/microsoft/TextWorld) (Microsoft, MIT): the text-game environment we generate tasks from. Paper: [Côté et al., 2018](https://arxiv.org/abs/1806.11532).
 - [ALFWorld](https://github.com/alfworld/alfworld) (MIT): fallback environment. Paper: [Shridhar et al., 2020](https://arxiv.org/abs/2010.03768).
 - [ReAct](https://arxiv.org/abs/2210.03629) (Yao et al., 2022; [code](https://github.com/ysymyth/ReAct), MIT): the agent design we follow.
-- [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) (Alibaba Qwen team, Apache-2.0): candidate backbone model.
-- [vLLM](https://github.com/vllm-project/vllm) (Apache-2.0): model serving.
+- [Mistral-Small-24B-Instruct-2501](https://huggingface.co/mistralai/Mistral-Small-24B-Instruct-2501) (Mistral AI, Apache-2.0): the agent's backbone model.
+- [DeepInfra](https://deepinfra.com): per-token model serving through an OpenAI-compatible API, so no GPU was rented.
 - [EconML](https://github.com/py-why/EconML) (PyWhy, MIT): causal effect estimators.
+- [statsmodels](https://github.com/statsmodels/statsmodels) (BSD-3-Clause): excursion-effect regression and clustered standard errors.
 - [PyTorch](https://github.com/pytorch/pytorch) (BSD-style license): neural models.
 - [LightGBM](https://github.com/microsoft/LightGBM) (MIT) and [scikit-learn](https://github.com/scikit-learn/scikit-learn) (BSD-3-Clause): classical models.
-- [LangGraph](https://github.com/langchain-ai/langgraph) (MIT): the supervisor package targets it.
+- [LangGraph](https://github.com/langchain-ai/langgraph) (MIT): the planned target for a packaged supervisor (not built this quarter).
 - [Weights & Biases](https://github.com/wandb/wandb) (MIT): experiment tracking.

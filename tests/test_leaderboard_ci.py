@@ -254,3 +254,29 @@ def test_rendered_file_contains_no_machine_specific_path():
     for bad in ("/Users/", "/home/runner", "/private/tmp", str(Path.home())):
         assert bad not in text, f"rendered output leaks a machine path: {bad!r}"
     assert "`results/leaderboard`" in text, "the footer should cite a repo-relative path"
+
+
+def test_h1_section_matches_an_independent_loader():
+    """H1's rescue/harm counts must agree with `load_study_a`, a separately written loader.
+
+    The renderer reads `results/study-a/set-*/outcomes.jsonl` itself and pairs arms by state
+    key; the training notebooks read the pooled data through `si.models.features`. Two code
+    paths over one dataset are a cross-check only if a test makes them meet: a wrong state key
+    or a dropped baseline in either one would change the counts silently.
+    """
+    pytest.importorskip("pandas")
+    from si.models.features import load_study_a
+
+    try:
+        bp, _ = load_study_a()
+    except Exception as exc:  # pragma: no cover - only without the committed sets
+        pytest.skip(f"Study A data not available: {exc}")
+    s0, f0 = bp["y_t0"] == 1, bp["y_t0"] == 0
+    text = _render(None).split("### H1", 1)[1].split("### H2", 1)[0]
+    assert f"{len(bp)} paired branch points" in text
+    for arm in ("t1", "t2"):
+        resc = int((f0 & (bp[f"y_{arm}"] == 1)).sum())
+        harm = int((s0 & (bp[f"y_{arm}"] == 0)).sum())
+        assert f"| {resc} (" in text, f"{arm} rescues {resc} not in H1 section"
+        assert f"| {harm} (" in text, f"{arm} harms {harm} not in H1 section"
+    assert "Awaiting" not in text, "H1 should render from Study A, not wait for a policy row"

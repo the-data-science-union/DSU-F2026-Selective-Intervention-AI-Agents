@@ -49,7 +49,14 @@ How well each model estimates the *benefit* of intervening. Qini is the H2 metri
 
 A risk-threshold supervisor helps less than expected because it also harms runs that would have succeeded. (Study A: rescue and harm rates.)
 
-_Awaiting a policy entry carrying rescue and harm rates._
+From Study A's 396 paired branch points: T0 succeeded at 181 and failed at 215.
+
+| Arm | Rescues | Harms | Net |
+|---|---|---|---|
+| T1 reflect | 28 (13.0% of T0 failures) | 38 (21.0% of T0 successes) | -10 |
+| T2 rollback | 29 (13.5% of T0 failures) | 41 (22.7% of T0 successes) | -12 |
+
+**Supports H1**: for each arm, intervening breaks more would-have-succeeded runs than it saves would-have-failed ones. Across either arm, 39 branch points were rescued and 56 harmed. The preregistered falsifier -- no harm among would-have-succeeded runs -- is not met.
 
 ### H2
 

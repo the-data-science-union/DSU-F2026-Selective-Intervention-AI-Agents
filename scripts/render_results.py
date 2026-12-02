@@ -171,12 +171,10 @@ def _state_key(branch_id: str) -> str:
     return re.sub(r"-T[012]_[A-Z]+-\d+$", "", branch_id)
 
 
-def _study_a_pooled_tau() -> tuple[dict[int, float], int]:
-    """Mean paired tau per arm across every Study A branch point, and how many there were.
+def _study_a_points() -> list[dict[int, bool]]:
+    """Every Study A branch point that carries all three arms: `{arm: success}` per point.
 
-    Paired, not pooled-by-rate: each branch point contributes `success(arm) - success(T0)` from
-    a byte-identical state, which is the whole point of the paired design. Returns `({}, 0)`
-    when the sets are not present so a partial checkout still renders.
+    Returns `[]` when the sets are not present, so a partial checkout still renders.
     """
     from si.paths import get_paths
 
@@ -192,12 +190,81 @@ def _study_a_pooled_tau() -> tuple[dict[int, float], int]:
             if r.get("branch_id") is None:
                 continue
             points.setdefault(_state_key(r["branch_id"]), {})[r["arm"]] = r["success"]
-    full = [v for v in points.values() if {0, 1, 2} <= set(v)]
+    return [v for v in points.values() if {0, 1, 2} <= set(v)]
+
+
+def _study_a_pooled_tau() -> tuple[dict[int, float], int]:
+    """Mean paired tau per arm across every Study A branch point, and how many there were.
+
+    Paired, not pooled-by-rate: each branch point contributes `success(arm) - success(T0)` from
+    a byte-identical state, which is the whole point of the paired design.
+    """
+    full = _study_a_points()
     if not full:
         return {}, 0
     return {
         arm: statistics.mean([float(v[arm]) - float(v[0]) for v in full]) for arm in (1, 2)
     }, len(full)
+
+
+def _h1_section() -> list[str]:
+    """H1's preregistered evidence: rescues and harms on Study A's paired branch points.
+
+    Computed from the committed outcomes on every render, like the ground-truth section, so it
+    cannot drift from the data. A RESCUE is a branch point that failed under T0 and succeeded
+    under the arm; a HARM is one that succeeded under T0 and failed under it. Both are read off
+    the same byte-identical state, which is what the paired design buys: an observational study
+    would see only one of the two outcomes per state.
+
+    Before this existed the section waited for a POLICY row carrying rescue and harm rates --
+    which Study B cannot supply (one arm per run, no paired counterfactual) -- so it said
+    "awaiting" even though the evidence was in the repo all along.
+    """
+    full = _study_a_points()
+    if not full:
+        return ["_Study A outcomes not present in this checkout._", ""]
+    fail0 = [v for v in full if not v[0]]
+    win0 = [v for v in full if v[0]]
+    names = {1: "T1 reflect", 2: "T2 rollback"}
+    rows = []
+    for arm in (1, 2):
+        resc = sum(1 for v in fail0 if v[arm])
+        harm = sum(1 for v in win0 if not v[arm])
+        rows.append(
+            {
+                "arm": names[arm],
+                "rescues": f"{resc} ({resc / len(fail0):.1%} of T0 failures)",
+                "harms": f"{harm} ({harm / len(win0):.1%} of T0 successes)",
+                "net": f"{resc - harm:+d}",
+            }
+        )
+    any_resc = sum(1 for v in fail0 if v[1] or v[2])
+    any_harm = sum(1 for v in win0 if not v[1] or not v[2])
+    out = [
+        f"From Study A's {len(full)} paired branch points: T0 succeeded at {len(win0)} and "
+        f"failed at {len(fail0)}.",
+        "",
+    ]
+    out += _table(
+        rows,
+        [
+            ("arm", "Arm", False),
+            ("rescues", "Rescues", False),
+            ("harms", "Harms", False),
+            ("net", "Net", False),
+        ],
+    )
+    verdict = (
+        "**Supports H1**" if all(r["net"].startswith("-") for r in rows) else "**Mixed for H1**"
+    )
+    out += [
+        f"{verdict}: for each arm, intervening breaks more would-have-succeeded runs than it "
+        f"saves would-have-failed ones. Across either arm, {any_resc} branch points were "
+        f"rescued and {any_harm} harmed. The preregistered falsifier -- no harm among "
+        "would-have-succeeded runs -- is not met.",
+        "",
+    ]
+    return out
 
 
 def _per_state_sd(states: dict[str, list[dict]]) -> float:
@@ -512,8 +579,10 @@ def render(base: Path | str | None = None) -> str:
     for h in ("H1", "H2", "H3"):
         L += [f"### {h}", "", HYPOTHESES[h], ""]
         if h == "H1":
+            L += _h1_section()
             r = [p for p in pol if p.get("rescue_rate") is not None]
             if r:
+                L += ["Policies that report rescue and harm rates:", ""]
                 L += _table(
                     r,
                     [
@@ -522,8 +591,6 @@ def render(base: Path | str | None = None) -> str:
                         ("harm_rate", "Harm", True),
                     ],
                 )
-            else:
-                L += ["_Awaiting a policy entry carrying rescue and harm rates._", ""]
         elif h == "H2":
             # Same discipline as H4: a lift counts only with an interval that excludes zero.
             # Counting bare positive point estimates reported H2 as supported by noise -- at ~95

@@ -1,7 +1,7 @@
 # Final Report — Selective Intervention for AI Agents
 
 **DSU Fall 2026 club project** · Research lead: Om Phadke · Members: Ved, Sahil, Mili, Shravani
-**Status as of 2026-12-01:** collection complete, all six training notebooks complete, results validated · HEAD `68f8805`
+**Status as of 2026-12-01:** collection complete, all six training notebooks complete, results validated
 
 ---
 
@@ -12,20 +12,20 @@
 >
 > A model trained on the agent's trace predicts failure well (**AUC 0.828**), yet its risk score
 > is uncorrelated with the actual benefit of intervening (**r = −0.032**). Sending interventions to
-> the riskiest states does slightly *worse* than intervening at random. Underneath a near-zero
+> the riskiest states does no better than intervening at random — if anything, slightly worse. Underneath a near-zero
 > average sit **39 rescues and 56 harms** across 396 cloned states: stepping in saves some runs
 > and breaks others, and the two nearly cancel.
 >
-> No blanket intervention helps: reflect changes success by **−2.5 points** and rollback by
-> **−3.0 points**, with both intervals spanning zero, and an independent 40-state ground-truth
-> replication agrees in sign and size. Whether a *learned* supervisor can find the saveable
+> No blanket intervention helps: in the paired study, reflect changes success by **−2.5 points**
+> and rollback by **−3.0 points**, with both intervals spanning zero, and an independent 40-state
+> ground-truth replication agrees in sign and size. Whether a *learned* supervisor can find the saveable
 > runs is **not yet resolvable**: four estimators and a matched-budget policy comparison all
 > land inside the noise. The design can detect effects of about 4 points; the effects it is
 > looking for are 2.5–3 points.
 >
 > **What this means:** the field's default — trigger on predicted failure — is the wrong target,
-> and this project measured why. Fixing it needs more repeated runs per state, not a better
-> model.
+> and this project measured why. Telling the saveable runs apart most likely needs more repeated
+> runs per state, not a better model.
 
 ---
 
@@ -201,8 +201,8 @@ features, 41 tests), so six people could not drift into six incomparable designs
 | **Shravani** *(lead stand-in)* | B | IPW off-policy evaluation | Risk-threshold policy value 0.381 [0.290, 0.472] — the H4 baseline |
 | **Om** | B | Policy comparison + Qini | Uplift-greedy 0.379 vs risk-threshold 0.381 vs never-intervene 0.383 |
 
-**"Lift"** is the mean true effect among the 25% of states a model ranks highest, minus what a
-model that cannot rank gets in any slice. Every lift carries a 95% interval that resamples whole
+**"Lift"** is the mean true effect among the 25% of states a model ranks highest (20% for Mili's
+excursion model), minus what a model that cannot rank gets in any slice. Every lift carries a 95% interval that resamples whole
 tasks; a lift counts as evidence only if that interval excludes zero.
 
 ### The result that matters most comes from the *baseline*
@@ -215,8 +215,9 @@ project's strongest finding:
 - Its riskiest quartile has a *worse* mean effect (**−0.081**) than everything else (**−0.007**).
 
 Same features, same folds, same model class: one target is learnable, the other is not. A
-supervisor built on this model would send its interventions to the states where they do the most
-harm.
+supervisor built on this model would aim its interventions at states where, if anything, they do
+more harm than average. The risk-ranked lift's interval still includes zero, so "no better than
+random" is the firm claim and "worse" is the direction.
 
 ### Two independent model families reach the same null
 
@@ -231,7 +232,7 @@ this sample size" the pod's finding, not one model's failure.
 
 | | Verdict | Evidence |
 |---|---|---|
-| **H1** | **Supported** (Study A) | Harms exceed rescues for both arms (38 vs 28, 41 vs 29); 21–23% of would-have-succeeded states are broken by intervening. Risk targeting is anti-aligned with benefit (r = −0.032; risk-ranked lift −0.056). Replicated by the ground-truth slice |
+| **H1** | **Supported** (Study A) | Harms exceed rescues for both arms (38 vs 28, 41 vs 29); 21–23% of would-have-succeeded states are broken by intervening. Risk targeting is anti-aligned with benefit (r = −0.032; risk-ranked lift −0.056). The negative average effect is replicated by the ground-truth slice |
 | **H2** | **Not supported — underpowered** | 4 of 4 estimators have a lift interval spanning zero (+0.107, +0.025, +0.015, −0.056). Preregistered as reported *underpowered*, not as absence of heterogeneity |
 | **H3** | **Not supported** | The intervention × stall interaction is −0.22 log-odds/SD (z = −1.60), the **opposite** sign to H3. Exploratory Study A split agrees: reflect −0.4 pts before the median branch step, −6.6 pts after |
 | **H4** | **Not supported — underpowered** | Uplift-greedy 0.379 vs risk-threshold 0.381 at matched budgets (143,928 vs 143,718 tokens): gap −0.002, paired 95% CI [−0.007, +0.002]. Minimum detectable gap ≈ 4.0 pts |
@@ -248,9 +249,10 @@ a quarter of states (95 of 396), in both directions, and the states a failure pr
 where intervening helps — if anything, they are the ones where it hurts most. A supervisor that
 triggers on predicted failure is optimizing the wrong quantity.
 
-**Blanket intervention is not a safe default.** Every route — paired branching, randomized timing,
-and an independent replication — finds that reflecting or rolling back at random costs a few
-points of success rather than adding them.
+**Blanket intervention is not a safe default.** Paired branching and the independent replication
+both find that reflecting or rolling back costs a few points of success rather than adding them.
+The randomized-timing study finds no reliable average effect in either direction (+3.6 pts,
+SE 3.2, in Mili's excursion model). No design found a blanket benefit.
 
 **Late intervention looks *worse*, not better.** H3 predicted that stepping in after the agent
 stalls would help most. The data point the other way in both studies. One plausible reading: by
@@ -335,7 +337,7 @@ In priority order, each grounded in a measured limit above:
   fresh kernel and with no local data. Pooled data rebuilds itself on first run.
 - **Every headline number was reproduced independently** before it was accepted, including each
   merged member's results to four decimal places.
-- **Quality gates:** 487 automated tests passing, lint clean, CI and the results workflow green on
+- **Quality gates:** 488 automated tests passing, lint clean, CI and the results workflow green on
   `main`.
 - **Leaderboard rows are validated** on every pull request and on every merge; a malformed row
   (a percentage where a share belongs, a policy value without its token cost, no commit) is
