@@ -43,7 +43,7 @@ from si.agent.interventions import Intervention
 from si.agent.react import ReactAgent
 from si.env.base import Observation, TextEnv
 
-# How many steps T2 rewinds. From `guide/project-overview.md`: "Restore state 3 steps earlier".
+# How many steps T2 rewinds. From `README.md`: "Restore state 3 steps earlier".
 ROLLBACK_STEPS = 3
 
 

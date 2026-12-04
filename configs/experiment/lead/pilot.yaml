@@ -7,7 +7,7 @@
 #   make run EXP=lead/pilot ARGS='max_steps=400 n_tasks=30'   # try another budget
 #
 # What it measures: the agent's success rate at one (tier, step-budget) cell, and whether the
-# outcome varies at all. Both conditions must hold. See guide/studies/calibration.md.
+# outcome varies at all. Both conditions must hold. See src/si/studies/calibration.py.
 #
 # Why it exists: intro week ran easy@30 and measured a 0.0 win rate across every episode and
 # every seed. At that operating point every treatment effect is exactly 0 by construction and
@@ -22,7 +22,7 @@ name: pilot
 entrypoint: pilot # see src/si/runner/experiments.py
 
 team: lead
-person: om
+person: lead
 
 # Start with `random` to confirm the harness end to end, then rerun with `llm`. The random
 # agent's number is the FLOOR, not the result -- `summarize` warns if the real agent matches it.

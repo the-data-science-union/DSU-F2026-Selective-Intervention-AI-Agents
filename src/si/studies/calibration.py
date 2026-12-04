@@ -235,12 +235,12 @@ def calibrate(
 
     Raises:
         NotImplementedError: this is task P2. The contract above is fixed; the body is not
-            written yet. See `guide/studies/calibration.md`.
+            written yet. See this module.
 
     Owner: task P2 (the lead, with Pod A's and Pod B's infra members).
     """
     raise NotImplementedError(
-        "P2: owned by the lead with P2. See guide/studies/calibration.md for the procedure. "
+        "P2: owned by the lead with P2. See this module for the procedure. "
         "`summarize` is implemented and tested: build on it."
     )
 

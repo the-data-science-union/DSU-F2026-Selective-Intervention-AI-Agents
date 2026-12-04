@@ -130,7 +130,7 @@ def _entry(person, lift, ci=None):
 
 def test_render_does_not_count_a_bare_positive_lift_as_support(tmp_path):
     """The defect: lift +0.025 with no interval was rendered as beating the baseline."""
-    submit_estimator(_entry("om", 0.025), base=tmp_path)
+    submit_estimator(_entry("neural-tarnet", 0.025), base=tmp_path)
     text = _render(tmp_path)
     h2 = text.split("### H2", 1)[1].split("### H3", 1)[0]
     assert "untested" in h2
@@ -139,7 +139,7 @@ def test_render_does_not_count_a_bare_positive_lift_as_support(tmp_path):
 
 
 def test_render_reports_a_lift_inside_the_noise_as_not_supporting(tmp_path):
-    submit_estimator(_entry("om", 0.025, [-0.05, 0.10]), base=tmp_path)
+    submit_estimator(_entry("neural-tarnet", 0.025, [-0.05, 0.10]), base=tmp_path)
     h2 = _render(tmp_path).split("### H2", 1)[1].split("### H3", 1)[0]
     assert "Does not support H2" in h2
     assert "inside the noise" in h2

@@ -1,6 +1,5 @@
 # Final Report — Selective Intervention for AI Agents
 
-**DSU Fall 2026 club project** · Research lead: Om Phadke · Members: Ved, Sahil, Mili, Shravani
 **Status as of 2026-12-01:** collection complete, all six training notebooks complete, results validated
 
 ---
@@ -103,11 +102,11 @@ rewritten after the fact. Every H4 statement below carries this qualification.
 | Nov 11 | Scale cut to fit a club budget: 200 tasks, not 500. Design unchanged, only sample sizes |
 | Nov 11–15 | Per-token serving chosen (DeepInfra) over a rented GPU. Calibration passed: **58% success** at `medium` @ 300 steps, inside the 40–70% target. Collection notebooks built and handed to pods |
 | Nov 19 | **Preregistration finalized**, before any main collection |
-| Nov 19–23 | Collection goes live. Ved collects Study A set 1 (67 tasks, $1.80) — the first real finding: no arm helps on average |
+| Nov 19–23 | Collection goes live. the risk baseline collects Study A set 1 (67 tasks, $1.80) — the first real finding: no arm helps on average |
 | Nov 28 | Study B set 3 collected. A **seed bug** that made every run intervene at the same two steps was caught and fixed; one collected set was discarded |
 | Nov 29–30 | **Both benchmarks complete:** Study A 200/200 tasks, Study B 200/200 runs, **$6.85** of a $25 cap. Training notebooks shipped |
-| Nov 30 | Mili's excursion analysis merged (PR #10). Om's TARNet and policy notebooks complete. Results pipeline automated. **Ground-truth slice complete**: 600/600 continuations |
-| Dec 1 | Sahil's meta-learners merged (PR #12). Ved's and Shravani's notebooks run as lead stand-ins. **H4 resolves for the first time.** All six notebooks done |
+| Nov 30 | the excursion model's excursion analysis merged (PR #10). the canonical run's TARNet and policy notebooks complete. Results pipeline automated. **Ground-truth slice complete**: 600/600 continuations |
+| Dec 1 | set 2's meta-learners merged (PR #12). set 1's and the OPE model's notebooks run as lead stand-ins. **H4 resolves for the first time.** All six notebooks done |
 | Dec 2 | Final presentation |
 
 ---
@@ -203,7 +202,7 @@ concentrates the high-tau states in its top slice and scores a positive lift. A 
 predicts the same value everywhere cannot concentrate anything and scores zero by construction,
 which is why the comparison baseline is zero rather than another model's score.
 
-Mili's excursion model uses the top 20% rather than 25%, so her lift is not directly comparable
+the excursion model uses the top 20% rather than 25%, so its lift is not directly comparable
 with the other three.
 
 ### Policy value, the H4 metric
@@ -304,7 +303,7 @@ pay off and a blanket rule cannot.
 ### Did training the models accomplish anything?
 
 Yes, and the clearest result came from the model that was only meant to be the comparison
-baseline. Ved's risk model established the project's central mechanism. Trained on the agent's
+baseline. set 1's risk model established the project's central mechanism. Trained on the agent's
 trace, it predicts failure at an AUC of 0.828. Given the same features and the same
 cross-validation folds, its scores correlate with the measured benefit of intervening at -0.032.
 One target is learnable and the other is not, which is a positive finding rather than a null.
@@ -331,20 +330,20 @@ features, 41 tests), so six people could not drift into six incomparable designs
 
 | Member | Study | Model | Key result |
 |---|---|---|---|
-| **Ved** *(lead stand-in)* | A | LightGBM **risk** baseline | AUC **0.828** predicting failure; corr(risk, τ) = **−0.032**; ranking by risk gives lift **−0.056** [−0.129, +0.010] |
-| **Sahil** | A | EconML T- and X-learner | Recovers the average within 0.002; lift +0.015 [−0.053, +0.083] |
-| **Om** | A | PyTorch TARNet (3-head neural net) | Recovers the average; lift +0.025 [−0.051, +0.096], 0.70 permutation-null SDs |
-| **Mili** | B | Excursion-effect regression | Timing interaction −0.22 log-odds/SD (z = −1.60) — opposite sign to H3 |
-| **Shravani** *(lead stand-in)* | B | IPW off-policy evaluation | Risk-threshold policy value 0.381 [0.290, 0.472] — the H4 baseline |
-| **Om** | B | Policy comparison + Qini | Uplift-greedy 0.379 vs risk-threshold 0.381 vs never-intervene 0.383 |
+| **the risk baseline** *(lead stand-in)* | A | LightGBM **risk** baseline | AUC **0.828** predicting failure; corr(risk, τ) = **−0.032**; ranking by risk gives lift **−0.056** [−0.129, +0.010] |
+| **the meta-learner** | A | EconML T- and X-learner | Recovers the average within 0.002; lift +0.015 [−0.053, +0.083] |
+| **the lead** | A | PyTorch TARNet (3-head neural net) | Recovers the average; lift +0.025 [−0.051, +0.096], 0.70 permutation-null SDs |
+| **the excursion model** | B | Excursion-effect regression | Timing interaction −0.22 log-odds/SD (z = −1.60) — opposite sign to H3 |
+| **the OPE model** *(lead stand-in)* | B | IPW off-policy evaluation | Risk-threshold policy value 0.381 [0.290, 0.472] — the H4 baseline |
+| **the lead** | B | Policy comparison + Qini | Uplift-greedy 0.379 vs risk-threshold 0.381 vs never-intervene 0.383 |
 
-**"Lift"** is the mean true effect among the 25% of states a model ranks highest (20% for Mili's
+**"Lift"** is the mean true effect among the 25% of states a model ranks highest (20% for the excursion model's
 excursion model), minus what a model that cannot rank gets in any slice. Every lift carries a 95% interval that resamples whole
 tasks; a lift counts as evidence only if that interval excludes zero.
 
 ### The result that matters most comes from the *baseline*
 
-Ved's risk model is the comparison every other notebook exists to beat, and it produced the
+set 1's risk model is the comparison every other notebook exists to beat, and it produced the
 project's strongest finding:
 
 - It predicts **failure** well: out-of-fold AUC **0.828**.
@@ -389,7 +388,7 @@ triggers on predicted failure is optimizing the wrong quantity.
 **Blanket intervention is not a safe default.** Paired branching and the independent replication
 both find that reflecting or rolling back costs a few points of success rather than adding them.
 The randomized-timing study finds no reliable average effect in either direction (+3.6 pts,
-SE 3.2, in Mili's excursion model). No design found a blanket benefit.
+SE 3.2, in the excursion model's excursion model). No design found a blanket benefit.
 
 **Late intervention looks *worse*, not better.** H3 predicted that stepping in after the agent
 stalls would help most. The data point the other way in both studies. One plausible reading: by
@@ -445,7 +444,7 @@ stayed on its preregistered test instead of moving to a post-hoc subgroup analys
 
 In priority order, each grounded in a measured limit above:
 
-1. **More seeds per state, not more tasks.** Mili, Sahil and Om reached this independently from
+1. **More seeds per state, not more tasks.** the excursion model, the meta-learner and the lead reached this independently from
    three different models. Five seeds on 160 states costs about the same as 800 single-seed states and
    turns each label from a coin flip into an estimate.
 2. **Trigger decision points on stall conditions** (say, 3 repeated actions with no score change)
@@ -482,8 +481,8 @@ In priority order, each grounded in a measured limit above:
 
 ### Disclosure: two notebooks are lead stand-ins
 
-Ved's and Shravani's notebooks were run by the lead on 2026-12-01 so the results would be complete
-for the presentation. Their rows are submitted as **`om-for-ved`** and **`om-for-shravani`**, not
+set 1's and the OPE model's notebooks were run by the lead on 2026-12-01 so the results would be complete
+for the presentation. Their rows are submitted as **`risk-baseline (stand-in)`** and **`ope (stand-in)`**, not
 under their names. Their notes files carry `-LEAD-STANDIN` in the filename and say so in the first
 line, and the results table marks those slots "lead stand-in". If either member runs their own
 notebook, both rows appear side by side and can be compared.

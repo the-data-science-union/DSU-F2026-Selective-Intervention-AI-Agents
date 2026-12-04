@@ -95,7 +95,7 @@ def test_an_unkeyed_param_does_not_change_the_key(tmp_path):
     """Params that cannot change the reply must not fragment the cache."""
     c = _client("replay", tmp_path)
     base = c.cache_key(MESSAGES, 1, {"temperature": 0.7})
-    assert c.cache_key(MESSAGES, 1, {"temperature": 0.7, "user": "om"}) == base
+    assert c.cache_key(MESSAGES, 1, {"temperature": 0.7, "user": "alice"}) == base
 
 
 def test_the_model_name_is_part_of_the_key(tmp_path):

@@ -106,7 +106,7 @@ def test_group_defaults_to_team_and_task(offline, monkeypatch):
     monkeypatch.setattr("wandb.login", lambda **_: True)
 
     start_run("tester", "A9-branch-points", team="study-a")
-    start_run("ved", "A9-branch-points", team="study-a")
+    start_run("risk-baseline", "A9-branch-points", team="study-a")
     start_run("sam", "B9-decision-points", team="study-b")
 
     assert seen[0]["group"] == "study-a-A9-branch-points"

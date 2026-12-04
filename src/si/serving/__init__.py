@@ -5,7 +5,7 @@ anything that answers on that endpoint will do: vLLM on a rented GPU, vLLM in a 
 or a mock in CI. That indirection is what makes the project's compute portable, and it is why
 nobody being on Colab Pro is an inconvenience rather than a blocker.
 
-See `plan.py` for the GPU sizing arithmetic and `guide/compute.md` for the runbook.
+See `plan.py` for the GPU sizing arithmetic and `SETUP.md` for the runbook.
 """
 
 from si.serving.plan import (

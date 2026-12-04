@@ -53,5 +53,5 @@ make run EXP=lead/pilot ARGS='agent=llm'        # the calibration gate with the 
 LLM_MODE=mock python -m pytest tests/test_react.py tests/test_executor.py
 ```
 
-See [`guide/compute.md`](../../../guide/compute.md) for serving, and
-[`guide/studies/calibration.md`](../../../guide/studies/calibration.md) for the gate.
+See [`SETUP.md`](../../../SETUP.md) for serving, and
+[`src/si/studies/calibration.py`](../../../src/si/studies/calibration.py) for the gate.

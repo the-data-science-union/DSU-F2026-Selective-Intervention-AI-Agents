@@ -699,7 +699,7 @@ leaks, tell the lead and it gets rotated.
 shared; W&B keys are per person. If you want the live charts, copy yours from
 [the W&B user menu → API keys](https://forge.coreweave.com/wandb/selective-intervention) and
 put `WANDB_API_KEY` in a `.env` file (laptop) or the Secrets panel (Colab) — see
-`guide/wandb.md`.
+`SETUP.md`.
 
 Being on the team is not the same as being able to write to the `si-collection` project. If
 your run fails to start, or logging errors out partway, **that costs you nothing**: every row
@@ -2127,10 +2127,10 @@ holds the complete dataset for both studies -- nobody assembles it by hand.
 | What | Where |
 |---|---|
 | Your notebook | `{nb_dir}/collect_set_{set_index}.ipynb` |
-| The study design | `guide/studies/{study}.md` |
+| The study design | `src/si/studies/` |
 | Row format | `src/si/data/schema.py` |
 | Your pod's workspace | `pods/{study}/` |
-| Setup help | `guide/member-setup-guide.md` |
+| Setup help | `SETUP.md` |
 
 Pod {pod} channel for anything else.
 """

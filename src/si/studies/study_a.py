@@ -9,7 +9,7 @@ makes the restore exact, so the only thing that differs between the arms is the 
               +- branch point (late)  --> T0, T1, T2
 
 Owner: Pod A. The signatures below are the pod's API contract, agreed in the design doc
-(`guide/studies/study-a.md` section 7) before the bodies were written; A8's caller can rely on
+(`src/si/studies/study_a.py` section 7) before the bodies were written; A8's caller can rely on
 A7's signature even before A7 merges.
 
 Everything here is pure: no environment, no model, no I/O. That is deliberate, so it can be
@@ -52,7 +52,7 @@ def choose_branch_points(run_length: int, n_points: int, rng: random.Random) -> 
 
     Owner: task A7.
     """
-    raise NotImplementedError("A7: owned by Pod A. See guide/studies/study-a.md section 7.")
+    raise NotImplementedError("A7: owned by Pod A. See this module's docstring.")
 
 
 def assign_arms(
@@ -72,7 +72,7 @@ def assign_arms(
 
     Owner: task A8.
     """
-    raise NotImplementedError("A8: owned by Pod A. See guide/studies/study-a.md section 7.")
+    raise NotImplementedError("A8: owned by Pod A. See this module's docstring.")
 
 
 def token_budget(baseline_tokens: int, arms: tuple[Intervention, ...] = DEFAULT_ARMS) -> int:
@@ -92,4 +92,4 @@ def token_budget(baseline_tokens: int, arms: tuple[Intervention, ...] = DEFAULT_
 
     Owner: task A8.
     """
-    raise NotImplementedError("A8: owned by Pod A. See guide/studies/study-a.md section 7.")
+    raise NotImplementedError("A8: owned by Pod A. See this module's docstring.")

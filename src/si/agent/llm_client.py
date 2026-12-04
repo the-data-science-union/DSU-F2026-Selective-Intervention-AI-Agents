@@ -258,7 +258,7 @@ class LLMClient:
         if not self.base_url:
             raise RuntimeError(
                 "record mode needs LLM_BASE_URL. Set it in .env (see .env.example), or use "
-                "LLM_MODE=mock to work without a server. See guide/compute.md."
+                "LLM_MODE=mock to work without a server. See SETUP.md."
             )
         try:
             import httpx
@@ -309,7 +309,7 @@ class LLMClient:
         raise RuntimeError(
             f"the model server at {self.base_url} failed after {self.retries} attempt(s): "
             f"{type(last).__name__}: {last}. Check that vLLM is running and that "
-            f"LLM_BASE_URL and LLM_API_KEY match it (see guide/compute.md)."
+            f"LLM_BASE_URL and LLM_API_KEY match it (see SETUP.md)."
         ) from last
 
     # ----------------------------------------------------------------------------------

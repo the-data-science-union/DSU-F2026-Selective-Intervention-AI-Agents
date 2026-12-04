@@ -48,7 +48,7 @@ def check_trace(df: pd.DataFrame) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")
 
 
 def check_outcomes(df: pd.DataFrame) -> None:
@@ -76,7 +76,7 @@ def check_outcomes(df: pd.DataFrame) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")
 
 
 def check_randomization_varied(df: pd.DataFrame, min_distinct: int = 20) -> None:
@@ -117,7 +117,7 @@ def check_randomization_varied(df: pd.DataFrame, min_distinct: int = 20) -> None
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")
 
 
 def check_arms_balanced(df: pd.DataFrame, tolerance: float = 0.15) -> None:
@@ -138,4 +138,4 @@ def check_arms_balanced(df: pd.DataFrame, tolerance: float = 0.15) -> None:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")

@@ -1,73 +1,59 @@
-# Pod A workspace — Study A (branching)
+# Study A — paired branching
 
-**Pod A owns Study A.** This folder is Pod A's working space in the repo.
+**The question.** When we pause a run at the same moment and try each intervention from that
+identical state, which ones help and which ones hurt?
 
-| Where | What goes here |
+## Design
+
+Play a task to completion once to get a baseline. Pick two **branch points** along that
+trajectory, and at each one clone the agent's state and run all three arms from it:
+
+| Arm | Treatment |
 |---|---|
-| `experiments/` | Experiment scripts, created by `make new-exp TEAM=study-a PERSON=<you> NAME=<name>`. Each has a `main(cfg, ctx)` the runner calls. |
-| `notes/` | Collection notes, one file per person per set: `<your-name>-set-<n>.md`. Start at [`notes/README.md`](notes/README.md) — it indexes every note and lists the data caveats recorded only there. |
+| **T0** | Continue unchanged (a verified no-op) |
+| **T1** | Reflect — inject a fixed self-check message for exactly one step |
+| **T2** | Roll back three steps, rewinding the environment *and* truncating agent memory to match |
 
-## Collecting your set
+Because [`TextEnv.replay()`](../../src/si/env/base.py) restores state byte-identically by
+re-applying the action prefix, all three arms start from the same state. The difference between
+their outcomes is therefore the causal effect of the intervention at that state, with no
+confounding from where the run happened to be.
 
-**Read [`../COLLECTION_PHASE.md`](../COLLECTION_PHASE.md) first** — it covers what
-this phase is, both studies, the agent, and where results go.
+Scale: **200 tasks → 396 branch points → 1,388 outcomes.** Each branch point carries all three
+arms. The task pool is shared with Study B, so the two designs differ only in design.
 
-The three of you each own one third of the tasks. Open the notebook for your set:
+## Collection
 
-| Set | Notebook | Guide |
-|---|---|---|
-| 1 | [`collection/collect_set_1.ipynb`](collection/collect_set_1.ipynb) | [`guide/collection/study-a-set-1.md`](../../guide/collection/study-a-set-1.md) |
-| 2 | [`collection/collect_set_2.ipynb`](collection/collect_set_2.ipynb) | [`guide/collection/study-a-set-2.md`](../../guide/collection/study-a-set-2.md) |
-| 3 | [`collection/collect_set_3.ipynb`](collection/collect_set_3.ipynb) | [`guide/collection/study-a-set-3.md`](../../guide/collection/study-a-set-3.md) |
+`collection/` holds three notebooks, one per third of the task pool. All three run identical
+code on a disjoint slice; the split is computed by
+[`si.data.partition`](../../src/si/data/partition.py), and each notebook verifies the three sets
+neither overlap nor omit a task. Collection is resumable — a task counts as done only once its
+outcome row lands, so an interruption re-runs that task rather than leaving half a trajectory in
+the dataset.
 
-**Claim your set in the notebook itself.** The first cell asks for your name and will not
-let you past it; tell the pod which set you took so nobody doubles up.
+Rows land in [`results/study-a/set-<n>/`](../../results/study-a/), which is tracked by git.
+Per-set observations and data caveats are in [`notes/`](notes/README.md).
 
-All three run the identical code on a different slice of tasks. The split is computed by
-`si.data.partition`, and the notebook checks that the three sets neither overlap nor leave a
-task out.
+## Models trained on it
 
-Collection is resumable: stop whenever, re-run the cell, it picks up where it stopped. Your rows
-land in `results/study-a/set-<n>/`, which is tracked by git.
+`training/` holds three notebooks, one per model family, all importing the same 17 features from
+[`si.models.features`](../../src/si/models/features.py) so results land on one leaderboard:
 
-Related folders for Pod A:
+| Notebook | Model |
+|---|---|
+| [`train_risk_baseline.ipynb`](training/train_risk_baseline.ipynb) | LightGBM risk baseline — the common approach, the one to beat |
+| [`train_meta_learners.ipynb`](training/train_meta_learners.ipynb) | EconML meta-learners (T-learner, X-learner) |
+| [`train_neural_tarnet.ipynb`](training/train_neural_tarnet.ipynb) | PyTorch TARNet (neural multi-head) |
+
+The risk baseline is what makes the headline result legible: it predicts *failure* well
+(AUC 0.828) while its score is uncorrelated with the *benefit* of intervening (r = −0.032).
+
+Submitted rows are validated against [`si.eval.leaderboard`](../../src/si/eval/leaderboard.py)
+and rendered into [`results/RESULTS.md`](../../results/RESULTS.md).
+
+## Also here
 
 | Where | What |
 |---|---|
-| `notebooks/pod-a/` | Collection notebooks, plus simulation and checking notebooks |
-| `guide/studies/study-a.md` | The design doc Pod A writes (task A6) |
-| `src/si/studies/study_a.py` | The study code Pod A implements |
-
-**A note on names.** The folder is `study-a` and the team code is `study-a` because that string
-is what the runner, the configs, the W&B run names and the `study` column in the trace schema all
-use. "Pod A" is the group of people; "Study A" is what they build. One pod, one study.
-
-Run an experiment:
-
-```bash
-make new-exp TEAM=study-a PERSON=<your-name> NAME=<experiment_name>
-make run EXP=study-a/<experiment_name>
-```
-
-## Training the supervisor
-
-**Read [`../TRAINING_PHASE.md`](../TRAINING_PHASE.md) first** — it covers what the supervisor
-is, the two stages, and the four facts about this data that produce plausible wrong answers
-rather than errors.
-
-Collection is done. All three of you now train on the **same** pooled Study A data and
-differ by *model*, not by data: 396 branch points split three ways would be too thin to fit
-anything. Your result lands on a shared leaderboard, which is how the pod answers "which
-estimator can we trust?"
-
-| Who | Model | Notebook |
-|---|---|---|
-| `ved` | Risk baseline (LightGBM) | [`training/train_risk_baseline_ved.ipynb`](training/train_risk_baseline_ved.ipynb) |
-| `sahil` | Meta-learners (EconML) | [`training/train_meta_learners_sahil.ipynb`](training/train_meta_learners_sahil.ipynb) |
-| `om` | Neural multi-head (PyTorch TARNet) | [`training/train_neural_tarnet_om.ipynb`](training/train_neural_tarnet_om.ipynb) |
-
-Run the cells in order. Each `TODO` is yours; the cell after it checks your answer. You finish
-by submitting one row to the leaderboard and writing answers to the six questions in
-`notes/<you>-training.md`, then opening a pull request with both.
-
-`make results` renders `results/RESULTS.md` from every row submitted so far.
+| `experiments/` | Experiment scripts from `make new-exp`, each exposing `main(cfg, ctx)` |
+| [`../../src/si/studies/study_a.py`](../../src/si/studies/study_a.py) | The study's driver code |

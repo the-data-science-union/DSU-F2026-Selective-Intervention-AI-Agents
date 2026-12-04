@@ -1,18 +1,17 @@
 # Setup
 
-Do this once, before your first meeting if you can. It takes about an hour. Stuck? Post the error in `#help`.
+One-time setup; it takes about an hour.
 
 ## 1. Accounts
 
 | Account | Link | What to do |
 |---|---|---|
-| GitHub | https://github.com/signup | Create an account and send your username to the lead. |
+| GitHub | https://github.com/signup | Create an account. |
 | GitHub Student Developer Pack (optional) | https://education.github.com/pack | Free Copilot and cloud credits with a school email. |
 | Hugging Face | https://huggingface.co/join | Create an account. |
 | Hugging Face token | https://huggingface.co/settings/tokens | Create a **Read** token. It goes in `.env` only, never in code or chat. |
 | Google Colab | https://colab.research.google.com | US students and faculty can request a free one-year Colab Pro at https://colab.research.google.com/signup; supply is limited. |
-| Weights & Biases | https://id.coreweave.com/signup | Sign up with your **school email**; the lead adds you to the team. |
-| Team chat | Invite from the lead | Join. |
+| Weights & Biases (optional) | https://wandb.ai/signup | Experiment tracking. Runs work without it. |
 
 ## 2. Windows only: WSL2
 
@@ -51,9 +50,9 @@ Fill in `.env` (copied from `.env.example`). It is ignored by Git. **Never commi
 | Variable | What to put |
 |---|---|
 | `HF_TOKEN` | Your Hugging Face Read token |
-| `WANDB_API_KEY` | From https://wandb.ai/authorize |
-| `WANDB_ENTITY` | `selective-intervention` |
-| `LLM_BASE_URL`, `LLM_API_KEY` | Only if you need the live model server; the lead tells you how |
+| `WANDB_API_KEY` | From your W&B account, if you use tracking |
+| `WANDB_ENTITY` | Your W&B entity, if you use tracking |
+| `LLM_BASE_URL`, `LLM_API_KEY` | Your OpenAI-compatible endpoint and key, for live runs |
 | `LLM_MODEL` | Leave as is |
 | `LLM_MODE` | `replay` (default). Use `mock` for tests |
 
@@ -74,25 +73,17 @@ tw-play tw_games/custom_game.z8
 alfworld-download        # game files go to ~/.cache/alfworld/
 alfworld-play-tw         # play a text-only game
 ```
-On Apple Silicon it normally installs fine; if not, tell us in `#help`. Docs: https://github.com/alfworld/alfworld
+On Apple Silicon it normally installs fine. Docs: https://github.com/alfworld/alfworld
 
-## 7. How the team is organized
+## 7. The two studies
 
-Members work in **two study teams**, each owning one of the project's two experiments from
-design through results. The research lead owns the shared core in `src/si/` that both studies
-run on. Full details, including the weekly rhythm and your first week's tasks:
-[guide/team-guide.md](guide/team-guide.md).
+The project runs two complementary experiments on the same 200-task pool, so they differ only in
+design. Both run on the shared core in `src/si/`.
 
-| | Team A · Study A (branching) | Team B · Study B (micro-randomized) |
+| | Study A (branching) | Study B (micro-randomized) |
 |---|---|---|
 | **The question** | When we pause a run and try each intervention from the same moment, which help and which hurt? | When a supervisor steps in at random moments throughout a run, how does the effect depend on timing? |
-| **Owns** | The branching study, the ground-truth subset, effect models, ground-truth scoring, Qini, single-decision policy evaluation, the policy tree | The micro-randomized study, causal excursion effects, failure detectors, the LLM-critic baseline, sequential policy evaluation |
 | **Folder** | `pods/study-a/` | `pods/study-b/` |
-| **Design doc** | written in Week 3; the lead shares the template | written in Week 3; the lead shares the template |
-| **First week** | [team-guide.md](guide/team-guide.md) §8.2 (A1–A5) | [team-guide.md](guide/team-guide.md) §8.3 (B1–B5) |
-
-Everyone also owns an individual mini-study from Week 2 on, and has a review
-partner on the other team.
 
 ### Extra setup by team
 
@@ -108,9 +99,9 @@ Nobody needs the live model server to start: `LLM_MODE=replay` re-runs recorded 
 
 ## 8. Weights & Biases conventions
 
-Team: `selective-intervention`. Projects: `si-collection` (data collection), `si-models` (training runs), `si-eval` (eval harness and leaderboards), `si-sandbox` (your experiments and mini-studies).
+Projects: `si-collection` (data collection), `si-models` (training runs), `si-eval` (eval harness and leaderboards), `si-sandbox` (exploratory runs).
 
-- **Run name:** `<team>-<person>-<desc>`, built for you by `init_run`, e.g. `study-a-yourname-branch-points`. In intro week pass `team="lead"` unless you have been given a study team.
+- **Run name:** `<team>-<person>-<desc>`, built by `init_run`, e.g. `study-a-yourname-branch-points`.
 - **Group:** the experiment, e.g. `estimator-comparison`.
 - **job_type:** `collect`, `train`, `eval` or `analysis`.
 - **Tags:** your team is added automatically. Add your own, e.g. week (`wk1`).
@@ -126,8 +117,7 @@ Run from the repo root with the environment activated.
 ```bash
 make smoke                           # checks everything the intro notebooks need
 ```
-It should end with `all checks passed`. If a check fails, post the output
-in `#help`.
+It should end with `all checks passed`.
 
 Two more commands are useful when you want to see where things live:
 ```bash
@@ -148,7 +138,7 @@ This generates the **200 TextWorld tasks** both studies collect on, at roughly t
 game. It skips games that already exist, so re-running it is safe and fast.
 
 It does **not** download ALFWorld. That is a fallback environment the studies do not use;
-`make data-alfworld` fetches it (2.2 GB) if the lead ever asks for it.
+`make data-alfworld` fetches it (2.2 GB) if you want it.
 
 `make run EXP=lead/env_smoke` plays tasks and verifies exact replay; it should report
 `replay_match_rate: 1.0`.
@@ -167,7 +157,5 @@ sync, such as `~/code/`.
 
 ## 10. How we work
 
-Read [guide/working-model.md](guide/working-model.md) for the day-to-day mechanics (branches,
-PRs, experiments, where results go) and [guide/team-guide.md](guide/team-guide.md) for the team
-structure, the weekly rhythm and your first week's tasks. [CONTRIBUTING.md](CONTRIBUTING.md) has
-the rules in short form.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the conventions: branches, pull requests, where runs
+and results go, and the shared interfaces that other work depends on.

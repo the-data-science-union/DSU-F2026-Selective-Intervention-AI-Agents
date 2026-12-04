@@ -2,7 +2,7 @@
 
 `study_a.py` is owned by Pod A and `study_b.py` by Pod B. The trace schema both write into is
 owned by one named member of Pod A, as a second hat. The signatures in each module are the
-pod's API contract, agreed in its design doc (`guide/studies/study-{a,b}.md` section 7) before
+study's API contract, agreed in its design notes before
 the bodies are written.
 
 Two modules here are **shared**, because intro week showed both studies fail in the same way

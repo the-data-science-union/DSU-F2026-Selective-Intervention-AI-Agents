@@ -5,7 +5,7 @@ if it leaked task-specific information, every T1 effect estimate would measure "
 agent the answer" rather than "we asked the agent to reflect", and H1-H4 would all be reported
 against a treatment that is not what the paper says it is.
 
-`guide/project-overview.md` specifies T1 as "a fixed self-check message (restate goal, assess
+`README.md` specifies T1 as "a fixed self-check message (restate goal, assess
 recent progress, continue)", and `si.agent.interventions` states "Templates contain no
 task-specific hints". This file enforces both.
 """

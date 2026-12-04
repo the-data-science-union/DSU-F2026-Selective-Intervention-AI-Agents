@@ -1,7 +1,7 @@
 """Tests for model choice and GPU sizing.
 
 All implemented code, so all live tests. The point of these is that the compute plan in
-`guide/compute.md` stays true: if someone changes a VRAM number or a price, the assertions
+`SETUP.md` stays true: if someone changes a VRAM number or a price, the assertions
 about what fits where either still hold or fail loudly.
 """
 

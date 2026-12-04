@@ -15,7 +15,7 @@ the schema has drifted and it is a bug to fix in `src/si/data/`, not to work aro
 Every test is `xfail` because S2 (`load_trace`/`load_outcomes`/`load_many`) is not implemented
 yet. They are the acceptance criteria for S3, written before the code.
 
-Owner: task S3, Shravani (Pod B), reviewed by the schema owner (Pod A).
+Owner: task S3 (Study B), reviewed by the schema owner.
 """
 
 import pytest

@@ -2,6 +2,11 @@
 docs/context/
 docs/
 
+# Course-internal material: onboarding, logistics, reading lists, per-member assignments and
+# the unfinished study-design drafts. Written to one term's members, not to a reader of the
+# research. The studies themselves are documented by the notebooks that ran them.
+guide/
+
 # Secrets and local config
 .env
 # Backups and per-machine variants hold the same real keys as .env itself.
@@ -55,3 +60,16 @@ venv/
 # results/ground-truth/outcomes.jsonl (127 KB), which IS committed. Regenerate with
 # `python scripts/collect_ground_truth.py` if a step-level audit is ever needed.
 results/ground-truth/trace.jsonl
+
+# Superseded scaffolds: unexecuted notebooks whose content became Part 3b of every collection
+# notebook, plus the calibration gate that ran before collection. Kept locally for reference.
+notebooks/pod-a/
+notebooks/pod-b/
+notebooks/shared/
+
+# Phase runbooks: written as instructions to one term's members (how the work divides, where to
+# get the key, what to do this week). The method itself is documented by pods/study-*/README.md
+# and the notebooks that ran it.
+pods/COLLECTION_PHASE.md
+pods/TRAINING_PHASE.md
+pods/lead/

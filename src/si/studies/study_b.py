@@ -14,7 +14,7 @@ If a probability is wrong or missing, the row is not analysable — so `sample_i
 the most correctness-critical function in either study, and the lead reviews it.
 
 Owner: Pod B. The signatures below are the pod's API contract, agreed in the design doc
-(`guide/studies/study-b.md` section 7) before the bodies were written.
+(`src/si/studies/study_b.py` section 7) before the bodies were written.
 
 Everything here is pure: no environment, no model, no I/O. That is deliberate, so it can be
 tested exhaustively with a seeded RNG and no GPU.

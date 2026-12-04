@@ -6,7 +6,7 @@ Every string here is part of the experimental design, not an implementation deta
 project's commitments are enforced by what is (and is not) in this file:
 
 1. **"Outcomes are decided by the environment only, never by an LLM or a person"**
-   (`guide/project-overview.md`). No prompt here asks the model whether it succeeded, and no
+   (`README.md`). No prompt here asks the model whether it succeeded, and no
    prompt reveals the task's solution. Success comes from the environment's `won` flag.
 
 2. **"Templates contain no task-specific hints"** (`si.agent.interventions`). The T1 reflect

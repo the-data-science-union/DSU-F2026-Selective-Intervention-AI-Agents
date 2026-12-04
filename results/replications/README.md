@@ -5,8 +5,8 @@ config — a different member, a different night, different sampling noise.
 
 ```
 replications/
-  study-b-set-1-mili/        67 tasks, 67 runs   (canonical: results/study-b/set-1/)
-  study-b-set-2-shravani/    67 tasks, 67 runs   (canonical: results/study-b/set-2/)
+  study-b-set-1/        67 tasks, 67 runs   (canonical: results/study-b/set-1/)
+  study-b-set-2/    67 tasks, 67 runs   (canonical: results/study-b/set-2/)
 ```
 
 Each folder holds the same two files as a canonical set (`trace.jsonl`, `outcomes.jsonl`) and

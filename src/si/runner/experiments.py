@@ -201,7 +201,7 @@ def pilot(cfg: Any, ctx) -> dict:
         ctx.logger.info("  note: %s", note)
     if not result.usable:
         ctx.logger.error(
-            "This cell is NOT usable for collection. See guide/studies/calibration.md "
+            "This cell is NOT usable for collection. See src/si/studies/calibration.py "
             "before changing anything else."
         )
 

@@ -141,7 +141,7 @@ def start_run(
     if not os.environ.get("WANDB_API_KEY"):
         print("No W&B API key found, so this run is saved locally only.")
         print("That is fine for the intro tasks: everything below still works.")
-        print("To record it on W&B, see 'Weights & Biases' in guide/member-setup-guide.md.")
+        print("To record it on W&B, see 'Weights & Biases' in SETUP.md.")
         offline = _NoRun()
         return offline, _make_log(offline, person, desc)
 

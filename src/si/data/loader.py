@@ -39,7 +39,7 @@ def load_trace(run_dir: Path | str) -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")
 
 
 def load_outcomes(run_dir: Path | str) -> pd.DataFrame:
@@ -58,7 +58,7 @@ def load_outcomes(run_dir: Path | str) -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")
 
 
 def load_many(run_dirs: list[Path | str], kind: str = "trace") -> pd.DataFrame:
@@ -81,4 +81,4 @@ def load_many(run_dirs: list[Path | str], kind: str = "trace") -> pd.DataFrame:
 
     Owner: task S2.
     """
-    raise NotImplementedError("S2: owned by the schema owner. See guide/studies/schema-notes.md.")
+    raise NotImplementedError("S2: owned by the schema owner. See src/si/data/schema.py.")

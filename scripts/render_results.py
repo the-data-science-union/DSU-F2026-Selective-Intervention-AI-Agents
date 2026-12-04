@@ -1,4 +1,4 @@
-"""Turn the members' leaderboard rows into the project's final results file.
+"""Turn the submitted leaderboard rows into the project's final results file.
 
 Run after the six training notebooks have landed:
 
@@ -18,7 +18,7 @@ Everything else supports that: H1 says why selectivity is needed (the average hi
 harm), H2 says whether a model can rank saveable states at all (Qini), H3 says when to step in.
 
 This script computes nothing from raw data. It only renders what the notebooks submitted, so a
-number here is always traceable to a member, a model and a git commit.
+number here is always traceable to a slot, a model and a git commit.
 """
 
 from __future__ import annotations
@@ -54,12 +54,12 @@ HYPOTHESES = {
 # Who is expected to submit, mirrored from scripts/make_training_notebooks.py's ASSIGNMENTS so
 # the roster cannot drift from the notebooks that exist. (study, person, model, kind)
 EXPECTED = [
-    ("study-a", "ved", "lightgbm-risk", "estimator"),
-    ("study-a", "sahil", "x-learner", "estimator"),
-    ("study-a", "om", "tarnet", "estimator"),
-    ("study-b", "mili", "excursion-glm", "estimator"),
-    ("study-b", "shravani", "risk-threshold", "policy"),
-    ("study-b", "om", "uplift-greedy", "policy"),
+    ("study-a", "risk-baseline", "lightgbm-risk", "estimator"),
+    ("study-a", "meta-learners", "x-learner", "estimator"),
+    ("study-a", "neural-tarnet", "tarnet", "estimator"),
+    ("study-b", "excursion", "excursion-glm", "estimator"),
+    ("study-b", "ope", "risk-threshold", "policy"),
+    ("study-b", "policy-qini", "uplift-greedy", "policy"),
 ]
 
 
@@ -67,12 +67,19 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
     """A table of who has landed a row, so nobody has to ask in chat."""
     have = {(e["study"], e["person"], "estimator") for e in est}
     have |= {(p["study"], p["person"], "policy") for p in pol}
+    # A stand-in row fills its slot so the report is complete, but it was run by the lead rather
+    # than by the slot's owner, and is reported that way.
+    stood_in = {
+        (r["study"], r["person"], kind)
+        for rows_, kind in ((est, "estimator"), (pol, "policy"))
+        for r in rows_
+        if (r.get("extra") or {}).get("stand_in")
+    }
     rows = []
     for study, person, model, kind in EXPECTED:
-        got = (study, person, kind) in have
-        # A stand-in row (`om-for-<member>`) fills the slot so the report is complete, but it is
-        # reported as the lead's run of that notebook -- never as the member's own result.
-        stand_in = (study, f"om-for-{person}", kind) in have
+        key = (study, person, kind)
+        stand_in = key in stood_in
+        got = key in have and not stand_in
         status = "submitted" if got else ("lead stand-in" if stand_in else "not yet")
         rows.append(
             {
@@ -87,12 +94,12 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
     out = [
         "## Submission progress",
         "",
-        f"**{n} of {len(EXPECTED)}** training notebooks have landed a row from the member "
-        f"who owns them"
+        f"**{n} of {len(EXPECTED)}** training notebooks have landed a row from their own slot "
+        f"owner"
         + (
             f", and **{n_stand}** carry a *lead stand-in*: the lead ran that notebook so the "
             "report is complete before the deadline. A stand-in is the lead's run, not that "
-            "member's result; if they submit their own, both rows appear and can be compared."
+            "slot owner's own result; if they submit theirs, both rows appear and can be compared."
             if n_stand
             else "."
         )
@@ -103,7 +110,7 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
     out += _table(
         rows,
         [
-            ("who", "Member", False),
+            ("who", "Slot", False),
             ("study", "Study", False),
             ("expected", "Expected row", False),
             ("status", "Status", False),
@@ -449,7 +456,7 @@ def render(base: Path | str | None = None) -> str:
     L += ["# Results — Selective Intervention for AI Agents", ""]
     L += [
         "Rendered by `scripts/render_results.py` from the rows the six training notebooks "
-        "submitted. Every number traces to a member, a model and a git commit; nothing here "
+        "submitted. Every number traces to a slot, a model and a git commit; nothing here "
         "is recomputed from raw data.",
         "",
     ]
@@ -526,7 +533,7 @@ def render(base: Path | str | None = None) -> str:
         sorted(pol, key=lambda r: -(r.get("dr_value") or -9)),
         [
             ("policy", "Policy", False),
-            ("person", "By", False),
+            ("person", "Slot", False),
             ("study", "Study", False),
             ("dr_value", "DR value", False),
             ("dr_se", "SE", False),
@@ -561,7 +568,7 @@ def render(base: Path | str | None = None) -> str:
         sorted(est_rows, key=lambda r: -(r.get("qini") or -9)),
         [
             ("model", "Model", False),
-            ("person", "By", False),
+            ("person", "Slot", False),
             ("family", "Family", False),
             ("study", "Study", False),
             ("qini", "Lift", False),
@@ -621,7 +628,7 @@ def render(base: Path | str | None = None) -> str:
                     rows,
                     [
                         ("model", "Model", False),
-                        ("person", "By", False),
+                        ("person", "Slot", False),
                         ("lift", "Lift", False),
                         ("ci", "95% CI", False),
                         ("verdict", "Verdict", False),
@@ -659,7 +666,7 @@ def render(base: Path | str | None = None) -> str:
                     exc,
                     [
                         ("model", "Model", False),
-                        ("person", "By", False),
+                        ("person", "Slot", False),
                         ("notes", "Finding", False),
                     ],
                 )
@@ -722,7 +729,7 @@ def main() -> int:
     print(f"wrote {out} ({len(text.splitlines())} lines)")
     print(f"  {len(est)} estimator entries, {len(pol)} policy entries")
     if not est and not pol:
-        print("  (no submissions yet -- members run their notebooks first)")
+        print("  (no submissions yet -- run the training notebooks first)")
     return 0
 
 

@@ -15,14 +15,14 @@ would leave ~130 each and nobody could fit anything, so members differ by MODEL,
 and land on one shared leaderboard (infrastructure plan section 3.5). That comparison is P3's
 mini-study question: does the neural model beat the gradient-boosted learners?
 
-| Study | Member | Model |
+| Study | Slot | Model |
 |---|---|---|
-| A | ved | LightGBM risk baseline (the common approach, to beat) |
-| A | sahil | EconML meta-learners (T/X-learner, DR-learner) |
-| A | om | PyTorch TARNet (neural multi-head) |
-| B | mili | Excursion effects (statsmodels, IPW-weighted) |
-| B | shravani | IPW / DR off-policy evaluation |
-| B | om | Policy comparison + Qini |
+| A | risk-baseline | LightGBM risk baseline (the common approach, to beat) |
+| A | meta-learners | EconML meta-learners (T/X-learner, DR-learner) |
+| A | neural-tarnet | PyTorch TARNet (neural multi-head) |
+| B | excursion | Excursion effects (statsmodels, IPW-weighted) |
+| B | ope | IPW / DR off-policy evaluation |
+| B | policy-qini | Policy comparison + Qini |
 """
 
 from __future__ import annotations
@@ -38,12 +38,12 @@ NBFORMAT_MINOR = 5
 
 # (study, person, slug, title, family)
 ASSIGNMENTS = [
-    ("study-a", "ved", "risk_baseline", "Risk baseline (LightGBM)", "risk"),
-    ("study-a", "sahil", "meta_learners", "Meta-learners (EconML)", "meta-learner"),
-    ("study-a", "om", "neural_tarnet", "Neural multi-head (PyTorch TARNet)", "neural"),
-    ("study-b", "mili", "excursion", "Excursion effects (statsmodels)", "excursion"),
-    ("study-b", "shravani", "ope", "Off-policy evaluation (IPW / DR)", "ope"),
-    ("study-b", "om", "policy_qini", "Policy comparison and Qini", "policy"),
+    ("study-a", "risk-baseline", "risk_baseline", "Risk baseline (LightGBM)", "risk"),
+    ("study-a", "meta-learners", "meta_learners", "Meta-learners (EconML)", "meta-learner"),
+    ("study-a", "neural-tarnet", "neural_tarnet", "Neural multi-head (PyTorch TARNet)", "neural"),
+    ("study-b", "excursion", "excursion", "Excursion effects (statsmodels)", "excursion"),
+    ("study-b", "ope", "ope", "Off-policy evaluation (IPW / DR)", "ope"),
+    ("study-b", "policy-qini", "policy_qini", "Policy comparison and Qini", "policy"),
 ]
 
 
@@ -787,8 +787,8 @@ print(f"OK — mean tau {tau_hat_nn.mean():+.4f} (measured {branch_points['tau_t
 ### Your turn — neural vs classical
 
 P3's mini-study question: **does the neural model beat the gradient-boosted learners?** You
-cannot answer it alone — you need Sahil's and Ved's numbers from the leaderboard. What you
-*can* do is characterize your own model honestly.
+cannot answer it alone — you need the meta-learner's and risk-baseline's numbers from the
+leaderboard. What you *can* do is characterize your own model honestly.
 """),
             code("""
 # TODO 1: how much does your net's predicted effect vary across states? A net that
@@ -815,8 +815,8 @@ assert verdict != "...", "write your one-sentence verdict"
 assert len(verdict) > 25, "a real sentence, please -- this goes in the report"
 print("OK — Part 4 answered.")
 print()
-print(f"Lift from ranking: {top_q - constant_q:+.4f}. Compare against Sahil's X-learner and")
-print("Ved's risk baseline on the leaderboard once all three have submitted.")
+print(f"Lift from ranking: {top_q - constant_q:+.4f}. Compare against the X-learner and")
+print("the risk baseline on the leaderboard once all three have submitted.")
 """),
         ]
 
@@ -991,7 +991,8 @@ print("decision points did continue. A wildly different number means the weights
 
 Now the H4 comparison. Build two supervisors and evaluate both:
 
-- **risk-threshold:** intervene when predicted failure risk is high (Ved's model, in spirit)
+- **risk-threshold:** intervene when predicted failure risk is high (the risk-baseline
+  model, in spirit)
 - **uplift-greedy:** intervene when predicted *benefit* is positive
 
 **H4 is defined at a matched token budget.** T1 adds a reflect message and T2 re-runs
@@ -1050,9 +1051,9 @@ You are assembling the project's **headline table**. Everyone else produces an e
 estimate; you turn them into the comparison that answers H4 and render the Qini curve that
 answers H2.
 
-**Soft dependency:** the richest version of this needs the Study A estimators (Ved's, Sahil's,
-mine) on the leaderboard. You can build and test everything with the simple rule-based
-policies below, then re-run once their rows land.
+**Soft dependency:** the richest version of this needs the Study A estimators
+(risk-baseline, meta-learner, neural-tarnet) on the leaderboard. You can build and test
+everything with the simple rule-based policies below, then re-run once their rows land.
 """),
         code("""
 import numpy as np
@@ -1383,7 +1384,7 @@ def main() -> int:
     written = []
     skipped = []
     for study, person, slug, title, family in ASSIGNMENTS:
-        out = Path("pods") / study / "training" / f"train_{slug}_{person}.ipynb"
+        out = Path("pods") / study / "training" / f"train_{slug}.ipynb"
         n_existing = _has_executed_outputs(out)
         if n_existing and not force:
             skipped.append((out, n_existing))

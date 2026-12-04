@@ -33,17 +33,18 @@ from si.eval.leaderboard import (  # noqa: E402
     leaderboard_dir,
 )
 
-# Mirrors scripts/make_training_notebooks.py ASSIGNMENTS. A row from someone with no notebook is
-# a typo in `person=` -- which would silently split one member's results into two leaderboard
-# identities.
-MEMBERS = {"ved", "sahil", "om", "mili", "shravani"}
-
-# A stand-in row: the lead ran someone's notebook so a deadline is not missed, and the row says
-# so in the identity rather than in a note nobody reads. `om-for-ved` is NOT ved's result -- if
-# ved later submits, both rows appear and can be compared, which is the point. The roster shows
-# the slot as provisional, never as done by that member.
-STAND_IN_PREFIX = "om-for-"
-KNOWN_PEOPLE = MEMBERS | {STAND_IN_PREFIX + m for m in MEMBERS}
+# Mirrors scripts/make_training_notebooks.py ASSIGNMENTS. Each slot is named for the method it
+# contributes, so one slot means one model family on one study. A row naming a slot that has no
+# notebook is a typo in `person=` -- which would silently split one slot's results into two
+# leaderboard identities.
+KNOWN_PEOPLE = {
+    "risk-baseline",
+    "meta-learners",
+    "neural-tarnet",
+    "excursion",
+    "ope",
+    "policy-qini",
+}
 
 FILES = {"estimators.jsonl": EstimatorEntry, "policies.jsonl": PolicyEntry}
 

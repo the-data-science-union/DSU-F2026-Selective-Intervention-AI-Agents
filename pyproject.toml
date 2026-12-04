@@ -28,7 +28,7 @@ data = ["pandas", "numpy", "pyarrow", "duckdb", "matplotlib", "seaborn"]
 # kernel, so the end-to-end TODO-guard test failed there with NoSuchKernel while passing locally.
 notebooks = ["nbformat", "nbclient", "ipykernel"]
 # Installed ONLY on the GPU machine that serves the model. Not in `dev`, because vLLM pulls
-# CUDA wheels that do not install on a laptop. See guide/compute.md.
+# CUDA wheels that do not install on a laptop. See SETUP.md.
 serve = ["vllm", "huggingface-hub"]
 
 dev = [

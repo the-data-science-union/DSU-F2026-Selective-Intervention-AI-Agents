@@ -42,7 +42,7 @@ def main(cfg, ctx) -> dict:
 
     # --- Do the work -----------------------------------------------------------------------
     # Keep heavy or reusable logic in `src/si/`, imported here. Once a result is worth sharing,
-    # promote that code into `src/si/` with tests, through a PR (see guide/working-model.md).
+    # promote that code into `src/si/` with tests, through a PR (see CONTRIBUTING.md).
     n_rows = 0
 
     # --- Return metrics --------------------------------------------------------------------

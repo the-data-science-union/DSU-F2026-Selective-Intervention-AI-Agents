@@ -11,7 +11,7 @@ target_baseline_success: [0.40, 0.70]
 fallback_env: alfworld # used only if TextWorld does not work out; decided at the Week 3 check-in
 
 # MEASURED on the random agent, 20 tasks per cell, 2026-11-10. See src/si/studies/calibration.py
-# for the full table and `guide/studies/calibration.md` for what to do with it.
+# for the full table and `src/si/studies/calibration.py` for what to do with it.
 #
 #   tier    budget  random-agent win rate
 #   easy        30  0.00   <- what intro week ran. Zero variance: unusable.

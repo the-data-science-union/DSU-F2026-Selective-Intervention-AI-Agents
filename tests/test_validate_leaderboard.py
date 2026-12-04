@@ -26,7 +26,7 @@ def _validator():
 
 
 GOOD_EST = {
-    "person": "om",
+    "person": "neural-tarnet",
     "study": "study-a",
     "model": "tarnet",
     "family": "neural",
@@ -39,7 +39,7 @@ GOOD_EST = {
 }
 
 GOOD_POL = {
-    "person": "shravani",
+    "person": "ope",
     "study": "study-b",
     "policy": "risk-threshold",
     "n_eval": 2319,
@@ -111,7 +111,7 @@ def test_rejects_bad_estimator_rows(tmp_path, monkeypatch, capsys, mutate, expec
 
 def test_rejects_a_hand_edited_line(tmp_path, monkeypatch, capsys):
     """Editing the JSONL by hand is how a row loses its provenance."""
-    assert _run(tmp_path, monkeypatch, est=['{"person": "om", "model":']) == 1
+    assert _run(tmp_path, monkeypatch, est=['{"person": "neural-tarnet", "model":']) == 1
     assert "not valid JSON" in capsys.readouterr().err
 
 
@@ -123,14 +123,12 @@ def test_a_resubmission_is_a_note_not_a_failure(tmp_path, monkeypatch, capsys):
     assert "repeats" in out and "later row wins" in out
 
 
-def test_every_member_has_a_notebook_and_stand_ins_derive_from_them():
-    """`MEMBERS` must match the generator's ASSIGNMENTS, or a valid row gets rejected.
+def test_every_slot_has_a_notebook():
+    """`KNOWN_PEOPLE` must match the generator's ASSIGNMENTS exactly.
 
-    `KNOWN_PEOPLE` is wider than `MEMBERS`: it also admits `om-for-<member>` stand-in rows,
-    which the lead submits when running someone else's notebook so the report is complete.
-    Asserting on `KNOWN_PEOPLE` directly broke the moment stand-ins were added -- the invariant
-    worth holding is that the MEMBER set tracks the notebooks, and that every extra identity is
-    a stand-in derived from one of them.
+    A slot in the allowlist with no notebook behind it lets a typo through; a notebook whose
+    slot is missing from the allowlist gets its valid row rejected. Both are silent until
+    someone's results vanish from the leaderboard, so the two lists are asserted equal.
     """
     mod = _validator()
     root = Path(__file__).resolve().parents[1]
@@ -139,19 +137,17 @@ def test_every_member_has_a_notebook_and_stand_ins_derive_from_them():
     )
     gen = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gen)
-    members = {person for _, person, _, _, _ in gen.ASSIGNMENTS}
-    assert mod.MEMBERS == members
-    extras = mod.KNOWN_PEOPLE - members
-    assert extras == {mod.STAND_IN_PREFIX + m for m in members}, (
-        f"unexpected identities in KNOWN_PEOPLE: {sorted(extras)}. Every non-member identity "
-        "must be a stand-in for a real member, or a typo in `person=` gets through."
+    slots = {person for _, person, _, _, _ in gen.ASSIGNMENTS}
+    assert mod.KNOWN_PEOPLE == slots, (
+        f"allowlist and notebooks disagree: only in allowlist {sorted(mod.KNOWN_PEOPLE - slots)}, "
+        f"only in ASSIGNMENTS {sorted(slots - mod.KNOWN_PEOPLE)}."
     )
 
 
 def test_a_stand_in_row_is_accepted_and_an_invented_identity_is_not(tmp_path, monkeypatch, capsys):
-    """The stand-in prefix must not become a hole in the typo check."""
-    good = {**GOOD_EST, "person": "om-for-ved"}
+    """A stand-in flag marks who ran the row; it must not weaken the typo check on the slot."""
+    good = {**GOOD_EST, "person": "risk-baseline", "extra": {"stand_in": True}}
     assert _run(tmp_path, monkeypatch, est=[good]) == 0
-    bad = {**GOOD_EST, "person": "om-for-nobody"}
+    bad = {**GOOD_EST, "person": "nobody", "extra": {"stand_in": True}}
     assert _run(tmp_path, monkeypatch, est=[bad]) == 1
     assert "no training notebook" in capsys.readouterr().err

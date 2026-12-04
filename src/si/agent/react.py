@@ -2,7 +2,7 @@
 
 What this is
 ------------
-The project's agent, as named in `guide/project-overview.md`: "procedurally generated TextWorld
+The project's agent, as named in `README.md`: "procedurally generated TextWorld
 tasks, with a ReAct-style agent". At each step the model is shown the situation and the
 available commands, and replies with a one-sentence thought and one command.
 

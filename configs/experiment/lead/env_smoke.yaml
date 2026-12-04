@@ -11,7 +11,7 @@ name: env-smoke
 entrypoint: env_smoke # built-in, see src/si/runner/experiments.py
 
 team: lead
-person: om
+person: lead
 
 agent: random # no model needed
 

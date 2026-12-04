@@ -277,7 +277,7 @@ def test_generator_refuses_to_overwrite_an_executed_notebook(tmp_path, monkeypat
     spec.loader.exec_module(mod)
 
     monkeypatch.chdir(tmp_path)
-    target = tmp_path / "pods" / "study-b" / "training" / "train_excursion_mili.ipynb"
+    target = tmp_path / "pods" / "study-b" / "training" / "train_excursion.ipynb"
     target.parent.mkdir(parents=True)
     executed = {
         "cells": [

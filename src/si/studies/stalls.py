@@ -95,11 +95,9 @@ def compute_signals(history: list[dict], window: int = DEFAULT_WINDOW) -> StallS
         ValueError: if `history` is empty, or `window` is below 1.
         NotImplementedError: task S4; the contract above is fixed, the body is not written.
 
-    Owner: task S4. See `guide/studies/stall-detection.md`.
+    Owner: task S4; the contract in this module is the specification.
     """
-    raise NotImplementedError(
-        "S4: owned by Pod B's detector member. See guide/studies/stall-detection.md."
-    )
+    raise NotImplementedError("S4: not implemented; see this module's contract above.")
 
 
 def is_stuck(
@@ -133,9 +131,7 @@ def is_stuck(
 
     Owner: task S4.
     """
-    raise NotImplementedError(
-        "S4: owned by Pod B's detector member. See guide/studies/stall-detection.md."
-    )
+    raise NotImplementedError("S4: not implemented; see this module's contract above.")
 
 
 def firing_rate(episodes: list[list[dict]], **kwargs) -> float:
@@ -157,6 +153,4 @@ def firing_rate(episodes: list[list[dict]], **kwargs) -> float:
 
     Owner: task S4.
     """
-    raise NotImplementedError(
-        "S4: owned by Pod B's detector member. See guide/studies/stall-detection.md."
-    )
+    raise NotImplementedError("S4: not implemented; see this module's contract above.")

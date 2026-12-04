@@ -92,7 +92,7 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001 - reported to the user, not re-raised
         return _fail(
             f"cannot reach {base}: {type(exc).__name__}",
-            "Is vLLM running? Is the address right? See guide/compute.md.",
+            "Is vLLM running? Is the address right? See SETUP.md.",
         )
     if response.status_code == 401:
         return _fail("401 Unauthorized", "LLM_API_KEY does not match the server's --api-key.")

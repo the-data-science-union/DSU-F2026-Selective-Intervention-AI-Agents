@@ -1,21 +1,14 @@
 # pods/
 
-> **New here? Start with [COLLECTION_PHASE.md](COLLECTION_PHASE.md)** — one read-first
-> document covering both pods: what the two studies are, how the ReAct agent works, how
-> the 200 tasks divide among six people, where results go, and which model everyone
-> shares.
+The two studies, each with the notebooks that collected its data and trained models on it.
+Shared code lives in `src/si/`, not here.
 
-Each team's working space: experiment scripts and notes. Shared code lives in `src/si/`, not
-here — once something here is worth reusing, it moves into `src/si/` by PR with tests.
-
-| Folder | Pod | Study |
+| Folder | Study | Design |
 |---|---|---|
-| [study-a/](study-a/) | Pod A | Study A — branching |
-| [study-b/](study-b/) | Pod B | Study B — micro-randomized |
-| [lead/](lead/) | Lead | Shared core, collection runs |
+| [study-a/](study-a/) | Study A | Paired branching — clone a state, run all three intervention arms from it |
+| [study-b/](study-b/) | Study B | Micro-randomized trial — randomize the arm within a run at known probabilities |
 
-`_experiment_template.py` is what `make new-exp` copies. Edit it only if you want to change the
-starting point for everyone.
+Both draw the same 200-task pool, so they differ only in design. Start with either study's
+README for its design, then read its `collection/` and `training/` notebooks.
 
-The team code used by `make`, the runner, W&B and the trace schema is the folder name
-(`study-a`, `study-b`, `lead`). "Pod A" and "Pod B" are the people; the study is what they build.
+`_experiment_template.py` is what `make new-exp` copies.
