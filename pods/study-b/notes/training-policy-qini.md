@@ -57,11 +57,10 @@ no treated row and the "curve" degenerates into three points. Per-bin IPW effect
 
 **The curve is not monotonic.** Bins 0–1 do beat bins 3–4, which is the direction a working
 ranker would show, but bin 2 sits below bin 3 and the whole range is ±0.11 on bins holding ~68
-treated rows each. I would not report this as evidence of ranking ability. It is consistent with
-the excursion model's independent finding from the excursion model, whose top-20% lift of +0.069 carries a
-run-bootstrap CI of [−0.037, +0.192].
+treated rows each. That is not evidence of ranking ability. It is consistent with the independent
+excursion result, whose top-20% lift of +0.069 carries a run-bootstrap CI of [−0.037, +0.192].
 
-## 1. What does my model predict: failure risk, or the benefit of intervening?
+## 1. What does the model predict: failure risk, or the benefit of intervening?
 
 Neither, strictly — this notebook evaluates *policies* rather than fitting an estimator. What it
 measures is the benefit of a decision **rule**: the IPW value of acting as a given supervisor
@@ -87,11 +86,11 @@ run, the effective sample is closer to **199 runs** than to 2,319 rows. That sup
 population-level policy value and one or two effect modifiers. It does not support per-state
 estimates.
 
-A second limit, which I think is underweighted in the project so far: most treated runs use
+A second limit, probably underweighted in the project so far: most treated runs use
 *both* interventions, so a treated row's outcome also reflects the other intervention in that
 run. These are excursion effects under the trial's own policy, not clean per-state effects.
 
-## 3. Did my model beat the constant-effect baseline?
+## 3. Did the model beat the constant-effect baseline?
 
 **No, and neither did the risk baseline.** All three policies land within 0.004 of each other,
 and both gap intervals straddle zero. H4's stated falsification condition — "no policy beats risk-threshold" — is met
@@ -100,10 +99,10 @@ here, with the additional detail that *nothing beats doing nothing*.
 This is not a null result about interventions in general. It is a result about blanket-rate
 targeting with the features available: at a fixed ~15% budget, choosing *which* 15% by
 repetition does not matter. Study A shows why that is plausible — 39 rescues and 56 harms across
-396 branch points, very nearly cancelling. The upside exists; no rule I can build here finds it
+396 branch points, very nearly cancelling. The upside exists; no rule available here finds it
 reliably.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 **Change the design before buying more rows.** Two changes, in priority order:
 

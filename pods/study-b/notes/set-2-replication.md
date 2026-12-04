@@ -10,11 +10,11 @@ The model proposed a command the game would not accept on **9.0%** of steps, clo
 
 ## Results
 
-- **Every failure hit the cap.** All 36 losses ran to step 300; none ended early. Median `steps_used` across the set is 300. Wins are usually quick (median 41 steps), but the tail is long: 90% of wins were done by step ~192 and the slowest took 273. I'd write a run off around **step 200**.
+- **Every failure hit the cap.** All 36 losses ran to step 300; none ended early. Median `steps_used` across the set is 300. Wins are usually quick (median 41 steps), but the tail is long: 90% of wins were done by step ~192 and the slowest took 273. A reasonable give-up point is around **step 200**.
 - **Invalid proposals don't grow over a run.** The rate sits between 7% and 11% in every 20-step bucket from 0 to 300. It varies more by task, from 0% to 33% (`task_2067`), median 8%.
 - **Cost: $0.44 for the set**, about $0.0066 per task, from 8.28M input and 0.32M output tokens. Output is 3.7% of tokens. Prompt size is flat at about 600–630 input tokens per step after step 1, so raising the step cap would scale cost linearly.
 
-## What surprised me
+## What was surprising
 
 - **The cap, not the coin, limits treatment.** 55 of 67 runs used both interventions, 9 got one, and 3 got none. 3,604 decision rows carry `rand_prob = 1.0` because the cap had been reached, against 784 real coin flips. Interventions landed at 28 distinct steps, mostly before step 60, and the latest in the whole set was step 165. The failures all ran on to 300, so the late part of a stuck run, where intervening might matter most, is almost never randomized. Same pattern seen in the canonical run.
 - **The untreated runs are not a control group.** The 3 never-treated runs (`task_2067`, `2073`, `2077`) all won, in 36, 31 and 3 steps. They escaped treatment only by finishing early. Runs where T1 fired won 36% (n=45) and runs where T2 fired won 42% (n=50), but those figures are length-biased and are not an estimate of anything.
@@ -23,12 +23,12 @@ The model proposed a command the game would not accept on **9.0%** of steps, clo
 
 ## What is wrong with the data (or nearly was)
 
-1. **My first attempt collected the wrong tasks.** My laptop only had the 20 intro-week medium tasks, so the partition split those three ways and gave me 7 tasks (`task_2000`–`2019` range) instead of 67. Two of them (`task_2007`, `task_2008`) were collected before I noticed. I removed them from both files before committing (backup kept locally). After `make data` generated all 200 tasks, the partition came out as `task_2067`–`task_2133`, matching the canonical run's set 3 starting at `task_2134`. **The partition depends on how many tasks exist locally and nothing warns about it.** I'd suggest asserting `len(all_tasks) == 200` in Part 1 of every collection notebook.
+1. **The first attempt collected the wrong tasks.** The machine only had the 20 intro-week medium tasks, so the partition split those three ways and yielded 7 tasks (`task_2000`–`2019` range) instead of 67. Two of them (`task_2007`, `task_2008`) were collected before this was noticed, and were removed from both files before committing (backup kept locally). After `make data` generated all 200 tasks, the partition came out as `task_2067`–`task_2133`, matching the canonical run's set 3 starting at `task_2134`. **The partition depends on how many tasks exist locally and nothing warns about it.** Asserting `len(all_tasks) == 200` in Part 1 of every collection notebook would catch it.
 2. **An old `.env` silently overrides the shared endpoint.** My intro-week `.env` still pointed `LLM_BASE_URL` at `localhost:8000` with the Qwen model, and `load_dotenv()` wins over the notebook's shared defaults. It failed loudly here (connection refused), but if someone had a working local server it would have collected on the wrong model. Worth an assert on `LLM_MODEL` in the setup cell.
 3. **24 rows have `proposed_action = None`**, the unparseable-reply tier, which the canonical run also saw. `proposed_valid` is `False` on those rows. They're missing actions, not invalid ones.
-4. **Q4's check cell counts the wrong column.** It counts `rows["action"] == repeated_action`, but the TODO asks for the repeated *proposed* action, and `action` is the substitute that actually ran. It happened to pass for me because `go west` also ran 6 times, but it can fail on a genuine stall.
+4. **Q4's check cell counts the wrong column.** It counts `rows["action"] == repeated_action`, but the TODO asks for the repeated *proposed* action, and `action` is the substitute that actually ran. It happened to pass here because `go west` also ran 6 times, but it can fail on a genuine stall.
 5. **`make install` fails on Intel Macs.** `econml` → `numba` → `llvmlite 0.50.0` has no x86_64 macOS wheel and won't build. Collection doesn't need it, but the analysis might.
 
-## What I would check with more budget
+## What to check with more budget
 
 Move the decision points later, or make them adaptive. Triggering on the same command repeated with no score change would catch the `look` × 179 loop. The current every-3-steps rule spends its whole budget in the first ~60 steps, while all 36 failures were still running at step 300.

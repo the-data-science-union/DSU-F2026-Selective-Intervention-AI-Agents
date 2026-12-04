@@ -20,10 +20,10 @@ Each per-state `tau` is also a single draw in {−1, 0, +1} from one seed per ar
 
 No. Its top-25% slice has a mean effect of −0.081 against the overall average of −0.025, a lift of −0.056. The interval [−0.129, +0.010] includes zero, so the honest statement is "no evidence that ranking by risk targets benefit", with a point estimate on the wrong side.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 1. **More seeds per state, not more tasks.** With one seed per arm, `tau` is one noisy draw. Several seeds per branch point (as the ground-truth slice does with 5) would turn each `tau` into an estimate and raise the share of states that carry signal.
-2. **Branch at stall onset instead of at random steps.** In my collection set, `task_2020` started looping at step 2 but branched at steps 99 and 257, and all six continuations failed. Branching after, for example, three refused proposals of the same command would sample the states a supervisor actually faces and should raise the discordant count.
+2. **Branch at stall onset instead of at random steps.** In set 1, `task_2020` started looping at step 2 but branched at steps 99 and 257, and all six continuations failed. Branching after, for example, three refused proposals of the same command would sample the states a supervisor actually faces and should raise the discordant count.
 3. **Keep the `proposed_valid` features.** `invalid_rate` and `invalid_rate_recent` only exist because the trace now records the model's own proposal. Repetition and score progress should stay alongside them: `task_2020` stalled for 192 steps on valid commands.
 
 ## 5. One number for the report

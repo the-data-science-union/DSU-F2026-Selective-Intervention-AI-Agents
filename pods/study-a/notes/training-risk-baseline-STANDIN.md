@@ -61,7 +61,7 @@ correlation being slightly negative.
 Under the preregistration this counts toward falsifying H2 for this model — and more importantly,
 it is the positive evidence for H1.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 More seeds per state, not more tasks — the same conclusion all three Study A modellers reached
 independently from three different models. With one seed per (state, arm), every per-state τ is a

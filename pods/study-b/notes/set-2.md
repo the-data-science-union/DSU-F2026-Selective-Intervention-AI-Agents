@@ -14,7 +14,7 @@ That bimodality is now the clearest cross-set finding in Study B: a `medium` tas
 
 Cost was **$0.4213**, from 7,930,021 input and 310,429 output tokens, output 3.8% of the total.
 
-## What surprised me
+## What was surprising
 
 - **The cap binds, not the coin.** 56 of 60 treated runs hit the intervention cap of 2; only 4 got exactly one. 3,541 decision rows carry `rand_prob = 1.0`, which is correct ([study_b.py:77](../../../src/si/studies/study_b.py#L77)): once a run has spent its interventions, continuing is certain, not a coin toss. **Exclude `rand_prob == 1.0` before measuring anything about the randomization**; keep those rows for the IPW weights.
 - **The late-intervention gap is a design property, now confirmed three times.** 86 of 116 treated rows fall at or below step 40, and 18 of 26 distinct intervention steps are at or below step 54. The last intervention in the whole set is step 165, in a set whose median loss runs to 300. Set 3 stopped at 171, set 1 at 114, set 2 at 165 — so across all 200 tasks, **nothing has ever intervened in the last third of a capped run**. H3's late-excursion cell cannot be estimated from Study B as collected. A decision point every 3 steps with a cap of 2 guarantees the budget is spent early; fixing this needs a rule change, not more data.
@@ -23,7 +23,7 @@ Cost was **$0.4213**, from 7,930,021 input and 310,429 output tokens, output 3.8
 - **Prompt size is flat** at 609–620 mean `tokens_in` per step, because the agent keeps only its last 8 turns (`max_history=8`). Cost scales linearly in the step cap, and that same window plausibly causes the loops above.
 - **Per-task invalid rates spread wider than set 1's**: 0% to 31% (worst `task_2067`), median 6% against set 1's median 9%.
 
-## What is wrong with the data I produced
+## What is wrong with this data
 
 1. **Only `medium` tasks.** True of all three sets, so Study B as a whole says nothing about difficulty scaling. This is now a property of the pooled dataset, not of one partition.
 2. **No usable late-intervention stratum** (see above). This is the most important limitation in Study B and it is structural.
@@ -32,7 +32,7 @@ Cost was **$0.4213**, from 7,930,021 input and 310,429 output tokens, output 3.8
 5. **`steps_used` is absolute**, so `>= 300` correctly identifies capped runs and no branch offset should be added.
 6. **Collected in one unattended pass** against the live endpoint while a Study A collection shared it (`LLM_RETRIES=40`). No restarts, no 429 failures; 67 distinct tasks, no duplicates, trace and outcome task sets in exact agreement.
 
-## What I would check with more budget
+## What to check with more budget
 
 The recommendation from sets 3 and 1 now has evidence from all 200 tasks behind it, so it should be the next methods change rather than a suggestion: **make the decision-point rule adaptive**. Trigger on three repeats of the same proposed command with no score change — exactly what the four stall loops above look like from step ~20 onward. The current every-3-steps rule spends its entire budget before step 60 in most runs while 36 of 67 grind to step 300, so interventions systematically never reach the runs that need them, and the late stratum H3 needs is never populated.
 

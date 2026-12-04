@@ -53,8 +53,8 @@ The benefit, by construction. Head 0 estimates P(success | continue) and head 1 
 P(success | reflect) from the *same* shared representation; the prediction is their difference.
 A risk model would output only head 0.
 
-The difference matters because the two are nearly unrelated in this data. set 1's LightGBM risk
-model reaches AUC 0.828 at predicting whether a run succeeds if left alone, yet its correlation
+The difference matters because the two are nearly unrelated in this data. The LightGBM risk
+baseline reaches AUC 0.828 at predicting whether a run succeeds if left alone, yet its correlation
 with true τ is **−0.032** — slightly *negative*. A supervisor targeting predicted failure would
 send interventions to high-risk states, which here are no more saveable than any other, and
 would disturb states that would have succeeded. That is H1, and it is why the project estimates
@@ -74,7 +74,7 @@ With `seeds_per_branch: 1`, each branch point's τ is a single Bernoulli differe
   for τ(x), so a CATE learner trained on it is aiming at the right target, and Qini on held-out
   tasks is a valid test. The cost is power: 95 discordant points is not much.
 
-A correction to an argument this project has used, me included. It said observed Var(τ) = 0.166
+A correction to an argument this project has used. It said observed Var(τ) = 0.166
 sits below a "zero-heterogeneity noise floor" of p₁(1−p₁) + p₀(1−p₀) = 0.494, so there is no
 heterogeneity to find. That floor assumes the arms are independent. They are not: all three
 start from one byte-identical state, and corr(y₀, y₁) = **0.664**, which accounts for the gap
@@ -84,29 +84,29 @@ preregistered test, Qini on held-out tasks plus error against the ground-truth s
 not move to a subgroup analysis, which would have been a post-hoc change made for a wrong
 reason.
 
-My net's prediction spread of 0.049 should be read in that light: it is small, and I cannot
-distinguish it from fitting fold-specific noise.
+The net's prediction spread of 0.049 should be read in that light: it is small, and cannot be
+distinguished from fitting fold-specific noise.
 
 ## 3. Did the model beat the constant-effect baseline?
 
 **No.** The honest reading is that the apparent +0.025 lift is an artifact of the baseline being
-negative. A constant-effect model predicts −0.025 everywhere and cannot rank; mine ranks, and
+negative. A constant-effect model predicts −0.025 everywhere and cannot rank; TARNet ranks, and
 the top quartile it selects has a true mean effect of 0.000. Zero is better than −0.025, but
-"the states I pick are merely not harmful" is not ranking ability.
+"the selected states are merely not harmful" is not ranking ability.
 
 The interval and the permutation null settle it: CI [−0.051, +0.096], 0.70 null SDs. The lift
 cannot be told apart from slicing the data at random.
 
-Per the preregistration this is a legitimate falsification of H2 for this model. I submitted the
-measured number with that caveat in `notes` rather than rounding it into a win. the excursion model's
-independent Study B result agrees: its top-20% lift of +0.069 has a run-bootstrap CI of
+Per the preregistration this is a legitimate falsification of H2 for this model. The measured
+number was submitted with that caveat in `notes` rather than rounded into a win. The independent
+excursion result on Study B agrees: its top-20% lift of +0.069 has a run-bootstrap CI of
 [−0.037, +0.192] and fades at wider slices. Two different model families on two independently
 designed studies reaching the same null is the more informative fact than either result alone.
 
-A neural net was always the least likely of the three Study A models to win at n=396 — that is
-P3's mini-study question, and the answer so far is that it does not.
+A neural net was always the least likely of the three Study A models to win at n=396, and the
+answer so far is that it does not.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 **More seeds per state, not more tasks.** Each extra seed turns a ±1 coin flip into an average,
 and most of the current points are concordant (301 of 396), so they add little. Five seeds per
@@ -125,7 +125,7 @@ Two secondary changes:
   trace, so "did the agent change its plan" cannot be computed. That is probably where the
   signal separating *saveable* from *lost cause* lives.
 
-I would not add model capacity. At 611 parameters the net is already larger than the effective
+Model capacity would not change. At 611 parameters the net is already larger than the effective
 sample supports.
 
 ## 5. One number for the report, and its caveat
@@ -136,5 +136,5 @@ ranking ability established at 95 discordant branch points.**
 Caveat: this is a statement about what is learnable from Study A's one-seed-per-state design, not
 a claim that benefit is unlearnable. The design cannot separate a model that fails to rank from
 a dataset that cannot support ranking, and those are different findings. The ground-truth slice
-is the instrument that would tell them apart; until it lands, "no ranking established" is the
-most I can defend.
+is the instrument that would tell them apart; until it is scored, "no ranking established" is as
+far as this result goes.

@@ -22,16 +22,16 @@ Only **2,319 of 12,706** decision points (18.3%) are usable. The rest come after
 
 ## 3. Did the model beat the constant-effect baseline?
 
-**Not convincingly.** Cross-fitted by task (5 folds), the 20% of rows with the highest out-of-fold τ̂ had an IPW effect of **+0.107**, against **+0.038** for a constant-effect model (the effect over all usable rows). The lift is +0.069, but the **run-bootstrap 95% CI is −0.037 to +0.192**, so it crosses zero. It also fades at wider slices (+0.048 for the top 30%, +0.036 for the top 50%, the same as baseline). With one stall feature, "top 20%" just means "least repetitive states", and that rests on 68 treated rows. By the preregistration's own terms this is a failure to establish ranking ability (H2) for this model. I submitted the numbers to the leaderboard as measured, with that caveat in `notes`.
+**Not convincingly.** Cross-fitted by task (5 folds), the 20% of rows with the highest out-of-fold τ̂ had an IPW effect of **+0.107**, against **+0.038** for a constant-effect model (the effect over all usable rows). The lift is +0.069, but the **run-bootstrap 95% CI is −0.037 to +0.192**, so it crosses zero. It also fades at wider slices (+0.048 for the top 30%, +0.036 for the top 50%, the same as baseline). With one stall feature, "top 20%" just means "least repetitive states", and that rests on 68 treated rows. By the preregistration's own terms this is a failure to establish ranking ability (H2) for this model. The numbers went to the leaderboard as measured, with that caveat in `notes`.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 Not more of the same trial. Two design changes matter more than raw size:
 
 - **Raise or remove the 2-intervention cap, or make decision points adaptive.** 81.7% of rows are wasted after the cap, and the cap runs out early, so late and high-stall states are rarely randomized. That is exactly the cell H3 needs. Triggering decision points on repetition (for example, 3 repeats with no score change) would randomize where the question lives.
 - **More seeds per task.** My set 1 replication found that 19 of 67 tasks (28%) changed outcome between two runs with identical code. Run-level labels are noisy, and repeated runs per task would separate task difficulty from luck.
 
-With the data we have, I would add a second modifier (`repeat_ratio`, or the score-progress features) only alongside regularization and a pre-specified test, not a feature search.
+With the data available, a second modifier (`repeat_ratio`, or the score-progress features) is worth adding only alongside regularization and a pre-specified test, not a feature search.
 
 ## 5. One number for the report, and its caveat
 
@@ -39,4 +39,4 @@ With the data we have, I would add a second modifier (`repeat_ratio`, or the sco
 
 ## Issue found along the way
 
-All six training notebooks were generated with each line's newline stripped (`scripts/make_training_notebooks.py:57` and `:68` use `text.strip("\n").split("\n")`), so Jupyter joins every cell into one line and the first code cell fails with a syntax error. I repaired only my own notebook. The generator fix is `.splitlines(keepends=True)`, followed by re-running `make notebooks`.
+All six training notebooks were generated with each line's newline stripped (`scripts/make_training_notebooks.py:57` and `:68` use `text.strip("\n").split("\n")`), so Jupyter joins every cell into one line and the first code cell fails with a syntax error. Only this notebook was repaired. The generator fix is `.splitlines(keepends=True)`, followed by re-running `make notebooks`.

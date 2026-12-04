@@ -1,11 +1,10 @@
 # pods/study-a/notes/
 
-**One note per member per collected set.** The qualitative companion to the rows in
-`results/study-a/` — what the member saw, what surprised them, and what is wrong with the data
-they produced. The JSONL says what happened; these say what it means and where not to trust it.
+**One note per collected set.** The qualitative companion to the rows in `results/study-a/` —
+what the run showed, what was surprising, and what is wrong with the data it produced. The JSONL
+says what happened; these say what it means and where not to trust it.
 
-Written as the last step of each collection run. Naming is
-`<your-name>-set-<n>.md`; one file per person so six branches merge without conflicts.
+Written as the last step of each collection run, as `set-<n>.md`.
 
 | Note | Set | Outcome rows | Success | Cost |
 |---|---|---|---|---|
@@ -36,8 +35,8 @@ Findings recorded only here, and that will silently corrupt an analysis if misse
   branch points fell at steps 99 and 257; all six continuations failed. Both notes independently
   recommend branching *at* a detected stall instead.
 - **Set 2 sits below the calibration window** at 38.6% (40–70% expected). `set-2.md` flags
-  it for the pod to weigh before pooling. Set 2 alone also warns that one branch step covers
-  28.6% of its branch points; pooled, that falls to 16.7%, so it is small-sample noise.
+  it to weigh before pooling. Set 2 alone also warns that one branch step covers 28.6% of its
+  branch points; pooled, that falls to 16.7%, so it is small-sample noise.
 
 ## Where the effects landed
 
@@ -50,13 +49,17 @@ T2 won in 6.
 
 ## Training notes
 
-One per training notebook: the answers to its Part 6 questions. Named
-`training-<slot>.md`. A `-STANDIN` suffix marks a notebook the lead ran so the
-results were complete for the presentation; its leaderboard row carries a `stand_in` flag, and it
-is not that member's work.
+One per training notebook: the answers to its Part 6 questions, named `training-<slot>.md`. A
+`-STANDIN` suffix marks a notebook the lead ran so the results were complete for the
+presentation; its leaderboard row carries a `stand_in` flag.
 
-| Note | Author | Model |
+| Note | Slot | Model |
 |---|---|---|
 | [training-meta-learners.md](training-meta-learners.md) | meta-learners | EconML T- and X-learner |
 | [training-neural-tarnet.md](training-neural-tarnet.md) | neural-tarnet | PyTorch TARNet |
+| [training-risk-baseline.md](training-risk-baseline.md) | risk-baseline | LightGBM risk baseline |
 | [training-risk-baseline-STANDIN.md](training-risk-baseline-STANDIN.md) | risk-baseline — **lead stand-in** | LightGBM risk baseline |
+
+The risk-baseline slot has both: the stand-in the lead ran before the presentation, and the
+slot owner's own run submitted afterwards. The two agree to four decimals on every reported
+figure, which is the evidence that the pipeline is deterministic from data to leaderboard row.

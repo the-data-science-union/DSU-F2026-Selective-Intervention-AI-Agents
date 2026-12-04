@@ -1,7 +1,7 @@
 # `si.agent` — the agent and the intervention arms
 
 The agent that acts in the environment, and the code that applies an intervention to a run in
-progress. Both studies use this; neither pod owns it (the lead does).
+progress. Both studies use this; it is shared core, not owned by either study.
 
 Everything here runs with **no GPU, no model and no API key** when `LLM_MODE=mock`, which is why
 study code can be written and tested on a laptop.

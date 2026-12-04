@@ -1,11 +1,10 @@
 # pods/study-b/notes/
 
-**One note per member per collected set.** The qualitative companion to the rows in
-`results/study-b/` — what the member saw, what surprised them, and what is wrong with the data
-they produced. The JSONL says what happened; these say what it means and where not to trust it.
+**One note per collected set.** The qualitative companion to the rows in `results/study-b/` —
+what the run showed, what was surprising, and what is wrong with the data it produced. The JSONL
+says what happened; these say what it means and where not to trust it.
 
-Written as the last step of each collection run. Naming is
-`<your-name>-set-<n>.md`; one file per person so six branches merge without conflicts.
+Written as the last step of each collection run, as `set-<n>.md`.
 
 | Note | Set | Rows | Success | Randomization |
 |---|---|---|---|---|
@@ -16,7 +15,7 @@ Written as the last step of each collection run. Naming is
 | [set-2-replication.md](set-2-replication.md) | 2 (replication) | 13,193 | 46.3% (31/67) | — |
 
 Pooled: 200 runs over 200 tasks, 38,212 rows, 50.5% success, z = −0.34 on 2,319 genuine coin
-flips. Status for the dataset itself lives in `docs/CURRENT_STATE.md`.
+flips.
 
 ## Read these before analyzing Study B
 
@@ -44,18 +43,18 @@ Findings that are recorded only here, and that will silently corrupt an analysis
 
 ## Replications
 
-`set-1-replication.md` and `set-2-replication.md` are re-runs of sets already collected, not new thirds of
-the dataset. Their rows live in `results/replications/` and are never pooled. The useful
+`set-1-replication.md` and `set-2-replication.md` are re-runs of sets already collected, not new
+thirds of the dataset. Their rows live in `results/replications/` and are never pooled. The useful
 comparison is run-to-run variation on identical tasks: set 2's two runs both won 31/67 while
 agreeing on only 29 of 67 individual tasks.
 
 ## Training notes
 
-One per training notebook: the answers to its Part 6 questions. Named `training-<slot>.md`.
-A `-STANDIN` suffix marks a notebook the lead ran so the results were complete for the
-presentation; its leaderboard row carries a `stand_in` flag, and it is not the slot owner's work.
+One per training notebook: the answers to its Part 6 questions, named `training-<slot>.md`. A
+`-STANDIN` suffix marks a notebook the lead ran so the results were complete for the
+presentation; its leaderboard row carries a `stand_in` flag.
 
-| Note | Author | Model |
+| Note | Slot | Model |
 |---|---|---|
 | [training-excursion.md](training-excursion.md) | excursion | Excursion-effect regression |
 | [training-policy-qini.md](training-policy-qini.md) | policy-qini | Policy comparison + Qini |

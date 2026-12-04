@@ -70,7 +70,7 @@ statement: **no policy beats doing nothing.** All three values sit within 0.004 
 ~0.002–0.014. H4's stated falsification condition ("no policy beats risk-threshold at matched
 tokens") is met.
 
-## 4. What would I change with twice the data?
+## 4. What would change with twice the data?
 
 **Change the design before buying more rows**, and this notebook is where that shows most clearly:
 
