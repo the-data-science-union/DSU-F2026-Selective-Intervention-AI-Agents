@@ -12,11 +12,11 @@ Token budgets: 143,928 vs 143,718. H4 is defined at a *matched* budget, so a gap
 
 ## Submission progress
 
-**4 of 6** training notebooks have landed a row from the member who owns them, and **2** carry a *lead stand-in*: the lead ran that notebook so the report is complete before the deadline. A stand-in is the lead's run, not that member's result; if they submit their own, both rows appear and can be compared. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
+**5 of 6** training notebooks have landed a row from the member who owns them, and **1** carry a *lead stand-in*: the lead ran that notebook so the report is complete before the deadline. A stand-in is the lead's run, not that member's result; if they submit their own, both rows appear and can be compared. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
 
 | Member | Study | Expected row | Status |
 |---|---|---|---|
-| ved | study-a | lightgbm-risk (estimator) | lead stand-in |
+| ved | study-a | lightgbm-risk (estimator) | submitted |
 | sahil | study-a | x-learner (estimator) | submitted |
 | om | study-a | tarnet (estimator) | submitted |
 | mili | study-b | excursion-glm (estimator) | submitted |
@@ -42,6 +42,7 @@ How well each model estimates the *benefit* of intervening. Qini is the H2 metri
 | tarnet | om | neural | study-a | 0.025 | [-0.051, 0.096] | — | — | — | 1.560 | 316 |
 | x-learner | sahil | meta-learner | study-a | 0.015 | [-0.053, 0.083] | — | — | — | 6.400 | 316 |
 | lightgbm-risk | om-for-ved | risk | study-a | -0.056 | [-0.129, 0.010] | — | — | — | — | 316 |
+| lightgbm-risk | ved | risk | study-a | -0.056 | [-0.129, 0.010] | — | — | — | — | 316 |
 
 ## Supporting hypotheses
 
@@ -68,8 +69,9 @@ Effects vary by state, and models estimate them better than a constant-effect ba
 | tarnet | om | 0.025 | [-0.051, 0.096] | inside the noise |
 | x-learner | sahil | 0.015 | [-0.053, 0.083] | inside the noise |
 | lightgbm-risk | om-for-ved | -0.056 | [-0.129, 0.010] | inside the noise |
+| lightgbm-risk | ved | -0.056 | [-0.129, 0.010] | inside the noise |
 
-**Does not support H2**: none of 4 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
+**Does not support H2**: none of 5 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
 
 ### Ground truth
 
@@ -113,4 +115,4 @@ Interventions help more after looping or stalling than very early in a run. (Stu
 
 ---
 
-Submissions: 4 estimator, 2 policy. Source: `results/leaderboard`.
+Submissions: 5 estimator, 2 policy. Source: `results/leaderboard`.
