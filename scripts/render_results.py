@@ -97,7 +97,8 @@ def _progress(est: list[dict], pol: list[dict]) -> list[str]:
         f"**{n} of {len(EXPECTED)}** training notebooks have landed a row from their own slot "
         f"owner"
         + (
-            f", and **{n_stand}** carry a *lead stand-in*: the lead ran that notebook so the "
+            f", and **{n_stand}** {'carries' if n_stand == 1 else 'carry'} a *lead stand-in*: "
+            f"the lead ran that notebook so the "
             "report is complete before the deadline. A stand-in is the lead's run, not that "
             "slot owner's own result; if they submit theirs, both rows appear and can be compared."
             if n_stand

@@ -12,11 +12,11 @@ Token budgets: 143,928 vs 143,718. H4 is defined at a *matched* budget, so a gap
 
 ## Submission progress
 
-**4 of 6** training notebooks have landed a row from their own slot owner, and **2** carry a *lead stand-in*: the lead ran that notebook so the report is complete before the deadline. A stand-in is the lead's run, not that slot owner's own result; if they submit theirs, both rows appear and can be compared. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
+**5 of 6** training notebooks have landed a row from their own slot owner, and **1** carries a *lead stand-in*: the lead ran that notebook so the report is complete before the deadline. A stand-in is the lead's run, not that slot owner's own result; if they submit theirs, both rows appear and can be compared. This file is regenerated automatically on every push to `main`, so it is current as of the last merge.
 
 | Slot | Study | Expected row | Status |
 |---|---|---|---|
-| risk-baseline | study-a | lightgbm-risk (estimator) | lead stand-in |
+| risk-baseline | study-a | lightgbm-risk (estimator) | submitted |
 | meta-learners | study-a | x-learner (estimator) | submitted |
 | neural-tarnet | study-a | tarnet (estimator) | submitted |
 | excursion | study-b | excursion-glm (estimator) | submitted |
@@ -64,10 +64,10 @@ Effects vary by state, and models estimate them better than a constant-effect ba
 
 | Model | Slot | Lift | 95% CI | Verdict |
 |---|---|---|---|---|
+| lightgbm-risk | risk-baseline | -0.056 | [-0.129, 0.010] | inside the noise |
 | excursion-glm-ipw | excursion | 0.107 | [-0.037, 0.192] | inside the noise |
 | tarnet | neural-tarnet | 0.025 | [-0.051, 0.096] | inside the noise |
 | x-learner | meta-learners | 0.015 | [-0.053, 0.083] | inside the noise |
-| lightgbm-risk | risk-baseline | -0.056 | [-0.129, 0.010] | inside the noise |
 
 **Does not support H2**: none of 4 tested estimators has a lift whose interval excludes zero. Preregistered as reported *underpowered*, not as absence of heterogeneity.
 
