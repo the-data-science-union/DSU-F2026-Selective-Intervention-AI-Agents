@@ -867,16 +867,11 @@ print("si imported from:", pathlib.Path(si.__file__).parent)"""
 from dotenv import load_dotenv
 load_dotenv()
 
-# The shared project credentials, built in so nobody has to chase them down. One account and
-# one key for all six members: everyone runs under identical conditions, which is part of why
-# the six sets can be pooled. Your partition is the only thing you collect, so you cannot
-# spend someone else's share.
-SHARED_LLM_BASE_URL = "https://api.deepinfra.com/v1/openai"
-SHARED_LLM_MODEL = "mistralai/Mistral-Small-24B-Instruct-2501"
-SHARED_LLM_API_KEY = "sk-di-cLDRLmLs5oxzUjQAkqyvLHXIGX1fbBQU"
+# Non-secret defaults only. The API key is never written into a notebook: it comes from your
+# .env locally, or from Colab's Secrets panel, and nowhere else.
+DEFAULT_LLM_BASE_URL = "https://api.deepinfra.com/v1/openai"
+DEFAULT_LLM_MODEL = "mistralai/Mistral-Small-24B-Instruct-2501"
 
-# A .env file or a Colab secret wins over the values above, so you can point at a different
-# endpoint without editing this notebook.
 if IN_COLAB:
     from google.colab import userdata
     for key in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "WANDB_API_KEY"):
@@ -885,12 +880,18 @@ if IN_COLAB:
             if value:
                 os.environ[key] = value
         except Exception:
-            pass   # not set in Secrets; the shared default below covers the three LLM ones
+            pass   # not set in Secrets; set LLM_API_KEY there before running this cell
 
-os.environ.setdefault("LLM_BASE_URL", SHARED_LLM_BASE_URL)
-os.environ.setdefault("LLM_MODEL", SHARED_LLM_MODEL)
-os.environ.setdefault("LLM_API_KEY", SHARED_LLM_API_KEY)
+os.environ.setdefault("LLM_BASE_URL", DEFAULT_LLM_BASE_URL)
+os.environ.setdefault("LLM_MODEL", DEFAULT_LLM_MODEL)
 os.environ.setdefault("LLM_MODE", "record")
+
+if not os.environ.get("LLM_API_KEY"):
+    raise RuntimeError(
+        "LLM_API_KEY is not set. Locally: copy .env.example to .env and put the key there. "
+        "On Colab: add LLM_API_KEY in the Secrets panel (key icon, left sidebar) and switch "
+        "it on, then re-run this cell."
+    )
 
 from si.agent.llm_client import LLMClient
 
@@ -898,7 +899,7 @@ client = LLMClient.from_env()
 
 print("mode :", os.environ.get("LLM_MODE", "(unset)"), " <- should be 'record'")
 print("model:", os.environ.get("LLM_MODEL", "(unset)"))
-print("key  :", "set (shared project key)" if os.environ.get("LLM_API_KEY") else "MISSING")
+print("key  :", "set" if os.environ.get("LLM_API_KEY") else "MISSING")
 
 reply = client.chat([
     {"role": "system",
